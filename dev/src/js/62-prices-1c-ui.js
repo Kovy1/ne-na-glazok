@@ -106,8 +106,23 @@ function c1Row(x){
   if(x.done&&r.st==='ok')r.st='done';
   return r;
 }
+/* загрузка цен: файл другого вида (ведомость, ревизия, валовая прибыль, карточка счета) или отчёт без строк закупок — отказ с причиной, без частичной загрузки */
+function c1Reject(why,file){S.c1Rej={file:String(file||''),why:why};S.c1=null;S.bsub='price';S.tab='base';renderAll();var c=$('#c1Rej');if(c&&c.scrollIntoView)c.scrollIntoView({block:'start'});}
+function c1RejHtml(){
+  var r=S.c1Rej;if(!r)return'';
+  return'<section class="card" id="c1Rej" role="alert"><h3 class="h3">Цены из файла не загружены</h3><p class="w-err">'+esc(r.why)+'</p><p class="fcneed"><b>Какой отчёт нужен:</b> '+esc(FC_NEED.receipts.rep)+'. Колонки: '+esc(FC_NEED.receipts.cols)+'.</p><div class="btns"><button class="btn" data-act="c1RejClose">Закрыть</button></div></section>';
+}
+function c1FormCheck(rows,name){
+  var h=fcHeadInfo(rows,name),f=fcFormOf(rows,h);
+  if(f.id==='card')return'Файл «'+name+'» — бухгалтерская «Карточка счета '+f.acc+'»: в ней суммы по документам без товаров, цен и количеств.';
+  if(f.id==='gross')return'Файл «'+name+'» — «Валовая прибыль розницы»: выручка и себестоимость по позициям, закупочных цен и поставщиков в нём нет.';
+  if(f.id==='moves')return'Файл «'+name+'» — «Ведомость по товарам на складах»: остатки и движение в количестве, без цен и поставщиков. Её место — «Фудкост» → слот «Движение товаров».';
+  if(f.id==='revision')return'Файл «'+name+'» — «Результаты пересчета товаров» (ревизия), цен закупки в нём нет. Её место — «Фудкост» → слот «Ревизия».';
+  return'';
+}
 function c1Start(parsed,fileName){
-  if(!parsed.items.length){flash('В файле не нашлось позиций с закупками. Нужен отчёт 1С: название позиции, под ним строки с датой, поставщиком, ценой и количеством.');return;}
+  if(!parsed.items.length||!parsed.lines){c1Reject(parsed.items.length?'В файле «'+fileName+'» нет строк закупок: '+parsed.items.length+' строк позиций без дат, цен и поставщиков. Такие строки как цены не загружаются.':'В файле «'+fileName+'» не нашлось позиций с закупками.',fileName);return;}
+  S.c1Rej=null;
   var items=parsed.items.map(function(it,i){
     var mt=c1Match(it.name,S.ings),pick=mt.id,sure=false;
     if(mt.how==='fuzzy'&&mt.score<0.6)pick='';
@@ -136,6 +151,7 @@ function c1OnFile(file){
   function bad(){flash('Не удалось разобрать файл. Сохраните отчёт из 1С как «Лист Excel 2007 (.xlsx)» или вставьте строки таблицы в поле ниже.');}
   function done(rows){
     if(!rows||!rows.length){bad();return;}
+    var fr=c1FormCheck(rows,file.name);if(fr){c1Reject(fr,file.name);return;}
     c1Start(c1Parse(rows),file.name);
   }
   if(ext==='xlsx'||ext==='xlsm'){
@@ -610,7 +626,7 @@ function pxHeadHtml(){
 function viewPrices(){
   var bs=pBatches(),ix=phIndex(bs),g=curRegion();
   var paste=S.c1Paste?' open':'';
-  var h=pxHeadHtml()+(NOPRICE?'':phLinkHtml())+(NOPRICE||uiRO()?'':pxStaleHtml())+'<div class="tools"><div class="btns"><button class="btn primary" data-act="pickC1" data-edit>'+IC.up+'Загрузить выгрузку 1С</button><button class="btn" data-act="pickPrice" data-edit>Загрузить прайс (.odt, .csv)</button></div></div>'
+  var h=pxHeadHtml()+(NOPRICE?'':c1RejHtml()+phLinkHtml())+(NOPRICE||uiRO()?'':pxStaleHtml())+'<div class="tools"><div class="btns"><button class="btn primary" data-act="pickC1" data-edit>'+IC.up+'Загрузить выгрузку 1С</button><button class="btn" data-act="pickPrice" data-edit>Загрузить прайс (.odt, .csv)</button></div></div>'
     +'<details class="pgroup c1paste" id="c1PasteBox"'+paste+'><summary>Или вставьте строки отчёта из Excel</summary><label class="field"><span class="lbl">Скопируйте таблицу отчёта 1С целиком, вместе с заголовком «Период», и вставьте сюда</span><textarea id="c1Text" rows="5" data-fk="c1Text" aria-label="Строки отчёта 1С"></textarea></label><div class="btns" style="margin-top:8px"><button class="btn" data-act="c1Paste" data-edit>Разобрать</button></div></details>'
     +c1CardHtml()+priceCardHtml()+cloudPriceHtml();
   h+=mxBoxHtml()+mxNoteHtml()+'<div class="pbar">'+pviewHtml(bs)+'</div>';

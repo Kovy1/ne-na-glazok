@@ -97,7 +97,7 @@ function c1Parse(rows){
       var sup='',wh='';
       if(mid.length>=2){wh=mid[0];sup=mid[mid.length-1];}
       else if(mid.length===1){if(hasWh===true)wh=mid[0];else sup=mid[0];}
-      cur.lines.push({d:c1Date(cells[0]),wh:wh,sup:sup,p:p,q:q});
+      cur.lines.push({d:c1Date(cells[0]),wh:wh,sup:sup,p:p,q:q,ri:ri});
       out.lines++;
       return;
     }

@@ -68,7 +68,7 @@ function fcParse(type,rows,hdr,map,ctx){
   var out={ops:[],skipped:[],issues:[],ctrl:{rows:0,sumQ:0,sumS:0,tot:null},whs:{},dates:{min:'',max:''}},seen={},i,row,r,nm,get,total=null;
   ctx=ctx||{};
   function cell(row,k){return map[k]>-1?row[map[k]]:undefined;}
-  function skip(i,why,nm2){out.skipped.push({r:i+1,why:why,n:nm2||''});}
+  function skip(i,why,nm2,sel){var s={r:i+1,why:why,n:nm2||''};if(sel)s.sel=1;out.skipped.push(s);}      /* sel: строка исключена выбором периода или склада, это не ошибка разбора */
   for(i=hdr+1;i<rows.length;i++){
     row=rows[i]||[];
     if(!row.some(function(v){return String(v==null?'':v).trim();}))continue;
@@ -82,16 +82,16 @@ function fcParse(type,rows,hdr,map,ctx){
     var bad='',u=cell(row,'u');
     if(map.u>-1&&String(u==null?'':u).trim()){r.u=revUnit(u);if(!r.u){skip(i,'единица «'+String(u).trim()+'» не распознана (кг, г, л, мл, шт, уп)',nm);continue;}}
     else r.u=ctx.defU||'';
-    if(map.d>-1){
-      r.d=fcDate(cell(row,'d'));
+    if(map.d>-1||ctx.d){
+      r.d=map.d>-1?fcDate(cell(row,'d')):ctx.d;      /* ctx.d — дата документа без колонки даты (ревизия), подтверждённая пользователем */
       if(!r.d){skip(i,'дата «'+String(cell(row,'d')==null?'':cell(row,'d')).trim()+'» не распознана',nm);continue;}
-      if(ctx.from&&ctx.to&&(r.d<ctx.from||r.d>ctx.to)){skip(i,'дата '+fcIsoRu(r.d)+' вне периода',nm);continue;}
+      if(ctx.from&&ctx.to&&(r.d<ctx.from||r.d>ctx.to)){skip(i,'дата '+fcIsoRu(r.d)+' вне периода',nm,1);continue;}
       if(!out.dates.min||r.d<out.dates.min)out.dates.min=r.d;if(r.d>out.dates.max)out.dates.max=r.d;
     }
     if(map.wh>-1){
       var wh=phObjName(cell(row,'wh')),wk=normKey(wh);
       out.whs[wk]=out.whs[wk]||{name:wh,n:0};out.whs[wk].n++;
-      if(ctx.whOk&&ctx.whOk[wk]===false){skip(i,'склад «'+wh+'» не относится к объекту',nm);continue;}
+      if(ctx.whOk&&ctx.whOk[wk]===false){skip(i,'склад «'+wh+'» не относится к объекту',nm,1);continue;}
       r.wh=wh;
     }
     function nf(k,neg){

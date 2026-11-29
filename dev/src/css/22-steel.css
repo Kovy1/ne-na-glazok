@@ -369,3 +369,14 @@
 .prtbl{overflow-x:auto}
 @media(min-width:900.02px){.prtbl>.prow{min-width:860px}}
 .hlow td:first-child,.hlow th:first-child{min-width:190px}
+/* этап 2: приём отчётов 1С */
+.fcblk{margin:10px 0}.fcblk .w-err{margin-bottom:6px}
+.fcneed{font-size:13.5px;color:var(--ink-2)}
+.fcform{margin:4px 0 8px}.fcform2{margin:8px 0}
+.fcrevd{margin:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}.fcrevd p{flex-basis:100%;margin:0}
+.fctrow .fcrej{display:block;color:var(--bad);margin-top:3px}
+.fctrow .tsel small{display:block}
+.fcsteps{margin:6px 0 8px 18px}.fcsteps .done{color:var(--ink-3)}.fcsteps .cur{font-weight:600}
+.fcread progress{width:100%;max-width:420px}
+.fcgross{margin:8px 0}
+.fctrow .tn small{display:block;margin-top:2px}

@@ -25,27 +25,48 @@ function fcReadFile(file,cb){
 }
 /* ---------- загрузка файла ---------- */
 function fcImpOpen(type,rows,name){
-  var d=fcDetect(type,rows),defU=(type==='sales'||type==='output')?'шт':'кг';
-  S.fc.imp={type:type,name:name,rows:rows,hdr:d.hdr,map:d.map,defU:defU,kind:'auto',whOk:null,parsed:null,plan:null,all:false};
+  var A=fcAnalyze(type,rows,name),defU=(type==='sales'||type==='output')?'шт':'кг';
+  S.fc.imp={type:type,name:name,orig:rows,rows:A.rows,A:A,hdr:A.rej?-1:A.hdr,map:A.rej?{}:A.map,defU:defU,kind:'auto',whOk:null,parsed:null,plan:null,all:false,revD:'',revSrc:'',revOk:false,prevSel:null,objNew:''};
+  fcHeadApply(S.fc.imp);
   fcImpRun();
+}
+/* объект из шапки отчёта → объект из списка (по названию склада/подразделения) */
+function fcObjFind(name){
+  var n=phObjName(name),sl=phSlug(n),k=normKey(n),L=fcObjList(),i;
+  for(i=0;i<L.length;i++)if(L[i].id===sl)return L[i];
+  for(i=0;i<L.length;i++){var lk=normKey(L[i].name);if(lk&&(k.indexOf(lk)>-1||lk.indexOf(k)>-1))return L[i];}
+  return null;
+}
+/* 2.5: период и объект из шапки подставляются в выбор; прежний выбор можно вернуть */
+function fcHeadApply(im){
+  var s=S.fc.sel,h=im.A.head,prev={from:s.from,to:s.to,obj:s.obj,objName:s.objName},ch=false;
+  if(im.A.rej)return;
+  if(h.from&&h.to&&(h.from!==s.from||h.to!==s.to)){s.from=h.from;s.to=h.to;ch=true;}
+  if(h.obj){var o=fcObjFind(h.obj);if(o){if(o.id!==s.obj){s.obj=o.id;s.objName=o.name;ch=true;}}else im.objNew=phObjName(h.obj);}
+  if(ch)im.prevSel=prev;
+  if(im.type==='revision'&&!(im.map.d>-1)){im.revD=h.docDate||h.fileDate||'';im.revSrc=h.docDate?'заголовка документа'+(h.fileDate===h.docDate?' (совпадает с датой в имени файла)':''):(h.fileDate?'имени файла':'');}
 }
 function fcImpCtx(){
   var s=S.fc.sel,im=S.fc.imp;
-  return{obj:s.obj,objName:s.objName,from:s.from,to:s.to,defU:im.defU,kind:im.kind,whOk:im.whOk,colMap:im.map};
+  return{obj:s.obj,objName:s.objName,from:s.from,to:s.to,defU:im.defU,kind:im.kind,whOk:im.whOk,colMap:im.map,d:(im.type==='revision'&&!(im.map.d>-1)&&im.revOk)?im.revD:''};
 }
 function fcImpRun(){
   var im=S.fc.imp,miss;
   if(!im)return;
   im.parsed=null;im.plan=null;
-  if(im.hdr<0){renderAll();return;}
+  if(im.A.rej){if(im.A.rej.code!=='slot')fcSlotSet(im.type,{st:'rej',why:im.A.rej.why,file:im.name});renderAll();return;}      /* отчёт не для этого слота: статус слота не меняется */
+  if(im.hdr<0){fcSlotSet(im.type,{st:'rej',why:'не найдена строка заголовков',file:im.name});renderAll();return;}
   miss=fcMapMissing(im.type,im.map);
   if(!miss.length){
-    var ctx=fcImpCtx(),first=fcParse(im.type,im.rows,im.hdr,im.map,{obj:ctx.obj,from:ctx.from,to:ctx.to,defU:im.defU,kind:im.kind});
+    var ctx=fcImpCtx(),first=fcParse(im.type,im.rows,im.hdr,im.map,{obj:ctx.obj,from:ctx.from,to:ctx.to,defU:im.defU,kind:im.kind,d:ctx.d});
     if(!im.whOk){im.whOk={};var ks=Object.keys(first.whs),selk=normKey(ctx.objName);ks.forEach(function(k){im.whOk[k]=ks.length===1||k===selk||selk.indexOf(k)>-1||k.indexOf(selk)>-1;});}
     ctx.whOk=im.whOk;
     im.parsed=fcParse(im.type,im.rows,im.hdr,im.map,ctx);im.parsed.allWhs=first.whs;
+    if(im.A.src){var src=im.A.src;im.parsed.skipped.forEach(function(s){var o=src[s.r-1];if(o>-1)s.r=o+1;});}      /* номера строк — как в исходном файле */
     im.plan=fcPlanImport(im.type,im.parsed,ctx,im.name);
   }
+  var bl=fcBlockers(im);
+  if(bl.length)fcSlotSet(im.type,{st:'rej',why:bl[0],file:im.name});
   renderAll();
 }
 function fcImpHtml(){
@@ -53,7 +74,9 @@ function fcImpHtml(){
   if(!im)return'';
   t=FC_TYPES[im.type];
   h='<section class="card fcimp" id="fcImp"><h3 class="h3">Загрузка: '+esc(t)+'</h3><p class="hint">Файл «'+esc(im.name)+'». Объект «'+esc(S.fc.sel.objName)+'», период '+fcIsoRu(S.fc.sel.from)+' – '+fcIsoRu(S.fc.sel.to)+'. Проверьте распознавание колонок и результат проверок; в приложение ничего не попадёт, пока вы не нажмёте «Загрузить».</p>';
-  if(im.hdr<0)return h+'<p class="w-warn">Не удалось найти строку заголовков. Проверьте, что в файле есть названия колонок (номенклатура, количество и другие), или выберите строку заголовков.</p><div class="btns"><button class="btn" data-act="fcImpCancel">Отмена</button></div></section>';
+  h+=fcImpHeadHtml(im);
+  if(im.A.rej)return h+fcImpRejHtml(im);
+  if(im.hdr<0)return h+'<p class="w-err">Загрузка не применяется: не удалось найти строку заголовков. Проверьте, что в файле есть названия колонок (номенклатура, количество и другие), или выберите строку заголовков.</p>'+fcNeedHtml(im.type)+'<div class="btns"><button class="btn" data-act="fcImpCancel">Отмена</button></div></section>';
   hdrRow=im.rows[im.hdr]||[];
   cols=FC_COLS[im.type];
   h+='<div class="fcmap">'+cols.map(function(c){
@@ -66,8 +89,9 @@ function fcImpHtml(){
     +(im.type==='writeoff'?'<label class="field w280"><span class="lbl">Что в этом отчёте</span><select data-act="fcKind" data-edit><option value="auto"'+(im.kind==='auto'?' selected':'')+'>По причине: внутреннее потребление отдельно</option><option value="write"'+(im.kind==='write'?' selected':'')+'>Все строки — списания</option><option value="internal"'+(im.kind==='internal'?' selected':'')+'>Все строки — внутреннее потребление</option></select></label>':'')
     +'</div>';
   mis=fcMapMissing(im.type,im.map);
-  if(mis.length)return h+'<p class="w-warn">Не выбраны обязательные колонки: '+esc(mis.join(', '))+'. Выберите их выше.</p><div class="btns"><button class="btn" data-act="fcImpCancel">Отмена</button></div></section>';
+  if(mis.length)return h+'<p class="w-err">Загрузка не применяется: не найдены обязательные колонки — '+esc(mis.join(', '))+'. Если они в файле есть под другими названиями, выберите их выше.</p>'+fcNeedHtml(im.type)+'<div class="btns"><button class="btn" data-act="fcImpCancel">Отмена</button></div></section>';
   P=im.parsed;pl=im.plan;
+  h+=fcImpFormHtml(im);
   var ws=P.allWhs||{},wk=Object.keys(ws);
   if(wk.length)h+='<div class="fcwh"><h4 class="h4">Склады в файле: какие относятся к объекту «'+esc(S.fc.sel.objName)+'»</h4>'+wk.map(function(k){return'<label class="chk"><input type="checkbox" data-act="fcWh" data-k="'+esc(k)+'" data-edit'+(im.whOk[k]?' checked':'')+'> '+esc(ws[k].name||'склад не указан')+' · '+ws[k].n+' '+plural(ws[k].n,['строка','строки','строк'])+'</label>';}).join('')+'</div>';
   h+='<div class="fcpre"><h4 class="h4">Предпросмотр (первые строки)</h4><div class="scroll"><table class="fctab"><thead><tr>'+hdrRow.map(function(x){return'<th>'+esc(String(x==null?'':x).slice(0,40))+'</th>';}).join('')+'</tr></thead><tbody>'
@@ -78,8 +102,14 @@ function fcImpHtml(){
   P.issues.forEach(function(x){h+='<p class="'+(x.lv==='warn'?'w-warn':'hint')+'">'+esc(x.txt)+'</p>';});
   pl.notes.forEach(function(x){h+='<p class="w-warn">'+esc(x)+'</p>';});
   pl.blockers.forEach(function(x){h+='<p class="w-err">'+esc(x)+'</p>';});
-  if(P.skipped.length)h+='<details class="fcsk"'+(im.all?' open':'')+'><summary>Пропущенные строки ('+P.skipped.length+')</summary><ul class="warns">'+P.skipped.slice(0,im.all?500:25).map(function(x){return'<li class="w-warn"><b>Строка '+x.r+(x.n?' · '+esc(x.n):'')+'.</b> '+esc(x.why)+'</li>';}).join('')+'</ul>'+(P.skipped.length>25&&!im.all?'<button class="btn mini" data-act="fcSkAll">Показать все</button>':'')+'</details>';
-  var can=P.ctrl.rows>0&&!pl.blockers.length;
+  if(P.skipped.length)h+='<details class="fcsk"'+(im.all?' open':'')+'><summary>Пропущенные строки ('+P.skipped.length+')</summary>'
+    +'<p class="hint">Причины (первые 20):</p><ul class="warns">'+fcSkipGroups(P.skipped).map(function(g){return'<li class="'+(fcSelSkip(g.ex)?'hint':'w-warn')+'"><b>'+g.n+' × '+esc(g.why)+'</b>'+(fcSelSkip(g.ex)?' (исключено выбором периода или склада, ошибкой не считается)':'')+'<small> пример: строка '+g.ex.r+(g.ex.n?' · '+esc(g.ex.n):'')+'</small></li>';}).join('')+'</ul>'
+    +'<ul class="warns">'+P.skipped.slice(0,im.all?500:25).map(function(x){return'<li class="w-warn"><b>Строка '+x.r+(x.n?' · '+esc(x.n):'')+'.</b> '+esc(x.why)+'</li>';}).join('')+'</ul>'+(P.skipped.length>25&&!im.all?'<button class="btn mini" data-act="fcSkAll">Показать все</button>':'')
+    +'<button class="btn mini" data-act="fcSkCsv">Скачать все пропущенные (CSV)</button></details>';
+  var bl=fcBlockers(im),needD=im.type==='revision'&&!(im.map.d>-1)&&!im.revOk;
+  if(im.type==='revision'&&!(im.map.d>-1))h+=fcRevDateHtml(im);
+  if(bl.length)h+='<div class="fcblk" role="alert"><p class="w-err"><b>Загрузка не применяется.</b> '+bl.map(esc).join(' ')+'</p>'+fcNeedHtml(im.type)+'</div>';
+  var can=P.ctrl.rows>0&&!pl.blockers.length&&!bl.length&&!needD;
   h+='<div class="btns" style="margin-top:12px"><button class="btn primary" data-act="fcImpGo" data-edit'+(can?'':' disabled')+'>'+(pl.prev?'Уже загружено':'Загрузить '+pl.add+' '+plural(pl.add,['строку','строки','строк']))+'</button><button class="btn" data-act="fcImpCancel">Отмена</button></div></section>';
   return h;
 }
@@ -137,11 +167,24 @@ function fcHeadHtml(){
 }
 /* статус проверки форматов отчётов на реальных выгрузках: меняется только после проверки на рабочих файлах одного объекта и закрытого периода */
 var FC_FMT_CHECKED=false;
+/* 2.6: статус слота — не загружено / распознано и загружено N строк / отклонено (причина) */
+function fcSlotStatHtml(type,ops,bs){
+  var st=fcSlots()[type],last=0;bs.forEach(function(b){if(b.at>last)last=b.at;});
+  if(st&&st.st==='rej'&&st.at>last)return'<span class="tstat bad">Отклонено</span><small class="fcrej">«'+esc(String(st.file||'').slice(0,60))+'»: '+esc(String(st.why||'').slice(0,220))+'</small>'+(ops.length?'<small>Ранее загружено строк: '+ops.length+'</small>':'');
+  if(ops.length)return'<span class="tstat ok">Распознано и загружено</span> строк: <b>'+ops.length+'</b> · загрузок: '+bs.length;
+  return'<span class="muted">не загружено</span>';
+}
+/* напоминание о ревизиях на обе границы периода — до загрузки */
+function fcRevBoundsHtml(ops){
+  var s=S.fc.sel,tol=(typeof fcCfg==='function'?fcCfg().revTol:3)||3,a=fcDay(s.from,tol),b=fcDay(s.to,-tol),st=false,en=false;
+  ops.forEach(function(o){if(o.fact!=null&&o.d){if(o.d<=a)st=true;if(o.d>=b)en=true;}});
+  return'<small class="c1sub fcrevb'+(st&&en?'':' w-warn')+'">Нужны две ревизии: на начало ('+fcIsoRu(s.from)+') и на конец периода ('+fcIsoRu(s.to)+'), допуск ±'+tol+' дн. Сейчас: на начало — '+(st?'есть':'нет')+', на конец — '+(en?'есть':'нет')+'.</small>';
+}
 function fcTypesHtml(){
   var s=S.fc.sel,edit=fcCanEdit();
-  return'<section class="card fctypes"><h3 class="h3">Отчёты за период</h3>'+(FC_FMT_CHECKED?'':'<p class="hint fcfmt" id="fcFmtNote"><b>Форматы рабочих отчётов не проверены.</b> Распознавание отлажено на синтетических файлах; на реальных выгрузках 1С его ещё не проверяли. После каждой загрузки сверяйте число строк и итоги с исходным файлом.</p>')+'<div class="trows">'+FC_TYPES_KEYS.map(function(type){
+  return'<section class="card fctypes"><h3 class="h3">Отчёты за период</h3>'+(FC_FMT_CHECKED?'':'<p class="hint fcfmt" id="fcFmtNote"><b>Форматы проверены не все.</b> На реальных выгрузках 1С проверены «Ведомость по товарам на складах», «Результаты пересчета товаров» и «Закупки»; формы продаж с количеством, табличной части списаний и выпуска на реальных файлах ещё не проверены — только на образцах. После каждой загрузки сверяйте число строк и итоги с исходным файлом.</p>')+'<div class="trows">'+FC_TYPES_KEYS.map(function(type){
     var ops=fcOps(type,s.obj,s.from,s.to),bs=Object.keys(S.fc.batches).map(function(k){return S.fc.batches[k];}).filter(function(b){return b.type===type&&b.obj===s.obj&&fcOverlap(b.from,b.to,s.from,s.to);});
-    return'<div class="trow fctrow"><span class="tn">'+esc(FC_TYPES[type])+'<small class="c1sub">'+esc(FC_TYPE_HINT[type])+'</small></span><span class="tsel">'+(ops.length?'Строк: <b>'+ops.length+'</b> · загрузок: '+bs.length:'<span class="muted">не загружено</span>')+'</span><span class="tst"><button class="btn mini" data-act="fcPick" data-t="'+type+'" data-edit'+(edit&&s.obj?'':' disabled')+'>Загрузить файл</button></span></div>';
+    return'<div class="trow fctrow" data-t="'+type+'"><span class="tn">'+esc(FC_TYPES[type])+'<small class="c1sub">'+esc(FC_TYPE_HINT[type])+'</small><small class="c1sub fcneedc">Отчёт 1С: '+esc(FC_NEED[type].rep)+'. Обязательные колонки: '+esc(FC_COLS[type].filter(function(c){return c[2];}).map(function(c){return c[1];}).join(', '))+'.</small>'+(type==='revision'?fcRevBoundsHtml(ops):'')+'</span><span class="tsel">'+fcSlotStatHtml(type,ops,bs)+'</span><span class="tst"><button class="btn mini" data-act="fcPick" data-t="'+type+'" data-edit'+(edit&&s.obj?'':' disabled')+'>Загрузить файл</button></span></div>';
   }).join('')+'</div>'+(s.obj?'':'<p class="w-warn">Сначала выберите или добавьте объект.</p>')+'</section>';
 }
 function fcBatchesHtml(){
@@ -151,6 +194,11 @@ function fcBatchesHtml(){
     +bs.map(function(b){return'<tr><td>'+esc(FC_TYPES[b.type])+'</td><td>'+fcIsoRu(b.from)+' – '+fcIsoRu(b.to)+'</td><td>'+esc(b.file)+'</td><td class="n">'+b.add+'</td><td class="n">'+b.dup+'</td><td class="n">'+b.skipped+'</td><td>'+esc(fcIsoRu(new Date(b.at).toISOString().slice(0,10)))+'</td><td><button class="btn mini" data-act="fcDelBatch" data-edit data-id="'+esc(b.id)+'">Удалить загрузку</button></td></tr>';}).join('')
     +'</tbody></table></div><p class="hint">Удаление загрузки убирает только строки, которые добавила именно она. Строки, уже бывшие от других загрузок, остаются.</p></section>';
 }
+function fcReadingHtml(){
+  var r=S.fc.reading;if(!r)return'';
+  var steps=['Чтение файла','Распознавание отчёта и проверка строк'],mb=r.size?' ('+dnum(r.size/1048576,1)+' МБ)':'';
+  return'<section class="card fcread" id="fcRead" role="status" aria-live="polite"><h3 class="h3">Загрузка файла «'+esc(r.name)+'»'+mb+'</h3><ol class="fcsteps">'+steps.map(function(s,i){return'<li class="'+(i+1<r.step?'done':(i+1===r.step?'cur':''))+'">'+esc(s)+(i===0&&r.rows?': строк '+r.rows:'')+(i+1===r.step?' …':'')+'</li>';}).join('')+'</ol><progress max="2" value="'+(r.step-1)+'"></progress></section>';
+}
 function viewFc(){
   var h;
   if(!S.fc.ld||S.fc.scopeLoaded!==fcScopeKey()){fcLoad();return'<p class="muted">Загружаю данные раздела…</p>';}
@@ -159,13 +207,14 @@ function viewFc(){
   if(S.fc.view==='an'&&typeof fcAnHtml==='function')h+=fcAnHtml();
   else if(S.fc.view==='plan'&&typeof fcPlanHtml==='function')h+=fcPlanHtml();
   else if(S.fc.view==='mine')h+=fcMineHtml();
-  else h+=fcTypesHtml()+fcImpHtml()+fcMatchHtml()+fcBatchesHtml()+fcBackupHtml();
+  else h+=fcTypesHtml()+fcReadingHtml()+fcImpHtml()+fcMatchHtml()+fcBatchesHtml()+fcBackupHtml();
   return h;
 }
 /* ---------- события ---------- */
 function fcClick(act,b){
   var s=S.fc,im=s.imp,i,e;
   if(typeof fcClick2==='function'&&fcClick2(act,b))return true;
+  if(fcRecClick(act,b))return true;
   switch(act){
     case'fcView':s.view=b.getAttribute('data-v');renderAll();return true;
     case'fcPick':if(!fcCanEdit()){roFlash();return true;}s.pendType=b.getAttribute('data-t');var f=$('#fcFile');if(f){f.value='';f.click();}return true;
@@ -173,8 +222,10 @@ function fcClick(act,b){
     case'fcSkAll':im.all=true;renderAll();return true;
     case'fcImpGo':(function(){
       var ctx=fcImpCtx(),r;ctx.whOk=im.whOk;
+      if(!im.parsed||fcBlockers(im).length||(im.type==='revision'&&!(im.map.d>-1)&&!im.revOk)){flash('Загрузка не применяется: см. причины в карточке загрузки');return;}
       r=fcCommit(im.type,im.parsed,ctx,im.name);
       if(!r.ok){flash(r.msg);return;}
+      fcSlotSet(im.type,{st:'ok',n:r.same?im.parsed.ops.length:r.add,file:im.name,skipped:im.parsed.skipped.length});
       s.imp=null;
       flash(r.same?'Эти данные уже загружены: ничего не добавлено':'Загружено строк: '+r.add+(r.dup?'; уже были: '+r.dup:''));
       renderAll();
@@ -190,6 +241,7 @@ function fcClick(act,b){
 function fcChange(act,t){
   var s=S.fc,im=s.imp,e,v;
   if(typeof fcChange2==='function'&&fcChange2(act,t))return true;
+  if(fcRecChange(act,t))return true;
   switch(act){
     case'fcObj':
       if(t.value==='__new__'){s.newObj=true;renderAll();return true;}
@@ -220,10 +272,17 @@ function fcFilePicked(file){
   var type=S.fc.pendType;
   if(!file||!type)return;
   if(!S.fc.sel.obj){flash('Сначала выберите объект');return;}
-  fcReadFile(file,function(rows,msg){
-    if(!rows||!rows.length){flash(msg||'В файле нет строк');return;}
-    fcImpOpen(type,rows,file.name);
-    var el=$('#fcImp');if(el&&el.scrollIntoView)el.scrollIntoView({block:'start'});
-  });
+  /* 2.7: большой файл читается и разбирается по шагам, между шагами страница отрисовывается — виден ход работы */
+  S.fc.imp=null;S.fc.reading={name:file.name,size:file.size||0,step:1,t0:Date.now()};renderAll();
+  setTimeout(function(){
+    fcReadFile(file,function(rows,msg){
+      if(!rows||!rows.length){S.fc.reading=null;fcSlotSet(type,{st:'rej',why:msg||'в файле нет строк',file:file.name});renderAll();flash(msg||'В файле нет строк');return;}
+      S.fc.reading.step=2;S.fc.reading.rows=rows.length;renderAll();
+      setTimeout(function(){
+        fcImpOpen(type,rows,file.name);S.fc.reading=null;renderAll();
+        var el=$('#fcImp');if(el&&el.scrollIntoView)el.scrollIntoView({block:'start'});
+      },30);
+    });
+  },30);
 }
 try{window.kbzhuFc=Object.assign(window.kbzhuFc||{},{S:S,parse:fcParse,detect:fcDetect,commit:fcCommit,match:fcMatch,ops:fcOps,kg:fcKg,H:fcH,rows:fcReadFile});}catch(e){}
