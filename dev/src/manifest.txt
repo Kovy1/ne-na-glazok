@@ -58,6 +58,7 @@ js/62-prices-1c-ui.js
 js/63-sell-import.js
 js/64-ttk-view.js
 js/65-home.js
+js/65-dq.js
 js/66-ttk-bulk.js
 js/66-spec-ui.js
 js/67-test-mode.js

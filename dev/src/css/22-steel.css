@@ -324,3 +324,30 @@
   .ptitle{font-size:26px}
   .psum{font-size:14.5px}
 }
+
+/* ---------- приёмка A2: стандартный режим, 1083 и 390 px ---------- */
+/* одна липкая панель — шапка; плашки обновления, копии на Диске, ревизии и «как приложение» — обычные блоки */
+:root[data-theme="light"]:not([data-accent]) :is(#upBar,#bkBar,#rvBar,#pwBar){position:static}
+/* калькуляция: две колонки только при широком полотне, таблица сырья прокручивается внутри своей карточки */
+.calcgrid>.card{min-width:0}
+.calctbl{overflow-x:auto}
+@media (max-width:1279.98px){.calcgrid{grid-template-columns:minmax(0,1fr)}}
+/* сырьё и КБЖУ: читаемое название, остальные колонки компактные, прокрутка внутри таблицы */
+@media (min-width:900.02px){
+  #ingList>.card,#ingList .pgroup>.card,#ingList>.pgroup{overflow-x:auto}
+  :root[data-theme="light"]:not([data-accent]) #ingList .irow{grid-template-columns:minmax(240px,2.4fr) 58px 58px 58px 50px repeat(5,56px) 28px 28px;min-width:900px}
+}
+/* ОП-1: убыточное блюдо — отдельная плашка, не «ошибка ввода» */
+.w-loss{background:var(--bad-soft);color:var(--bad);border-left:3px solid var(--clay);font-weight:500}
+.hanb{display:inline-block;margin-left:8px;font:500 10.5px var(--ui);padding:1px 7px;border-radius:7px;background:var(--warn-soft);color:var(--warn);vertical-align:2px}
+.hanl .hln{color:var(--warn)}
+/* качество данных */
+.dq{margin-top:10px}
+.dqg{margin:6px 0;border-radius:13px;background:var(--g-row);border:1px solid rgba(255,255,255,.85);box-shadow:var(--e1)}
+.dqg>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;cursor:pointer;font-size:13.5px;font-weight:500}
+.dqg>summary b{font:500 13px var(--num);color:var(--warn)}
+.dql{list-style:none;margin:0;padding:0 12px 10px;display:grid;gap:6px}
+.dql li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--hair)}
+.dqn{display:flex;flex-direction:column;min-width:0}
+.dqn b{font-weight:500;font-size:13px}
+.dqn small{font-size:12px;color:var(--ink-3)}

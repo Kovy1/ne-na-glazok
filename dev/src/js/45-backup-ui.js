@@ -196,13 +196,14 @@ function bkYes(){
 function bkClick(act,b){
   switch(act){
     case'dfOut':dfOut();return true;
+    case'lsLater':LSQ.later=true;bkBarUpdate();return true;
     case'bkPull':bkAsk('pull');return true;
     case'bkPullPrev':bkAsk('prev');return true;
     case'bkSaveNow':bkAsk('push');return true;
     case'bkYes':bkYes();return true;
     case'bkNo':bkS().confirm='';bkPaint();return true;
     case'bkUndo':bkUndo();return true;
-    case'bkHide':bkS().hide=true;bkPaint();return true;
+    case'bkHide':bkS().hide=true;lsSet('kbzhu:bkLater',JSON.stringify({st:bkSt(),t:Date.now()}));bkPaint();return true;
     case'bkCheck':syMsg('bk','busy','Проверяю копию на Диске…');bkRefresh().then(function(){var s=bkSt();if(s==='ok')syMsg('bk','ok','Данные совпадают с Диском · '+nowHm()+'.');else syMsg('bk','','');bkPaint();});return true;
   }
   return false;
@@ -236,17 +237,30 @@ function bkConfirmHtml(){
   else{t='Данные в этом браузере будут заменены копией с Диска ('+bkCopyTxt(m)+'). Текущие данные браузера сохранятся в запасной копии: вернуть их можно кнопкой «Вернуть прежние данные».';yes='Заменить данные в браузере';}
   return'<div class="bkbar warn" role="alert"><span>'+esc(t)+'</span><span class="bkb"><button class="btn mini primary" data-act="bkYes">'+yes+'</button><button class="btn mini" data-act="bkNo">Отмена</button></span></div>';
 }
-function bkBarHtml(){
+/* F1: «Позже» запоминается в браузере на 7 дней для того же состояния копии; при другом состоянии (например, на Диске появились новые данные) плашка покажется сразу */
+var BK_LATER_MS=7*864e5;
+function bkLaterOn(st){try{var o=JSON.parse(lsGet('kbzhu:bkLater')||'null');return!!(o&&o.st===st&&Date.now()-o.t<BK_LATER_MS);}catch(e){return false;}}
+function lsQuotaBarHtml(){
+  var btn='<button class="btn mini primary" data-act="dfOut">Скачать данные одним файлом</button>'+(bkCan()&&!guestOn()?'<button class="btn mini" data-act="bkSaveNow">Сохранить на Диск</button>':'');
+  if(LSQ.full)return'<div class="bkbar warn" role="alert"><span><b>Память браузера заполнена — последние правки не сохранены.</b> Сохраните копию данных, затем освободите место: удалите старые загрузки цен 1С или ненужные ревизии.</span><span class="bkb">'+btn+'</span></div>';
+  if(LSQ.later)return'';
+  var sh=lsShare();
+  if(sh<LS_WARN)return'';
+  return'<div class="bkbar warn" role="status"><span>Память браузера заполнена на '+Math.round(sh*100)+' %. Когда место закончится, новые правки перестанут сохраняться. Сохраните копию данных и удалите старые загрузки цен 1С.</span><span class="bkb">'+btn+'<button class="btn mini" data-act="lsLater">Позже</button></span></div>';
+}
+function bkBarHtml(){return lsQuotaBarHtml()+bkBarHtml0();}
+function bkBarHtml0(){
   var bk=bkS(),st,cl;
   if(!bkCan()||guestOn())return'';
   if(bk.confirm)return bkConfirmHtml();
   if(bk.hide||S.tab==='sync')return'';
   st=bkSt();cl=bkCloud();
+  if(bkLaterOn(st))return'';
   function bar(txt,btns){return'<div class="bkbar" role="status"><span>'+esc(txt)+'</span><span class="bkb">'+btns+'<button class="btn mini" data-act="bkHide">Позже</button></span></div>';}
   if(st==='behind')return bar('На Диске данные новее ('+bkCopyTxt(cl)+').','<button class="btn mini primary" data-act="bkPull">Обновить с Диска</button>');
   if(st==='free')return bar('На Диске есть копия ваших данных ('+bkCopyTxt(cl)+'). В этом браузере данные могут быть другими.','<button class="btn mini primary" data-act="bkPull">Обновить с Диска</button><button class="btn mini" data-act="bkSaveNow">Сохранить мои на Диск</button>');
   if(st==='conflict')return bar('Данные менялись и в этом браузере, и в другом ('+bkCopyTxt(cl)+').','<button class="btn mini primary" data-act="bkPull">Взять с Диска</button><button class="btn mini" data-act="bkSaveNow">Записать мои на Диск</button>');
-  if(st==='none')return bar('Ваши данные хранятся только в этом браузере.','<button class="btn mini primary" data-act="bkSaveNow">Сохранить на Диск</button>');
+  if(st==='none')return bar('Резервной копии на Google Диске ещё нет. Данные хранятся только в этом браузере.','<button class="btn mini primary" data-act="bkSaveNow">Сохранить на Диск</button>');
   return'';
 }
 /* данные одним файлом: сырьё, ТТК, настройки. Без кода доступа, адреса общей базы и связей с ней — файл можно безопасно передать в тестовую версию */

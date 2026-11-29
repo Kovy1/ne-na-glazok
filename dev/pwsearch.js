@@ -1,0 +1,26 @@
+/* F2: точный поиск по номеру ТТК с откатом к вхождению; F3: номер и выход в меню без входа */
+const { chromium } = require(process.env.PW_MODULE || 'playwright');const path=require('path'),fs=require('fs');
+(async()=>{const br=await chromium.launch({executablePath:process.env.PW_CHROMIUM||undefined,args:['--no-sandbox']});
+const p=await (await br.newContext({viewport:{width:1440,height:900}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+let fail=0;const ok=(c,m)=>{console.log((c?'ok  ':'FAIL')+' '+m);if(!c)fail++;};
+const D=JSON.parse(fs.readFileSync('fixtures/steel/demo.json','utf8'));
+const ids=Object.keys(D.recipes).filter(k=>!D.recipes[k].arch).slice(0,3);
+[['748'],['1748'],['№ 7480']].forEach((n,i)=>{const r=D.recipes[ids[i]];r.ttk=r.ttk||{};r.ttk.num=n[0];});
+await p.goto('file://'+path.resolve('kbzhu.html'));
+await p.evaluate(D=>{localStorage.clear();localStorage.setItem('kbzhu:v1',D);localStorage.setItem('kbzhu:tab','menu');},JSON.stringify(D));
+await p.reload();await p.waitForSelector('.mrow[data-rid]');
+const rows=()=>p.evaluate(()=>[...document.querySelectorAll('#mList .mrow[data-rid]')].map(x=>x.getAttribute('data-rid')));
+await p.fill('#msearch','748');await p.waitForTimeout(200);
+let r=await rows();ok(r.length===1&&r[0]===ids[0],'«748» → только №748: '+r.join(','));
+await p.fill('#msearch','№748');await p.waitForTimeout(200);
+r=await rows();ok(r.length===1&&r[0]===ids[0],'«№748» → только №748');
+await p.fill('#msearch','7480');await p.waitForTimeout(200);
+r=await rows();ok(r.length===1&&r[0]===ids[2],'«7480» находит «№ 7480»');
+await p.fill('#msearch','74');await p.waitForTimeout(200);
+r=await rows();ok(r.length>=3&&ids.every(i=>r.includes(i)),'«74» (точного нет) → все с вхождением: '+r.length);
+const g=await p.evaluate(()=>[kbzhuGm.row({n:'Плов №748',t:'№748',o:250,p:{main:150}},'main'),kbzhuGm.row({n:'Плов',t:'№ 748',o:2500,p:{main:150}},'main')]);
+ok(!/ТТК №/.test(g[0].replace(/<[^>]+>/g,'')),'номер не дублируется, если он уже в названии');
+ok(/ТТК № 748/.test(g[1])&&!/№ №/.test(g[1]),'«ТТК № 748» без двойного №');
+ok(/2,5 кг/.test(g[1]),'выход 2500 г показан как 2,5 кг');
+ok(!errs.length,'ошибок JS нет '+errs.join('|'));
+console.log(fail?'ИТОГ: FAIL '+fail:'ИТОГ: OK');await br.close();process.exit(fail?1:0);})();

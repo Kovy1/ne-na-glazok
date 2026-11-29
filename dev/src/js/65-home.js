@@ -121,10 +121,11 @@ function hmMoney(h){
       if(pt!==null&&pt>m.price){var gap=pt-m.price,q=qty[it.id]||0;loss.push({it:it,gap:gap,q:q,sum:gap*q,pt:pt});perPort+=gap;lossSum+=gap*q;}
     }
   });
-  function avg(k){return ok.length?ok.reduce(function(a,x){return a+x.m[k];},0)/ok.length:null;}
+  var A=finAgg(items),anId={};A.anom.forEach(function(x){anId[x.it.id]=x.why;});
+  loss=loss.filter(function(x){return!anId[x.it.id];});lossSum=0;perPort=0;loss.forEach(function(x){lossSum+=x.sum;perPort+=x.gap;});   /* аномальные карты в потери на цене не входят */
   loss.sort(function(a,b){return(b.sum-a.sum)||(b.gap-a.gap);});
   var low=ok.slice().sort(function(a,b){return a.m.margin-b.m.margin;}).slice(0,5);
-  return{items:items,ok:ok,mg:avg('margin'),fc:avg('fc'),f:f,loss:loss,lossSum:lossSum,perPort:perPort,hasQty:Object.keys(qty).length>0,low:low,np:np,inc:inc};
+  return{items:items,ok:A.ok,all:ok,mg:A.margin,fc:A.fc,mk:A.markup,A:A,anId:anId,f:f,loss:loss,lossSum:lossSum,perPort:perPort,hasQty:Object.keys(qty).length>0,low:low,np:np,inc:inc};
 }
 function hmMTile(label,ico,val,sub,tone){
   return'<div class="hmt'+(tone?' '+tone:'')+'"><div class="hmtl">'+ico+'<span>'+esc(label)+'</span></div><div class="hmtv">'+val+'</div><div class="hmts">'+sub+'</div></div>';
@@ -146,8 +147,14 @@ function hmLossHtml(M,h){
 function hmLowHtml(M){
   if(!M.low.length)return'<p class="muted">Нет блюд с ценой продажи и полной себестоимостью.</p>';
   return'<table class="wtbl hlow"><thead><tr><th>Блюдо</th><th class="r">Себестоимость</th><th class="r">Цена</th><th class="r">Маржа</th><th class="r">Фудкост</th></tr></thead><tbody>'
-    +M.low.map(function(it){var m=it.m,b=belowTarget(m);return'<tr data-rid="'+esc(it.id)+'"><td><button type="button" class="tlink hlown" data-act="mCalc">'+esc(it.r.name||'Без названия')+'</button></td><td class="r">'+money(m.cost)+'</td><td class="r">'+money(m.price)+'</td><td class="r'+(b?' hbad':'')+'">'+fmt(m.margin,1)+' %</td><td class="r">'+fmt(m.fc,1)+' %</td></tr>';}).join('')
+    +M.low.map(function(it){var m=it.m,b=belowTarget(m),an=M.anId[it.id];return'<tr data-rid="'+esc(it.id)+'"'+(an?' class="hanom"':'')+'><td><button type="button" class="tlink hlown" data-act="mCalc">'+esc(it.r.name||'Без названия')+'</button>'+(an?'<span class="hanb" title="'+esc(an)+'">аномалия данных</span>':'')+'</td><td class="r">'+money(m.cost)+'</td><td class="r">'+money(m.price)+'</td><td class="r'+(b?' hbad':'')+'">'+fmt(m.margin,1)+' %</td><td class="r">'+fmt(m.fc,1)+' %</td></tr>';}).join('')
     +'</tbody></table>';
+}
+function hmAnomHtml(M){
+  var a=M.A.anom;if(!a.length)return'';
+  return'<section class="card hmc" id="hmAnom"><div class="hmch"><h3>Аномалии данных</h3><span class="hmsub">'+a.length+' '+plural(a.length,['блюдо','блюда','блюд'])+' не входят в средние и потери</span></div>'
+    +'<ul class="hloss hanl">'+a.slice(0,12).map(function(x){return'<li data-rid="'+esc(x.it.id)+'"><span class="hln num">!</span><span class="hlt"><b>'+esc(x.it.r.name||'Без названия')+'</b><small>'+esc(x.why)+'</small></span><span class="hlv"></span><button class="btn mini" data-act="mCalc">Открыть карту</button></li>';}).join('')+'</ul>'
+    +(a.length>12?'<p class="hint">И ещё '+(a.length-12)+': <button type="button" class="tlink" data-act="hmFilter" data-f="anom">все в меню</button>.</p>':'')+'</section>';
 }
 function hmExtraHtml(h){
   var ids=abIds(),kb=h.n-h.noKbzhu,dn=0;
@@ -162,27 +169,29 @@ function viewHome(){
   var dt=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
   if(fin){
     sum='В меню <b class="num">'+M.items.length+'</b> '+plural(M.items.length,['блюдо','блюда','блюд'])+(M.np?', у <b class="num">'+M.np+'</b> нет цены продажи':'')+'.';
-    if(M.mg!==null)sum+=' Средняя маржа <b class="num">'+fmt(M.mg,1)+' %</b>, сырьё в цене <b class="num">'+fmt(M.fc,1)+' %</b>.';
+    if(M.mg!==null)sum+=' Маржа по меню <b class="num">'+fmt(M.mg,1)+' %</b>, сырьё в цене <b class="num">'+fmt(M.fc,1)+' %</b> (взвешенно по цене; медиана маржи <b class="num">'+fmt(M.A.medMargin,1)+' %</b>).';
+    if(M.A.anom.length)sum+=' Аномалий данных: <b class="num">'+M.A.anom.length+'</b> — в средние не входят.';
     if(d&&d.tot.nRev)sum+=' Выручка за период <b class="num">'+hmRub(d.tot.rev)+'</b>'+(h.fc!==null?', фудкост по продажам <b class="num">'+fmt(h.fc,1)+' %</b>':'')+'.';
     if(M.loss.length)sum+=' Ниже цели — <b class="num">'+M.loss.length+'</b> '+plural(M.loss.length,['блюдо','блюда','блюд'])+'.';
     var lossV=M.f.target===null?'<span class="hmdash">цель не задана</span>':money(M.hasQty?M.lossSum:M.perPort)+' ₽';
     k=hmMTile('Выручка',IC.chart,d&&d.tot.nRev?esc(hmRub(d.tot.rev)):'<span class="hmdash">Нет данных</span>',d&&d.tot.nRev?(f.period?esc(f.period)+' · ':'')+'по '+d.tot.nRev+' блюдам':'нужны продажи за период')
-      +hmMTile('Фудкост',IC.calc,h.fc!==null?fmt(h.fc,1)+' %':(M.fc!==null?fmt(M.fc,1)+' %':'<span class="hmdash">Нет данных</span>'),h.fc!==null?'по продажам · '+h.fcN+' '+plural(h.fcN,['блюдо','блюда','блюд']):(M.fc!==null?'среднее по меню, без продаж':'нужны цены продажи и сырья'))
-      +hmMTile('Маржа',IC.leaf,M.mg!==null?fmt(M.mg,1)+' %':'<span class="hmdash">Нет данных</span>',M.ok.length?'среднее по '+M.ok.length+' '+plural(M.ok.length,['блюду','блюдам','блюдам']):'нет блюд с ценой и себестоимостью')
+      +hmMTile('Фудкост',IC.calc,h.fc!==null?fmt(h.fc,1)+' %':(M.fc!==null?fmt(M.fc,1)+' %':'<span class="hmdash">Нет данных</span>'),h.fc!==null?'по продажам · '+h.fcN+' '+plural(h.fcN,['блюдо','блюда','блюд']):(M.fc!==null?'по меню, взвешенно по цене, без продаж':'нужны цены продажи и сырья'))
+      +hmMTile('Маржа',IC.leaf,M.mg!==null?fmt(M.mg,1)+' %':'<span class="hmdash">Нет данных</span>',M.ok.length?'взвешенно по '+M.ok.length+' '+plural(M.ok.length,['блюду','блюдам','блюдам'])+' · медиана '+fmt(M.A.medMargin,1)+' %':'нет блюд с ценой и себестоимостью')
       +hmMTile('Потери на цене',IC.warn,lossV,M.f.target===null?'задайте цель в меню':(M.loss.length?M.loss.length+' '+plural(M.loss.length,['блюдо','блюда','блюд'])+(M.hasQty?' · за период':' · на порцию каждого'):'все не ниже цели'),M.loss.length?'warn':'');
   }else if(hmRoleKey()!=='viewer'){
     k=hmMTile('ТТК в меню',IC.doc,String(h.n),'регион «'+esc(regionName(h.g))+'»')+hmMTile('КБЖУ не рассчитано',IC.leaf,String(h.noKbzhu),h.noKbzhu?'проверьте карты':'все рассчитаны',h.noKbzhu?'warn':'');
   }
-  src='Источник: ТТК и цены региона «'+esc(regionName(h.g))+'», продажи введены на вкладке «ABC-анализ»'+(f.period?' за '+esc(f.period):'')+'. Средние по меню считаются по блюдам с ценой продажи и полной себестоимостью. Потери на цене — разница между ценой по цели и текущей ценой; с продажами — умноженная на число проданных порций.';
+  src='Источник: ТТК и цены региона «'+esc(regionName(h.g))+'», продажи введены на вкладке «ABC-анализ»'+(f.period?' за '+esc(f.period):'')+'. Маржа и доля сырья по меню взвешенные: Σ(цена − себестоимость) / Σцена и Σсебестоимость / Σцена по блюдам с ценой продажи и полной себестоимостью; медиана — для справки. Блюда с аномалиями данных (фудкост больше 100 % или меньше 2 %, выход больше 2000 г) в средние и потери не входят. Потери на цене — разница между ценой по цели и текущей ценой; с продажами — умноженная на число проданных порций.';
   return'<section class="hm"><div class="phead"><p class="kicker">'+esc(regionName(h.g))+' · '+esc(dt)+'</p><h1 class="ptitle">Обзор</h1>'
     +'<p class="psum">'+(fin?sum:(hmRoleKey()==='viewer'?'Меню и утверждённые ТТК':'ТТК и качество данных'))+'</p></div>'
     +(fin?'<div class="btns pbtns"><button class="btn primary" data-act="hmGo" data-t="menu">'+IC.doc+'Меню и цены</button><button class="btn" data-act="hmGo" data-t="fc">'+IC.calc+'Фудкост</button><button class="btn" data-act="hmGo" data-t="abc">'+IC.chart+'ABC-анализ</button></div>':'')
     +hmRole(h)
     +(k?'<div class="hmtiles">'+k+'</div>':'')
     +(fin?'<section class="card hmc"><div class="hmch"><h3>Где теряются деньги</h3></div>'+hmLossHtml(M,h)+'</section>'
+      +hmAnomHtml(M)
       +'<section class="card hmc"><div class="hmch"><h3>Блюда, которые забирают маржу</h3><span class="hmsub">самая низкая маржа</span></div>'+hmLowHtml(M)+'</section>':'')
     +(!fin||!(d&&d.tot.nRev)?'':'<div class="hmrow"><section class="card hmc">'+hmAbc(h)+'</section><section class="card hmc">'+hmComposition(h)+'</section></div>')
-    +'<section class="card hmc"><div class="hmch"><h3>Качество данных</h3></div>'+hmAttention(h)+'</section>'
+    +'<section class="card hmc" id="hmDq"><div class="hmch"><h3>Качество данных</h3></div>'+hmAttention(h)+(hmRoleKey()==='viewer'?'':dqHtml())+'</section>'
     +(hmRoleKey()==='viewer'?'':hmExtraHtml(h))
     +(!fin?'':'<details class="hmsrc"><summary>Как считаются показатели</summary><p>'+src+'</p></details>')+'</section>';
 }

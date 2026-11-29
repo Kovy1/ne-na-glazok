@@ -20,19 +20,28 @@ function opMarkupDefault(r){
   var c=costOf(r,S.ings,100,curRegion());if(!(c.sum>0))return'';
   return toInput(Math.round((sp*100-c.sum)/c.sum*10000)/100);
 }
-function opMkFromSell(r){return!(r.op&&Object.prototype.hasOwnProperty.call(r.op,'markup'))&&opMarkupDefault(r)!=='';}
+function opMkFromSell(r){return!(r.op&&Object.prototype.hasOwnProperty.call(r.op,'markup'))&&sellEff(r,curRegion())>0;}
 function setOp(r,k,v){if(!r.op)r.op={};r.op[k]=v;queueSave('recipes',S.active);}
 function opDish(r){var d=String(ttkVal(r,'dish')||'').trim()||'Блюдо',p=String(ttkVal(r,'portion')||'').trim();return'«'+d+'»'+(p?' '+p:'');}
+/* наценка со знаком: при цене ниже себестоимости она отрицательная, ниже −100 % не бывает */
+function opParseMk(v){
+  var t=String(v==null?'':v).replace(/\s/g,'').replace(',','.').replace(/^[−–]/,'-');
+  if(t==='')return{v:0,ok:true,empty:true};
+  var n=Number(t);return(isFinite(n)&&n>=-100)?{v:n,ok:true,empty:false}:{v:0,ok:false,empty:false};
+}
+/* наценка по умолчанию — из цены продажи в меню: цена в бланке равна цене меню, наценка считается от неё (может быть отрицательной);
+   при нулевой себестоимости наценку в процентах посчитать нельзя — она «—», сумма наценки равна выручке */
 function opModel(r){
-  var c=costOf(r,S.ings,100,curRegion()),mk=parseNum(opVal(r,'markup')),pct=mk.ok?mk.v:0;
-  var mr=r2(c.sum*pct/100),price=r2((c.sum+mr)/100);
+  var c=costOf(r,S.ings,100,curRegion()),sell=sellEff(r,curRegion())||null,fromSell=opMkFromSell(r)&&sell>0,mk,pct,mr,price;
+  if(fromSell){price=r2(sell);mr=r2(sell*100-c.sum);pct=c.sum>0?(sell*100-c.sum)/c.sum*100:null;mk={ok:true,empty:false};}
+  else{mk=opParseMk(opVal(r,'markup'));pct=mk.ok?mk.v:0;mr=r2(c.sum*pct/100);price=r2((c.sum+mr)/100);}
   var B=Math.max(1,Math.min(6,Math.round(Number(opVal(r,'blocks'))||1)));
   return{
     org:String(opVal(r,'org')||'').trim(),unit:String(opVal(r,'unit')||'').trim(),okpo:String(opVal(r,'okpo')||'').trim(),okdp:String(opVal(r,'okdp')||'').trim(),opType:String(opVal(r,'opType')||'').trim(),
     dish:opDish(r),recNo:String(opVal(r,'recNo')||'').trim(),docNo:String(opVal(r,'docNo')||'').trim(),docDate:String(opVal(r,'docDate')||'').trim(),calcDate:String(opVal(r,'calcDate')||'').trim(),
     head:String(opVal(r,'head')||'').trim(),headName:String(opVal(r,'headName')||'').trim(),prodName:String(opVal(r,'prodName')||'').trim(),authorName:String(opVal(r,'authorName')||'').trim(),
     blocks:B,rows:c.rows.map(function(x){return{name:x.name,code:'',kg:x.kg,price:x.price,sum:x.sum};}),
-    sum:c.sum,markupPct:pct,markupRub:mr,priceDish:price,out:r.output,cost:c,markupOk:mk.ok
+    sum:c.sum,markupPct:pct,markupRub:mr,priceDish:price,out:r.output,cost:c,markupOk:mk.ok,markupEmpty:!fromSell&&!!mk.empty,fromSell:fromSell,sell:sell
   };
 }
 function opIssues(r,m){
@@ -44,15 +53,18 @@ function opIssues(r,m){
   if(cst.noPrice.length)w.push(['bad','Нет цены (или массы упаковки) в регионе «'+esc(regionName(curRegion()))+'» у сырья: '+cst.noPrice.map(esc).join(', ')+'. Заполните на вкладке «База сырья»: пока цена по этим строкам в карточке останется пустой.']);
   var gn=cst.rows.filter(function(x){return x.gsrc==='net'&&x.ing;}).map(function(x){return esc(x.name||'—');});
   if(gn.length)w.push(['warn','Брутто не задано, взято равным нетто ('+gn.slice(0,6).join('; ')+(gn.length>6?'; и ещё '+(gn.length-6):'')+'). Для сырья с потерями при холодной обработке (овощи, зелень, мясо, рыба) введите брутто в блоке «Карта ТТК» вкладки «ТТК» или % потерь в базе, иначе норма и стоимость занижены.']);
-  if(!m.markupOk)w.push(['bad','Наценка введена с ошибкой.']);
-  else if(!(m.markupPct>0))w.push(['warn','Наценка не указана: цена продажи равна стоимости сырья.']);
+  if(!m.markupOk)w.push(['bad','Наценка введена с ошибкой: нужно число не меньше −100, например 150 или 87,5.']);
+  else if(m.fromSell&&m.markupPct===null)w.push(['warn','Себестоимость сырья равна нулю: наценку в процентах посчитать нельзя. В бланке цена продажи — из меню, наценка — «—».']);
+  else if(!m.fromSell&&m.markupEmpty&&!m.sell)w.push(['warn','Цена продажи в меню не задана и наценка не указана: в бланке цена продажи будет равна стоимости сырья. Задайте цену в «Меню и цены» или наценку здесь.']);
+  if(m.markupOk&&m.sum>0&&m.priceDish*100<m.sum-0.005)w.push(['loss','Блюдо убыточно: цена продажи '+money(m.priceDish)+' ₽ ниже себестоимости порции '+money(m.sum/100)+' ₽ (наценка '+opMkTxt(m)+' %). Проверьте цену в меню и рецептуру.']);
   if(!m.unit)w.push(['warn','Не указано структурное подразделение, ОКПО и вид деятельности: эти поля останутся пустыми в шапке.']);
   w.push(['warn','Нормы в карточку берутся по брутто на 100 порций. Колонка «код продукта» остаётся пустой: в вашей базе кодов нет.']);
   if(w.every(function(x){return x[0]!=='bad';}))w.unshift(['good','Карточку можно скачивать. Проверьте реквизиты шапки и подписи.']);
   return w;
 }
+function opMkTxt(m){return m.markupPct===null||!m.markupOk?'—':fmt(m.markupPct,Math.abs(m.markupPct%1)>1e-9?(Math.abs(m.markupPct)<10?2:1):0).replace(/^-/,'−');}
 function opTotalsHtml(m){
-  return'<dl class="kv"><div><dt>Сырьевой набор на 100 блюд</dt><dd>'+money(m.sum)+' ₽</dd></div><div><dt>Наценка '+(m.markupOk?fmt(m.markupPct,m.markupPct%1?2:0):'?')+' %</dt><dd>'+money(m.markupRub)+' ₽</dd></div><div><dt>Цена продажи блюда</dt><dd>'+money(m.priceDish)+' ₽</dd></div></dl>';
+  return'<dl class="kv"><div><dt>Сырьевой набор на 100 блюд</dt><dd>'+money(m.sum)+' ₽</dd></div><div><dt>Наценка '+opMkTxt(m)+' %</dt><dd>'+money(m.markupRub)+' ₽</dd></div><div><dt>Цена продажи блюда</dt><dd>'+money(m.priceDish)+' ₽</dd></div></dl>';
 }
 function opLive(r){
   var m=opModel(r),a=$('#opTot'),b=$('#opIssues');

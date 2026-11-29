@@ -99,7 +99,7 @@ var MAIN='main',REG_ID=/^[a-z0-9_-]{1,40}$/i,SELL_KEY=/^[a-z0-9_-]{1,40}(?::[a-z
    Тогда закупочные цены сырья (price, priceUnit, packG, priceSrc, px) и цены продажи блюд (sell) не показываются, не считаются
    и не уходят в общий обмен; свои цены, если они были, лежат нетронутыми. */
 var NOPRICE=false;
-var PRICE_ING=['price','priceUnit','packG','priceSrc','px'];
+var PRICE_ING=['price','priceUnit','packG','priceSrc','pin','px'];
 function stripIngPrice(o){PRICE_ING.forEach(function(k){delete o[k];});return o;}
 var DEFAULT_REGIONS=[{id:'main',name:'Волгоград'},{id:'msk',name:'Москва'}];
 var OLD_MAIN_NAME='Основной';   // прежнее название основного региона: при чтении заменяется на «Волгоград»
@@ -109,6 +109,7 @@ function normPriceRec(d){
   if(d.priceUnit==='pack')o.priceUnit='pack';
   var pg=nn(d.packG);if(pg!==null&&pg>0)o.packG=pg;
   if(d.priceSrc)o.priceSrc=String(d.priceSrc).slice(0,200);
+  if(d.pin)o.pin=1;      /* цена закреплена вручную: загрузки 1С её не меняют (поле добавлено в v95, у старых записей его нет — значит не закреплена) */
   return o;
 }
 /* финансовая политика: цель (наценка или маржинальность, %) и округление цены вверх */
@@ -162,6 +163,31 @@ function priceFor(cost,mode,target,step){
   if(mode==='margin'){if(target>=100)return null;raw=cost/(1-target/100);}
   else raw=cost*(1+target/100);
   return raw>0?roundUp(raw,step):null;
+}
+/* аномалии карты, из-за которых блюдо не должно входить в средние: фудкост больше 100 % или меньше 2 %, выход больше 2000 г (часто — рецептура на 100 или 1000 порций) */
+var ANOM_FC_HI=100,ANOM_FC_LO=2,ANOM_OUT=2000;
+function dishAnomaly(r,m){
+  var w=[];
+  if(r&&r.output>ANOM_OUT)w.push('выход '+fmtOut(r.output));
+  if(m&&m.fc!==null&&m.fc!==undefined&&m.price>0&&m.cost!==null){if(m.fc>ANOM_FC_HI)w.push('сырьё дороже цены: фудкост '+fmt(m.fc,1)+' %');else if(m.fc<ANOM_FC_LO)w.push('фудкост '+fmt(m.fc,1)+' % — подозрительно мало');}
+  return w.join('; ');
+}
+/* выход в читаемых единицах: до 2 кг — граммы, больше — килограммы */
+function fmtOut(g){return!(g>0)?'—':(g>=2000?fmt(g/1000,g%1000?(g%100?(g%10?3:2):1):0)+' кг':fmt(g,g%1?1:0)+' г');}
+/* средние по набору блюд с ценой и полной себестоимостью — взвешенные по цене:
+   маржа = Σ(цена − себестоимость) / Σцена, фудкост = Σсебестоимость / Σцена, наценка = Σ(цена − себестоимость) / Σсебестоимость; медианы — для справки.
+   Аномальные карты (dishAnomaly) в средние не входят и возвращаются отдельным списком */
+function finAgg(list){
+  var ok=[],an=[],sc=0,sp=0,mg=[],fcs=[];
+  list.forEach(function(it){
+    var m=it.m;if(!m||m.price===null||m.cost===null||!m.complete||!(m.price>0))return;
+    var a=dishAnomaly(it.r,m);if(a){an.push({it:it,why:a});return;}
+    ok.push(it);sc+=m.cost;sp+=m.price;mg.push(m.margin);fcs.push(m.fc);
+  });
+  function med(a){if(!a.length)return null;a=a.slice().sort(function(x,y){return x-y;});var k=a.length>>1;return a.length%2?a[k]:(a[k-1]+a[k])/2;}
+  var n=ok.length;
+  return{n:n,ok:ok,anom:an,cost:n?sc/n:null,price:n?sp/n:null,profit:n?(sp-sc)/n:null,
+    margin:sp>0?(sp-sc)/sp*100:null,fc:sp>0?sc/sp*100:null,markup:sc>0?(sp-sc)/sc*100:null,medMargin:med(mg),medFc:med(fcs)};
 }
 function finMetrics(cost,price){
   var o={cost:cost,price:price,profit:null,markup:null,margin:null,fc:null};
@@ -712,7 +738,7 @@ function op1Xml(m){
     return dRow(cells);
   }
   rows.push(tot('Общая стоимость сырьевого набора на 100 блюд',money(m.sum)));
-  rows.push(tot('Наценка '+dnum(m.markupPct,2)+' %, руб. коп.',money(m.markupRub)));
+  rows.push(tot('Наценка '+(m.markupPct===null||m.markupPct===undefined?'—':dnum(m.markupPct,2).replace(/^-/,'−'))+' %, руб. коп.',money(m.markupRub)));
   rows.push(tot('Цена продажи блюда, руб. коп.',money(m.priceDish)));
   rows.push(tot('Выход одного блюда в готовом виде, грамм',dnum(m.out,2)));
   b.push(dTable(widths,rows).replace('</w:tblPr>','<w:tblCellMar><w:left w:w="50" w:type="dxa"/><w:right w:w="50" w:type="dxa"/></w:tblCellMar></w:tblPr>'));

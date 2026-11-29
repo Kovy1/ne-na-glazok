@@ -55,7 +55,7 @@ function specParse(sheets){
         if(g===null){cur.sk.push({name:specClean(nm),q:q,u:u||'шт'});return;}     /* штуки без массы (упаковка, лаваш поштучно): в состав не переносятся, список виден */
         g=g/(cur.qty||1);
         var k=normKey(nm),ex=cur.rows.filter(function(x){return x.k===k;})[0];
-        if(ex)ex.g+=g;else cur.rows.push({k:k,raw:nm,name:specClean(nm),g:g,u:u,q:q,lit:lit});
+        if(ex){ex.g+=g;ex.dup=(ex.dup||1)+1;}else cur.rows.push({k:k,raw:nm,name:specClean(nm),g:g,u:u,q:q,lit:lit});
         out.raw++;
       }
     });

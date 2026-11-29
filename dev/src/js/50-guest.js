@@ -54,12 +54,14 @@ function gmXlsxTable(){
   return{name:'Меню',title:'Меню · регион «'+rn+'»'+(GM.f==='ds'?' · задекларированные блюда':(GM.f==='nods'?' · без декларации':'')),
     note:'Выгружено '+todayRu()+'. Блюд: '+list.length+'. Цены продажи региона «'+rn+'».',
     head:['Блюдо','ТТК №','Выход порции, г','Цена продажи, ₽','Декларация о соответствии','Декларация действует по'],fmt:['text','text','g','money','text','text'],widths:[260,70,90,100,200,110],
-    rows:list.map(function(x){var d=gmDs(x,g);return[x.n,x.t||'',x.o>0?x.o:'',x.p[g],d?(d.n||'да, номер не указан')+(dsExpired(d)?' (срок истёк)':''):'',d&&d.v?dsIsoRu(d.v):''];})};
+    rows:list.map(function(x){var d=gmDs(x,g);return[x.n,String(x.t||'').replace(/^\s*(ТТК\s*)?№?\s*/i,''),x.o>0?x.o:'',x.p[g],d?(d.n||'да, номер не указан')+(dsExpired(d)?' (срок истёк)':''):'',d&&d.v?dsIsoRu(d.v):''];})};
 }
 function gmRowHtml(x,g){
   var pr=x.p[g],sub=[];
-  if(x.t)sub.push('ТТК № '+x.t);
-  if(x.o>0)sub.push(fmt(x.o,0)+' г');
+  /* F3: номер без повторного «№» и без дубля, если он уже есть в названии; выход 2000 г и больше — в кг */
+  var t=String(x.t||'').replace(/^\s*(ТТК\s*)?№?\s*/i,'').trim();
+  if(t&&!new RegExp('№\\s*'+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^0-9]|$)').test(String(x.n)))sub.push('ТТК № '+t);
+  if(x.o>0)sub.push(fmtOut(x.o));
   return'<div class="gmrow"><div class="gmn"><b>'+esc(x.n)+gmDsBadge(x,g)+'</b>'+(sub.length?'<span class="gmsub">'+esc(sub.join(' · '))+'</span>':'')+'</div><div class="gmp">'+fmt(pr,pr%1?2:0)+'\u00a0₽</div></div>';
 }
 function gmListHtml(){
@@ -92,3 +94,4 @@ function viewGuest(){
     +'<div id="gmList">'+gmListHtml()+'</div>'
     +'<div class="btns" style="margin-top:14px"><button class="btn primary" data-act="gmLogin">Войти по коду</button>'+(GM.d&&canDl()?'<button class="btn" data-act="gmXlsx" title="Показанные блюда с ценами и декларацией: для меню на доставку">Скачать Excel</button>':'')+'</div></section>';
 }
+try{window.kbzhuGm={row:gmRowHtml};}catch(e){}      /* для проверок */

@@ -36,7 +36,7 @@ function cardMoney(r){
 function cardHeadHtml(r){
   var num=ttkVal(r,'num'),m=NOPRICE?null:cardMoney(r),bits=[];
   if(num)bits.push('ТТК №'+esc(num));
-  if(r.output>0)bits.push('выход '+fmt(r.output,r.output%1?1:0)+' г');
+  if(r.output>0)bits.push('выход '+fmtOut(r.output));
   if(m&&m.cost!==null)bits.push('себестоимость <b class="num">'+money(m.cost)+' ₽</b>'+(m.ok?'':' <span class="muted">(неполная)</span>'));
   if(m&&m.sell)bits.push('цена <b class="num">'+money(m.sell)+' ₽</b>');
   if(m&&m.mg!==null)bits.push('маржа <b class="num">'+fmt(m.mg,1)+' %</b>');
@@ -45,8 +45,19 @@ function cardHeadHtml(r){
 }
 /* вкладка «Калькуляция»: сырьё по брутто и цене региона, сводка денег, структура себестоимости; ниже — реквизиты и скачивание ОП-1 */
 var CALC_STRUCT=['#456F8D','#6E95B1','#9DB5C8','#C9D7E2','#B9A29C'];
+/* E1: период цены под ценой в калькуляции (из истории загрузок 1С) */
+function calcPerHtml(x){
+  if(!x.ing||NOPRICE)return'';
+  var ser=(ING_PX&&ING_PX[x.ing])||[];if(!ser.length)return'';
+  var L=ser[ser.length-1],same=function(p){return Math.abs(p.pr-x.price)<=Math.max(0.02,p.pr*0.002);};
+  if(same(L))return'<br><small class="muted">'+esc(phLabel(L.b))+'</small>';
+  for(var i=ser.length-2;i>=0;i--)if(same(ser[i]))return'<br><small class="warnt" title="Есть более поздняя загрузка: '+esc(phLabel(L.b))+'">за '+esc(phLabel(ser[i].b))+'</small>';
+  var ing=S.ings[x.ing];
+  return'<br><small class="warnt">'+((ing&&(regRec(ing,curRegion())||{}).pin)?'закреплена':'не из 1С')+'</small>';
+}
 function calcTabHtml(r){
   var m=cardMoney(r),c=m.c,n=S.calcN===100?100:1,g=curRegion();
+  if(!NOPRICE)ING_PX=ingPxIndex();
   var h='<div class="calcgrid"><section class="card calctbl"><div class="ch2"><h2>Сырьё на '+(n===1?'1 блюдо':'100 блюд')+'</h2>'
     +'<div class="seg" role="group" aria-label="Количество блюд"><button data-act="calcN" data-n="1" aria-pressed="'+(n===1)+'">1 блюдо</button><button data-act="calcN" data-n="100" aria-pressed="'+(n===100)+'">100 блюд</button></div></div>';
   if(!c.rows.length)h+='<p class="muted">В рецептуре пока нет сырья: добавьте его на вкладке «Карта».</p>';
@@ -54,7 +65,7 @@ function calcTabHtml(r){
     h+='<table class="wtbl ctbl"><thead><tr><th>№</th><th>Сырьё</th><th class="r">Брутто, '+(n===1?'г':'кг')+'</th><th class="r">Цена, ₽/кг</th><th class="r">Сумма, ₽</th></tr></thead><tbody>'
       +c.rows.map(function(x,i){
         var q=n===1?dnum(x.gross,1):kgNum(x.gross*100/1000),sm=x.sum===null?'—':money(n===1?x.sum/100:x.sum);
-        return'<tr'+(x.price===null?' class="nop"':'')+'><td class="r">'+(i+1)+'</td><td>'+esc(x.name||'—')+'</td><td class="r">'+q+'</td><td class="r">'+(x.price===null?'<span class="muted">нет цены</span>':money(x.price))+'</td><td class="r">'+sm+'</td></tr>';
+        return'<tr'+(x.price===null?' class="nop"':'')+'><td class="r">'+(i+1)+'</td><td>'+esc(x.name||'—')+'</td><td class="r">'+q+'</td><td class="r">'+(x.price===null?'<span class="muted">нет цены</span>':money(x.price)+calcPerHtml(x))+'</td><td class="r">'+sm+'</td></tr>';
       }).join('')
       +'</tbody><tfoot><tr><td></td><td>Итого'+(m.ok?'':' <span class="muted">(неполная: есть сырьё без цены)</span>')+'</td><td></td><td></td><td class="r"><b>'+money(n===1?c.sum/100:c.sum)+'</b></td></tr></tfoot></table>';
   }
@@ -87,6 +98,9 @@ function cardClick(act,b){
   switch(act){
     case'cardTab':S.cardTab=b.getAttribute('data-t');renderAll();return true;
     case'calcN':S.calcN=Number(b.getAttribute('data-n'))===100?100:1;renderAll();return true;
+    case'ttkDiv':var tt=S.ttk;if(!tt)return true;var dv=tt.divN||dqDivisor(tt.output)||1000;   /* явный пересчёт загружаемой ТТК на 1 порцию */
+      tt.output=Math.round(tt.output/dv*1000)/1000;tt.rows.forEach(function(x){if(x.net>0)x.net=Math.round(x.net/dv*1000)/1000;if(x.gross>0)x.gross=Math.round(x.gross/dv*1000)/1000;(x.alts||[]).forEach(function(a){if(a.net>0)a.net=Math.round(a.net/dv*1000)/1000;if(a.gross>0)a.gross=Math.round(a.gross/dv*1000)/1000;});});
+      tt.divDone=dv;delete tt.divN;renderAll();flash('Выход и количество сырья разделены на '+dv+'. Проверьте значения перед сохранением.');return true;
     case'mCalc':case'mKbzhu':var id=b.closest('[data-rid]').getAttribute('data-rid');if(S.recipes[id]){S.cardTab=act==='mCalc'?'calc':'kbzhu';mOpenCard(id);}return true;
     case'jump':var to=b.getAttribute('data-to');if((to==='secKbzhu'||to==='secCalc')&&cardTab()!=='kbzhu'){S.cardTab='kbzhu';renderAll();}return false;
   }

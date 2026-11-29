@@ -30,6 +30,10 @@ function p1cClick(act,b){
       if(S.c1)S.c1.items.forEach(function(x,i){if(!x.ing&&!x.skip&&S.c1.parsed.items[i].lines.length){x.add=true;x.how='new';x.remember=false;x.edit=false;}});
       renderAll();return true;
     case'c1Edit':x=c1Item(b);if(x){x.edit=true;x.skip=false;S.focusFk='c1i:'+x.i;renderAll();}return true;
+    case'pPin':var pi=S.ings[b.getAttribute('data-id')];if(pi){var pr=recFor(pi,curRegion(),true);if(pr.pin)delete pr.pin;else pr.pin=1;queueSave('ingredients',b.getAttribute('data-id'));renderAll();}return true;
+    case'pxStale':S.pxStale=true;renderAll();return true;
+    case'pxStaleNo':S.pxStale=false;renderAll();return true;
+    case'pxStaleGo':pxStaleApply();return true;
     case'c1PriceOk':x=c1Item(b);if(x){var rr=c1Row(x);if(rr.pr!==null)x.okPr=rr.pr;renderAll();}return true;
     case'c1DensOk':x=c1Item(b);if(x){x.densAsm=true;renderAll();}return true;
     case'c1DensNo':x=c1Item(b);if(x){x.densAsm=false;renderAll();}return true;

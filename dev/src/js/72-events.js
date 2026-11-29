@@ -5,6 +5,7 @@ function onClick(e){
   if(p1cClick(act,b))return;
   if(specClick(act,b))return;
   if(cardClick(act,b))return;
+  if(dqClick(act,b))return;
   if(wpClick(act,b))return;
   if(fcClick(act,b))return;
   if(dsClick(act,b))return;
@@ -386,6 +387,8 @@ function onInput(e){
     case'syFRenV':S.sy.frenv=t.value;return;
     case'hdrIn':(function(o){if(o)o[t.getAttribute('data-k')]=t.value;})(hdrObj(t.getAttribute('data-ctx')));return;
     case'ttkOut':p=parseNum(t.value);t.classList.toggle('invalid',!p.ok);if(S.ttk)S.ttk.output=p.v;return;
+    case'c1Jump':lsSet('kbzhu:c1jump',String(c1JumpSet(t.value)));renderAll();return;
+    case'ttkDivN':p=parseNum(t.value);if(S.ttk&&p.ok&&p.v>=1)S.ttk.divN=Math.round(p.v);return;
     case'tsName':case'tsMass':
       var tsi=Number(t.closest('.tsr').getAttribute('data-si')),tsb=ttkSubs(r);if(!tsb[tsi])return;
       if(act==='tsName')tsb[tsi].n=t.value.slice(0,120);

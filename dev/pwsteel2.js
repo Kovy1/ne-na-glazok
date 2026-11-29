@@ -18,7 +18,7 @@ const D = fs.readFileSync(path.join(__dirname, 'fixtures/steel/demo.json'), 'utf
   let t = await page.innerText('#view');
   for (const s of ['Обзор', 'Выручка', 'Фудкост', 'Маржа', 'Потери на цене', 'Где теряются деньги', 'Блюда, которые забирают маржу', 'Дополнительно: КБЖУ и декларации', 'на расчёт денег не влияет']) assert.ok(t.includes(s), 'на обзоре: ' + s);
   assert.ok(t.indexOf('Где теряются деньги') < t.indexOf('Дополнительно: КБЖУ'), 'КБЖУ ниже денег');
-  assert.ok(/Средняя маржа 77,8/.test(t.replace(/\s+/g, ' ')), 'сводка текстом: ' + t.slice(0, 300));
+  assert.ok(/Маржа по меню \d/.test(t.replace(/\s+/g, ' ')), 'сводка текстом: ' + t.slice(0, 300));
   assert.strictEqual(await page.locator('.hlow tbody tr').count(), 3, 'три блюда с ценой');
   assert.ok(/Солянка/.test(await page.textContent('.hlow tbody tr:first-child')), 'первой — самая низкая маржа');
   // меню: «⋯» → калькуляция

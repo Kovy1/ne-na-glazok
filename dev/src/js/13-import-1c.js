@@ -156,6 +156,9 @@ function c1Conv(item,packG,dens){
 }
 /* проверка цены на ошибку прихода (лук за 1000 ₽): скачок к цене в базе и строки, выбивающиеся из закупок той же позиции */
 var C1_JUMP_UP=1.5,C1_JUMP_DN=0.6,C1_SPREAD=1.8;
+/* E3: порог предупреждения об изменении цены при загрузке (30/40/50 %), хранится локально в браузере */
+function c1JumpSet(p){p=+p;if([30,40,50].indexOf(p)<0)p=50;C1_JUMP_UP=1+p/100;C1_JUMP_DN=1-p/100;return p;}
+function c1JumpPct(){return Math.round((C1_JUMP_UP-1)*100);}
 function c1Sanity(lines,pr,old){
   var w=[],out={},pks=lines.map(function(l){return l.pk;}).sort(function(a,b){return a-b;}),med=0;
   if(pks.length)med=pks.length%2?pks[(pks.length-1)/2]:(pks[pks.length/2-1]+pks[pks.length/2])/2;

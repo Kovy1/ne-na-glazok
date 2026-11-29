@@ -85,8 +85,22 @@ function specInDishes(e){
 function specDishRow(x){
   var d=S.spec.P.dishes[x.i],st={'new':['ok','Новая карта'],upd:['warn','Обновится (карта без ТТК)'],has:['neutral','Есть ТТК: не меняется']}[x.st];
   var info=(d.out?fmt(d.out,0)+' г':'выход не указан')+' · сырья: '+d.rows.length+(d.sk.length?' · без массы: '+d.sk.map(function(s){return esc(s.name)+' '+fmt(s.q||0,0)+' '+esc(s.u);}).join(', '):'');
+  var dw=specDishWarn(d,x);
   return'<label class="trow spd'+(d.bad?' c1warn':'')+'" data-i="'+x.i+'"><span class="tn"><input type="checkbox" data-act="specSel" data-edit data-i="'+x.i+'"'+(x.sel?' checked':'')+(x.st==='has'?' disabled':'')+'> '+esc(d.name)
-    +'<small class="c1sub">'+info+'</small>'+(d.bad?'<small class="warnt">⚠ Проверьте спецификацию: '+esc(d.bad)+'</small>':'')+'</span><span class="tst"><span class="tstat '+st[0]+'">'+st[1]+'</span></span></label>';
+    +'<small class="c1sub">'+info+'</small>'+(d.bad?'<small class="warnt">⚠ Проверьте спецификацию: '+esc(d.bad)+'</small>':'')+dw+'</span><span class="tst"><span class="tstat '+st[0]+'">'+st[1]+'</span></span></label>';
+}
+/* проверки до записи: выход больше 2 кг (рецептура на N порций — явный пересчёт), нетто и выход, номер ТТК у другого блюда, повтор сырья */
+function specDishWarn(d,x){
+  var w=[];
+  if(d.out>ANOM_OUT){var dv=dqDivisor(d.out)||1000;w.push('выход '+fmtOut(d.out)+' на порцию — похоже, на '+dv+' порций <button type="button" class="btn mini" data-act="specDiv" data-edit data-i="'+x.i+'" data-n="'+dv+'">Пересчитать на 1 порцию (÷ '+dv+')</button>');}
+  else if(d.out>0&&d.sum>0&&Math.abs(d.sum-d.out)/d.out>DQ_NET_TOL&&!d.bad)w.push('сырья '+fmtOut(d.sum)+' при выходе '+fmtOut(d.out)+': проверьте (вода и бульон в спецификации часто не указаны)');
+  var dup=d.rows.filter(function(r){return r.dup>1;});
+  if(dup.length)w.push('сырьё повторяется: '+dup.map(function(r){return esc(r.name)+' ×'+r.dup;}).join(', ')+' — строки сложены');
+  if(d.num&&x.st==='new'){
+    var core=normKey(ttkCore(d.dish)),other=visIds().filter(function(id){var r=S.recipes[id];return!r.arch&&String(ttkVal(r,'num')||'').trim()===d.num&&normKey(ttkCore(recBase(r)))!==core;});
+    if(other.length)w.push('№'+esc(d.num)+' уже у «'+esc(recLabel(S.recipes[other[0]]))+'»'+(other.length>1?' и ещё '+(other.length-1):''));
+  }
+  return w.length?'<small class="warnt">⚠ '+w.join('; ')+'</small>':'';
 }
 function specHtml(){
   var t=S.spec;if(!t)return'';
@@ -190,6 +204,7 @@ function specClick(act,b){
     case'specTake':if(e&&e.guess){e.ing=e.guess;e.how='manual';e.add=false;e.skip=false;e.edit=false;renderAll();}return true;
     case'specNewAll':if(t)Object.keys(t.ing).forEach(function(kk){var x=t.ing[kk];if(specIngSt(x)==='none'){x.add=true;x.how='new';x.edit=false;}});renderAll();return true;
     case'specSelAll':if(t){var sh=b.getAttribute('data-sh'),on=b.getAttribute('data-on')==='1';t.open[sh]=true;t.ds.forEach(function(x){if((t.P.dishes[x.i].sheet||'Без листа')===sh&&x.st!=='has')x.sel=on;});renderAll();}return true;
+    case'specDiv':if(t){var di=Number(b.getAttribute('data-i')),nn=Number(b.getAttribute('data-n'))||1000,dd=t.P.dishes[di];if(dd){dd.out=Math.round(dd.out/nn*10)/10;dd.rows.forEach(function(r){r.g=Math.round(r.g/nn*1000)/1000;});dd.sum=Math.round(dd.rows.reduce(function(a,r){return a+r.g;},0)*10)/10;dd.div=nn;renderAll();flash('Выход и сырьё «'+dd.dish+'» разделены на '+nn+'.');}}return true;
     case'specTtk':S.ttkFor=S.active;$('#ttkFile').click();return true;
     case'specOpen':var id=b.getAttribute('data-rid');if(S.recipes[id]){setActive(id);S.ttkHome=false;S.tab='calc';renderAll();window.scrollTo(0,0);}return true;
   }

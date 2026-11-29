@@ -33,7 +33,7 @@ var ING_PX=null;
 function ingPxIndex(){
   var m={},list;
   try{list=phMerge(pAllRaw()).slice().sort(function(a,b){return a.from<b.from?-1:a.from>b.from?1:0;});}catch(e){return m;}
-  list.forEach(function(b){b.it.forEach(function(x){(m[x.ing]||(m[x.ing]=[])).push({d:b.to||b.from,pr:x.pr});});});
+  list.forEach(function(b){b.it.forEach(function(x){(m[x.ing]||(m[x.ing]=[])).push({d:b.to||b.from,pr:x.pr,b:b});});});
   return m;
 }
 function ingSpark(ser){
@@ -50,9 +50,14 @@ function ingMetaHtml(id,i,uk){
     var pk=pricePerKg(i,curRegion()),ser=(ING_PX&&ING_PX[id])||[];
     if(pk===null)bits.push('<span class="imnp">нет цены</span>');
     else{
-      var ch='',last=ser.length>1?ser[ser.length-1].pr:null,prev=ser.length>1?ser[ser.length-2].pr:null;
+      var ch='',L=ser.length?ser[ser.length-1]:null,same=function(x){return x&&Math.abs(x.pr-pk)<=Math.max(0.02,x.pr*0.002);},
+        last=ser.length>1?ser[ser.length-1].pr:null,prev=ser.length>1?ser[ser.length-2].pr:null,per='';
+      /* E2: стрелка изменения — только если цена в базе и есть цена последнего периода */
+      if(L&&!same(L)){last=null;var mt=null;for(var si=ser.length-1;si>=0;si--)if(same(ser[si])){mt=ser[si];break;}
+        per=mt?'<span class="imper warnt" title="Цена в базе — из загрузки за '+esc(phLabel(mt.b))+', есть более поздняя: '+esc(phLabel(L.b))+'">цена за '+esc(phLabel(mt.b))+'</span>':'<span class="imper warnt" title="Цена введена вручную или из другого источника; последняя загрузка 1С: '+esc(phLabel(L.b))+' — '+esc(money(L.pr))+' ₽/кг">'+((regRec(i,curRegion())||{}).pin?'закреплена':'не из 1С')+'</span>';}
+      else if(L)per='<span class="imper" title="Период последней загрузки цен 1С">'+esc(phLabel(L.b))+'</span>';
       if(last>0&&prev>0){var d=(last-prev)/prev*100;ch=' <span class="imch '+(d>0.5?'up':(d<-0.5?'dn':''))+'" title="Изменение к предыдущей загрузке цен">'+(d>0.5?'▲':(d<-0.5?'▼':'='))+' '+fmt(Math.abs(d),1)+' %</span>';}
-      bits.push('<span class="impr"><b class="num">'+money(pk)+'</b> ₽/кг'+ch+'</span>'+(ser.length>1?'<span title="Цена по последним '+ser.length+' загрузкам 1С">'+ingSpark(ser.slice(-8))+'</span>':''));
+      bits.push('<span class="impr"><b class="num">'+money(pk)+'</b> ₽/кг'+ch+'</span>'+per+(ser.length>1?'<span title="Цена по последним '+ser.length+' загрузкам 1С">'+ingSpark(ser.slice(-8))+'</span>':''));
     }
   }
   bits.push('<span class="ibadge'+(i.kind==='estimate'?' est':'')+'" title="Источник КБЖУ">'+(KIND_BADGE[i.kind]||'справочник')+'</span>');
@@ -65,7 +70,7 @@ function ingRowHtml(id){
   function lf(key,label,title){var v=l[key];return '<label class="cell il il-'+key+'" data-label="'+label+'"><input class="num" inputmode="decimal" autocomplete="off" aria-label="'+title+', %" title="'+title+', %" data-act="iLoss" data-k="'+key+'" data-edit data-fk="'+fk+'l'+key+'" value="'+toInput(v===undefined?null:v)+'" placeholder="—"></label>';}
   var open=!!LOSSUI.more[id];
   return '<div class="irow'+(i.kind==='estimate'?' est':'')+(uk?' unk':'')+'" data-iid="'+esc(id)+'">'
-    +'<span class="nmw"><input class="nm" aria-label="Название" autocomplete="off" data-act="iName" data-edit data-fk="'+fk+'name" value="'+esc(i.name)+'" placeholder="Название сырья"'+(i.kind==='estimate'?' title="Ориентир: значения ещё не сверены"':'')+'>'+ingMetaHtml(id,i,uk)+'</span>'
+    +'<span class="nmw"><input class="nm" aria-label="Название" autocomplete="off" data-act="iName" data-edit data-fk="'+fk+'name" value="'+esc(i.name)+'" placeholder="Название сырья" title="'+esc(i.name)+(i.kind==='estimate'?' — ориентир: значения ещё не сверены':'')+'">'+ingMetaHtml(id,i,uk)+'</span>'
     +nf('iP','ip','Белки',i.p,'p')+nf('iF','if','Жиры',i.f,'f')+nf('iC','ic','Углеводы',i.c,'c')
     +'<span class="out ik" data-label="ккал" data-out="k"'+(uk?' title="КБЖУ не заполнено"':'')+'>'+(uk?'—':fmt(k,0))+'</span>'
     +lf('cold','Х/о','Холодная обработка (отходы при очистке)')+lf('boil','Варка','Потери при варке')+lf('fry','Жарка','Потери при жарке')+lf('stew','Тушение','Потери при тушении')+lf('bake','Запекание','Потери при запекании')

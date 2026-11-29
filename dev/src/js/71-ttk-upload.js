@@ -451,6 +451,23 @@ function parseTtk(xml){
 }
 function ttkName(t){return(t.dish||'Блюдо из ТТК')+(t.number?' (ТТК №'+t.number+')':'');}
 /* название блюда без «(ТТК №N)», цифр и единиц: по нему отличают разные блюда с одним номером ТТК */
+/* предупреждения при загрузке ТТК по тем же правилам, что «Качество данных»: до записи, с явным пересчётом на 1 порцию */
+function ttkDqNotes(t){
+  var w=[],rows=t.rows.filter(function(x){return!x.skip&&x.net>0;}),ns=rows.reduce(function(a,x){return a+x.net;},0),out=t.output;
+  if(out>ANOM_OUT){
+    var dv=dqDivisor(out)||1000;
+    w.push(['bad','Выход '+fmtOut(out)+' на порцию — похоже, рецептура на '+dv+' порций. <span class="ttkdiv">Пересчитать на 1 порцию: разделить выход и количество сырья на <input class="num w60" inputmode="numeric" data-act="ttkDivN" data-fk="t:divn" value="'+(t.divN||dv)+'" aria-label="Делитель"> <button class="btn mini" data-act="ttkDiv" data-edit>Разделить</button></span>']);
+  }
+  if(out>0&&ns>0&&Math.abs(ns-out)/out>DQ_NET_TOL)w.push(['warn','Сумма нетто '+fmtOut(ns)+' отличается от выхода '+fmtOut(out)+' на '+fmt(Math.abs(ns-out)/out*100,0)+' %: проверьте выход и количество сырья.']);
+  if(t.number){
+    var mine=t.sameId,core=normKey(ttkCore(t.dish||'')),other=visIds().filter(function(id){var r=S.recipes[id];return id!==mine&&!r.arch&&String(ttkVal(r,'num')||'').trim()===String(t.number).trim()&&normKey(ttkCore(recBase(r)))!==core;});
+    if(other.length)w.push(['warn','Номер ТТК №'+esc(t.number)+' уже есть у других блюд: '+other.slice(0,3).map(function(id){return'«'+esc(recLabel(S.recipes[id]))+'»';}).join(', ')+(other.length>3?' и ещё '+(other.length-3):'')+'. Проверьте номер.']);
+  }
+  var seen={},dup=[];
+  t.rows.forEach(function(x){if(x.skip||!x.ing||x.ing==='__new__')return;seen[x.ing]=(seen[x.ing]||0)+1;if(seen[x.ing]===2)dup.push(x.ing);});
+  if(dup.length)w.push(['warn','Одно сырьё выбрано в нескольких строках: '+dup.map(function(i){return esc(S.ings[i]?S.ings[i].name:'—')+' ×'+seen[i];}).join('; ')+'. Проверьте, не ошибка ли сопоставления.']);
+  return w;
+}
 function ttkCore(s){return dishKey(String(s==null?'':s).toLowerCase().replace(/\(?\s*ттк\s*№?\s*\d+[^)]*\)?/g,' '));}
 /* одно и то же блюдо: ключи равны или почти все слова короткого названия есть в длинном */
 function sameDishCore(a,b){
@@ -634,6 +651,7 @@ function ttkHtml(){
       +'<p class="hint" style="margin-top:6px">Если выход блюда в регионах разный, загрузите ТТК для каждого региона отдельно: у региона будет своя карта, а в остальных регионах останется общая.</p>';
   }
   var notes=[];
+  ttkDqNotes(t).forEach(function(n){notes.push(n);});   /* проверки качества до записи: выход, нетто, номер, повтор сырья */
   if(unmatched)notes.push(['bad','Не выбрано сырьё в строках: '+unmatched+'. Они войдут в расчёт без КБЖУ, а расчёт покажет ошибку.']);
   if(skipCnt)notes.push(['good','Пропущено строк: '+skipCnt+'. Они останутся в карте ТТК, но в КБЖУ, себестоимость и предупреждения не войдут.']);
   if(newCnt)notes.push(['warn','Новое сырьё ('+newCnt+') добавится в базу с нулевыми значениями и пометкой «Ориентир». Заполните КБЖУ на вкладке «База сырья».']);

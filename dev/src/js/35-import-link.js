@@ -60,7 +60,9 @@ function jsonpGet(url,ms){
     sc.onload=function(){setTimeout(function(){if(!done){end();reject({code:'gv'});}},0);};
     tm=setTimeout(function(){if(done)return;end();reject({code:'gv'});},ms||15000);
     sc.async=true;sc.src=url.replace('__CB__',name);
-    document.head.appendChild(sc);
+    /* G3: скрипт-запрос, вставленный до окончания загрузки страницы, задерживает событие load — запросы ждут его (параллельность между ними сохраняется) */
+    if(document.readyState==='complete')document.head.appendChild(sc);
+    else window.addEventListener('load',function(){if(!done)document.head.appendChild(sc);},{once:true});
   });
 }
 function cloudFetch(link){

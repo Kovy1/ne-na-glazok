@@ -1,3 +1,4 @@
+c1JumpSet(lsGet('kbzhu:c1jump')||50);
 /* ============ загрузка цен из выгрузки 1С, история цен и анализ ============ */
 function bId(b){return phId(b.region,b.from,b.to,b.obj);}
 function c1ObjMemo(){try{return JSON.parse(lsGet('kbzhu:c1obj')||'{}')||{};}catch(e){return{};}}
@@ -352,15 +353,17 @@ function c1Plan(dry){
   var all=phList(S.cfg,g).filter(function(b){return bId(b)!==pl.legacyDrop&&!(dry&&bids[bId(b)]);});
   if(dry)all=all.concat(pl.built);
   var merged=phMerge(all.filter(function(b){return phKey(b)===pkey;}))[0],later={},pcs={},pg={};
-  all.forEach(function(b){if(b.to>P.to)b.it.forEach(function(x){later[x.ing]=1;});});
+  /* правило текущей цены: цена периода с самой поздней датой начала, при равном начале — с более поздним концом; закреплённая вручную не меняется */
+  all.forEach(function(b){if(b.from>P.from||(b.from===P.from&&b.to>P.to))b.it.forEach(function(x){later[x.ing]=1;});});
   pl.built.forEach(function(b){b.it.forEach(function(x){pl.mine[x.ing]=1;});});
   rows.forEach(function(r,i){if(picks[i]&&P.items[i].unit==='pc'){pcs[picks[i].ing]=true;pg[picks[i].ing]=r.pack;}});
   var perTxt=c1DateRu(P.from)+' – '+c1DateRu(P.to),nObj=merged.objs?merged.objs.length:1;
   merged.it.forEach(function(x){
     if(!pl.mine[x.ing])return;
     var ing=S.ings[x.ing];
+    var pinned=ing&&(regRec(ing,g)||{}).pin;
     if(dry){
-      if(later[x.ing]){pl.kept++;return;}
+      if(later[x.ing]||pinned){pl.kept++;if(pinned)pl.pinned=(pl.pinned||0)+1;return;}
       var nm=ing?ing.name:(pl.newName[x.ing]||x.nm),was=ing?pricePerKg(ing,g):null;
       var eq=was!==null&&Math.abs(was-x.pr)<0.005;
       if(eq)pl.same++;
@@ -368,7 +371,7 @@ function c1Plan(dry){
       return;
     }
     if(!ing)return;
-    if(later[x.ing]){pl.kept++;return;}
+    if(later[x.ing]||pinned){pl.kept++;return;}
     var rec=recFor(ing,g,true);
     phSetPrice(rec,x.pr,pg[x.ing]||0,!!pcs[x.ing]);
     rec.priceSrc=('1С '+perTxt+(nObj>1?' · объектов: '+nObj:'')+': '+x.nm).slice(0,200);
@@ -425,9 +428,9 @@ function c1ConfHtml(){
     +'<div><dt>Не загрузится</dt><dd>'+nSk+(nSk?' ('+[sk.price?'цена не проверена '+sk.price:'',sk.check?'не подтверждено '+sk.check:'',sk.none?'не найдено '+sk.none:'',sk.mass?'нет массы штуки '+sk.mass:'',sk.skip?'не вносить '+sk.skip:'',sk.empty?'без закупок '+sk.empty:''].filter(Boolean).join(', ')+')':'')+'</dd></div></dl>';
   if(nSk&&(sk.price||sk.check||sk.none||sk.mass||sk.dens))h+='<p class="hint">Неразобранные строки останутся в карточке: их можно подтвердить и загрузить позже.</p>';
   if(pl.nDens)h+='<p class="w-warn" style="margin:6px 0">Объём принят за массу (1 л = 1 кг, плотность не задана) у '+pl.nDens+' поз.: цена за кг у них приблизительная.</p>';
-  h+='<p class="rgnote">Цены в базе: вырастут у <b>'+up+'</b> · снизятся у <b>'+dn+'</b> · новых <b>'+nn+'</b> · без изменений <b>'+pl.same+'</b>'+(pl.kept?' · не изменятся из-за более поздней загрузки <b>'+pl.kept+'</b>':'')+'</p>';
+  h+='<p class="rgnote">Цены в базе: вырастут у <b>'+up+'</b> · снизятся у <b>'+dn+'</b> · новых <b>'+nn+'</b> · без изменений <b>'+pl.same+'</b>'+(pl.kept?' · не изменятся <b>'+pl.kept+'</b> (в базе цена за более поздний период'+(pl.pinned?' или закреплена вручную: '+pl.pinned:'')+')':'')+'</p><p class="hint">Правило: текущая цена сырья — из загрузки с самой поздней датой начала периода (при равном начале — с более поздним концом). Цену можно закрепить вручную в «Цены и динамика» → таблица цен.</p>';
   if(ch.length){
-    h+='<p class="hint">Сверьте цены всех позиций ('+ch.length+'). Красным отмечены изменения больше чем на '+Math.round((C1_JUMP_UP-1)*100)+' % вверх или '+Math.round((1-C1_JUMP_DN)*100)+' % вниз.</p><div class="c1chg"><div class="c1cr c1ch"><span>Сырьё</span><span class="r">Было, ₽/кг</span><span class="r">Станет, ₽/кг</span><span class="r">Изменение</span></div>'
+    h+='<p class="hint">Сверьте цены всех позиций ('+ch.length+'). Красным отмечены изменения больше чем на <label>±<select data-act="c1Jump" aria-label="Порог предупреждения об изменении цены">'+[30,40,50].map(function(p){return'<option value="'+p+'"'+(p===c1JumpPct()?' selected':'')+'>'+p+'</option>';}).join('')+'</select> %</label>'+(ch.filter(function(c){return c.was>0&&(c.now>=c.was*C1_JUMP_UP||c.now<=c.was*C1_JUMP_DN);}).length?' — таких позиций: <b>'+ch.filter(function(c){return c.was>0&&(c.now>=c.was*C1_JUMP_UP||c.now<=c.was*C1_JUMP_DN);}).length+'</b>':'')+'.</p><div class="c1chg"><div class="c1cr c1ch"><span>Сырьё</span><span class="r">Было, ₽/кг</span><span class="r">Станет, ₽/кг</span><span class="r">Изменение</span></div>'
       +ch.slice(0,lim).map(function(c){
         var d=(c.was>0)?(c.now/c.was-1)*100:null;
         var big=c.was>0&&(c.now>=c.was*C1_JUMP_UP||c.now<=c.was*C1_JUMP_DN);
@@ -473,13 +476,42 @@ function pchipsHtml(bs,ix){
   function chip(k,label,cnt){return'<button class="chip" data-act="pFlt" data-k="'+k+'" aria-pressed="'+((S.pflt||'all')===k)+'">'+label+' · '+cnt+'</button>';}
   return chip('all','Все',n)+chip('nop','Без цены',m)+(bs.length?chip('chg','Изменились',ch)+chip('stale','Нет в последней выгрузке',st):'');
 }
+/* цены, которые не совпадают с последней загрузкой (и не закреплены): привести к правилу по явной команде, со списком было → станет */
+function pxStaleList(){
+  var g=curRegion(),bs=pBatches(),ix=phIndex(bs),out=[];
+  Object.keys(ix).forEach(function(id){
+    var i=S.ings[id];if(!i)return;
+    var q=regRec(i,g)||{},pk=pricePerKg(i,g),l=ix[id].last;
+    if(q.pin||!(l.pr>0))return;
+    if(pk===null||Math.abs(pk-l.pr)>Math.max(0.02,l.pr*0.002))out.push({id:id,name:i.name,was:pk,now:l.pr,b:l.b,nm:l.x.nm});
+  });
+  return out.sort(function(a,b){return a.name.localeCompare(b.name,'ru');});
+}
+function pxStaleHtml(){
+  var l=pxStaleList();if(!l.length)return'';
+  if(!S.pxStale)return'<div class="incbar" role="status"><b>Цены '+l.length+' '+plural(l.length,['позиции','позиций','позиций'])+' не совпадают с последней загрузкой 1С</b> — себестоимость считается по ним. <button type="button" class="btn mini" data-act="pxStale" data-edit>Показать и привести к последней загрузке</button></div>';
+  return'<section class="card" id="pxStale"><h3 class="h3">Цены по последней загрузке</h3><p class="hint">Правило: текущая цена — из загрузки 1С с самой поздней датой начала периода. Закреплённые вручную цены не меняются. Список ниже — что изменится; без вашей команды ничего не меняется.</p>'
+    +'<div class="c1chg"><div class="c1cr c1ch"><span>Сырьё</span><span class="r">Сейчас</span><span class="r">Станет</span><span>Период</span></div>'
+    +l.map(function(x){return'<div class="c1cr"><span>'+esc(x.name)+'</span><span class="r">'+(x.was===null?'—':money(x.was))+'</span><span class="r">'+money(x.now)+'</span><span>'+esc(phLabel(x.b))+'</span></div>';}).join('')+'</div>'
+    +'<div class="btns" style="margin-top:10px"><button class="btn primary" data-act="pxStaleGo" data-edit>Привести '+l.length+' '+plural(l.length,['цену','цены','цен'])+' к последней загрузке</button><button class="btn" data-act="pxStaleNo">Отмена</button></div></section>';
+}
+function pxStaleApply(){
+  var g=curRegion(),l=pxStaleList(),n=0;
+  l.forEach(function(x){
+    var i=S.ings[x.id],rec=recFor(i,g,true);
+    phSetPrice(rec,x.now,0,false);
+    rec.priceSrc=('1С '+c1DateRu(x.b.from)+' – '+c1DateRu(x.b.to)+': '+(x.nm||i.name)).slice(0,200);
+    queueSave('ingredients',x.id);n++;
+  });
+  S.pxStale=false;renderAll();flash('Цены приведены к последней загрузке: '+n);
+}
 function prRowHtml(id,ix){
   var i=S.ings[id],g=curRegion(),q=regRec(i,g)||{},pack=q.priceUnit==='pack',pk=pricePerKg(i,g),e=ix[id],fk='i:'+esc(id)+':';
   var dl='<span class="muted">—</span>',per='<span class="muted">—</span>',man='';
   if(e){
     per=esc(phLabel(e.last.b));
     if(e.pct!==null)dl='<span class="pdl '+pcCls(e.pct)+'">'+pcTxt(e.pct)+'</span><small>было '+money(e.prev)+'</small>';
-    if(pk!==null&&Math.abs(pk-e.last.pr)>Math.max(0.02,e.last.pr*0.002))man='<small class="warnt" title="Цена в базе отличается от последней загрузки 1С ('+esc(money(e.last.pr))+' ₽/кг)">правка вручную</small>';
+    if(pk!==null&&Math.abs(pk-e.last.pr)>Math.max(0.02,e.last.pr*0.002))man=q.pin?'<small class="muted" title="Цена закреплена вручную: загрузки 1С её не меняют">закреплена</small>':'<small class="warnt" title="Цена в базе отличается от последней загрузки 1С ('+esc(money(e.last.pr))+' ₽/кг): правка вручную или загрузка за другой период">не из последней загрузки ('+esc(money(e.last.pr))+' ₽/кг)</small>';
   }
   return'<div class="prow'+(pk===null?' nop':'')+'" data-iid="'+esc(id)+'">'
     +'<span class="pn"><b>'+esc(i.name||'Без названия')+'</b>'+(q.priceSrc?'<small title="Откуда цена">'+esc(q.priceSrc)+'</small>':'')+'</span>'
@@ -488,7 +520,7 @@ function prRowHtml(id,ix){
     +(pack?'<label class="cell" data-label="Масса штуки, г"><input class="num" inputmode="decimal" autocomplete="off" aria-label="Масса упаковки, г: '+esc(i.name)+'" data-act="pPack" data-edit data-fk="'+fk+'pack" value="'+toInput(q.packG===undefined?null:q.packG)+'" placeholder="г"></label>':'<span class="cell nopack" aria-hidden="true"></span>')
     +'<span class="out" data-label="₽ за кг" data-out="pk">'+priceInfoHtml(id)+'</span>'
     +'<span class="pch" data-label="Изменение">'+dl+man+'</span>'
-    +'<span class="ppd" data-label="Загрузка 1С">'+per+'</span>'
+    +'<span class="ppd" data-label="Загрузка 1С">'+per+(q.price!==undefined&&!NOPRICE?' <button type="button" class="btn mini pin'+(q.pin?' on':'')+'" data-act="pPin" data-edit data-id="'+esc(id)+'" aria-pressed="'+(!!q.pin)+'" title="'+(q.pin?'Цена закреплена: загрузки 1С её не меняют. Нажмите, чтобы снять':'Закрепить цену: загрузки 1С не будут её менять')+'">'+(q.pin?'Закреплена':'Закрепить')+'</button>':'')+'</span>'
     +(e?'<span class="pbt"><button class="btn mini" data-act="pBuy" data-id="'+esc(id)+'" title="Когда, на какой объект и у кого куплено: по строкам выгрузок 1С">Закупки</button><button class="btn mini" data-act="pHist" data-id="'+esc(id)+'" title="График цены">График</button></span>':'<span></span>')
     +'</div>';
 }
@@ -575,7 +607,7 @@ function pxHeadHtml(){
 function viewPrices(){
   var bs=pBatches(),ix=phIndex(bs),g=curRegion();
   var paste=S.c1Paste?' open':'';
-  var h=pxHeadHtml()+'<div class="tools"><div class="btns"><button class="btn primary" data-act="pickC1" data-edit>'+IC.up+'Загрузить выгрузку 1С</button><button class="btn" data-act="pickPrice" data-edit>Загрузить прайс (.odt, .csv)</button></div></div>'
+  var h=pxHeadHtml()+(NOPRICE||uiRO()?'':pxStaleHtml())+'<div class="tools"><div class="btns"><button class="btn primary" data-act="pickC1" data-edit>'+IC.up+'Загрузить выгрузку 1С</button><button class="btn" data-act="pickPrice" data-edit>Загрузить прайс (.odt, .csv)</button></div></div>'
     +'<details class="pgroup c1paste" id="c1PasteBox"'+paste+'><summary>Или вставьте строки отчёта из Excel</summary><label class="field"><span class="lbl">Скопируйте таблицу отчёта 1С целиком, вместе с заголовком «Период», и вставьте сюда</span><textarea id="c1Text" rows="5" data-fk="c1Text" aria-label="Строки отчёта 1С"></textarea></label><div class="btns" style="margin-top:8px"><button class="btn" data-act="c1Paste" data-edit>Разобрать</button></div></details>'
     +c1CardHtml()+priceCardHtml()+cloudPriceHtml();
   h+=mxBoxHtml()+mxNoteHtml()+'<div class="pbar">'+pviewHtml(bs)+'</div>';
@@ -915,4 +947,4 @@ function pChartTip(e){
   tip.style.left=left+'px';tip.style.top=top+'px';
 }
 
-try{window.kbzhuC1={S:S,start:c1Start,parse:c1Parse,row:c1Row,ppk:function(id){return pricePerKg(S.ings[id],curRegion());}};}catch(e){}      /* для проверок */
+try{window.kbzhuC1={S:S,start:c1Start,parse:c1Parse,row:c1Row,ppk:function(id){return pricePerKg(S.ings[id],curRegion());},setPr:function(id,v){phSetPrice(recFor(S.ings[id],curRegion(),true),v,0,false);renderAll();},pinned:function(id){return!!(regRec(S.ings[id],curRegion())||{}).pin;},unpin:function(id){var r=regRec(S.ings[id],curRegion());if(r)delete r.pin;renderAll();},jump:function(p){return c1JumpSet(p);},jumpK:function(){return[C1_JUMP_UP,C1_JUMP_DN];},render:renderAll};}catch(e){}      /* для проверок */

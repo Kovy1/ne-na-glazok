@@ -166,6 +166,17 @@ function menuItems(){
   M_TONE.pavg=np?sp/np:null;
   return out;
 }
+/* F2: поиск по номеру ТТК — сначала точное совпадение номера (748 найдёт только №748), если таких нет — вхождение в номер или название */
+function numKey(v){return String(v==null?'':v).toLowerCase().replace(/^\s*(№|n|no\.?)\s*/,'').replace(/\s+/g,'');}
+function qFilter(list,recOf,q){
+  if(!q)return list;
+  var nq=numKey(q);
+  if(/^\d+([./-]\d+)*$/.test(nq)){
+    var ex=list.filter(function(x){return numKey(ttkVal(recOf(x),'num'))===nq;});
+    if(ex.length)return ex;
+  }
+  return list.filter(function(x){var r=recOf(x);return String(r.name).toLowerCase().indexOf(q)>-1||String(ttkVal(r,'num')).toLowerCase().indexOf(q)>-1||(nq&&numKey(ttkVal(r,'num')).indexOf(nq)>-1);});
+}
 function menuVisible(items){
   var q=(S.mq||'').trim().toLowerCase(),f=S.mflt||'all',key=S.msort||'name';
   if(NOPRICE){if(f!=='ds'&&f!=='nods'&&f!=='dsx')f='all';key='name';}
@@ -175,13 +186,15 @@ function menuVisible(items){
     if(f==='noprice'&&m.price!==null)return false;
     if(f==='below'&&!belowTarget(m))return false;
     if(f==='inc'&&m.complete)return false;
+    if(f==='anom'&&!dishAnomaly(it.r,m))return false;
     if(f==='gpon'&&!gpIs(it.id))return false;
     if(f==='gpoff'&&gpIs(it.id))return false;
     if(f==='ds'&&!dsValid(dsOf(it.r)))return false;
     if(f==='nods'&&dsValid(dsOf(it.r)))return false;
     if(f==='dsx'&&!dsExpired(dsOf(it.r)))return false;
-    return!q||String(it.r.name).toLowerCase().indexOf(q)>-1||String(ttkVal(it.r,'num')).toLowerCase().indexOf(q)>-1;
+    return true;
   });
+  out=qFilter(out,function(it){return it.r;},q);
   var dir={cost:-1,price:-1,margin:1,markup:1}[key];
   out.sort(function(a,b){
     var byN=String(a.r.name||'').localeCompare(String(b.r.name||''),'ru');
@@ -213,12 +226,18 @@ function menuChipsHtml(items){
   var dn=0,de=0;items.forEach(function(it){var x=dsOf(it.r);if(dsValid(x))dn++;else if(x)de++;});
   var dx=(dn||de)?chip('ds','Задекларировано',dn)+chip('nods','Без декларации',n-dn)+(de?chip('dsx','Срок декларации истёк',de):''):'';
   if(syLoading())return chip('all','Все',n)+gx;
-  return chip('all','Все',n)+chip('noprice','Без цены',np)+chip('inc','Себестоимость неполная',ic)+dx+gx;
+  var an=items.filter(function(it){return dishAnomaly(it.r,it.m);}).length;
+  return chip('all','Все',n)+chip('noprice','Без цены',np)+chip('inc','Себестоимость неполная',ic)+(an||f==='anom'?chip('anom','Аномалии данных',an):'')+dx+gx;
+}
+function aggNote(A){
+  return'Маржа, наценка и доля сырья — взвешенные: Σ(цена − себестоимость) / Σцена, Σ(цена − себестоимость) / Σсебестоимость, Σсебестоимость / Σцена по '+A.n+' '+plural(A.n,['блюду','блюдам','блюдам'])+' с ценой продажи и полной себестоимостью'
+    +(A.n?'. Медиана: маржа '+fmt(A.medMargin,1)+' %, сырьё в цене '+fmt(A.medFc,1)+' %':'')
+    +(A.anom.length?'. Не входят '+A.anom.length+' '+plural(A.anom.length,['блюдо','блюда','блюд'])+' с аномалиями данных (фудкост больше '+ANOM_FC_HI+' % или меньше '+ANOM_FC_LO+' %, выход больше '+ANOM_OUT+' г)':'')+'.';
 }
 function menuKpiHtml(items){
-  var ok=[],priced=0,bl=0;
-  items.forEach(function(it){var m=it.m;if(m.price!==null)priced++;if(belowTarget(m))bl++;if(m.price!==null&&m.cost!==null&&m.complete)ok.push(m);});
-  function avg(k){return ok.length?ok.reduce(function(a,m){return a+m[k];},0)/ok.length:null;}
+  var priced=0,bl=0,A=finAgg(items);
+  items.forEach(function(it){var m=it.m;if(m.price!==null)priced++;if(belowTarget(m))bl++;});
+  function avg(k){return A[k];}
   function v(x,d,u){return x===null?'—':fmt(x,d)+u;}
   var f=curFin();
   return'<dl class="kv mkpi"><div><dt>Блюд в меню</dt><dd>'+items.length+' <small>с ценой: '+priced+'</small></dd></div>'
@@ -227,7 +246,7 @@ function menuKpiHtml(items){
     +'<div><dt>Средняя наценка</dt><dd>'+v(avg('markup'),1,' %')+'</dd></div>'
     +'<div><dt>Средняя маржинальность</dt><dd>'+v(avg('margin'),1,' %')+'</dd></div>'
     +'<div><dt>Ниже цели'+(f.target===null?'':' ('+(f.mode==='margin'?'маржа ':'наценка ')+fmt(f.target,f.target%1?1:0)+' %)')+'</dt><dd>'+(f.target===null?'цель не задана':bl)+'</dd></div></dl>'
-    +'<p class="hint" style="margin:8px 0 0">Средние считаются по блюдам с ценой продажи и полной себестоимостью: '+ok.length+'.</p>';
+    +'<p class="hint" style="margin:8px 0 0">'+aggNote(A)+'</p>';
 }
 function mCostCell(m){
   if(m.cost===null)return'—';
@@ -353,13 +372,13 @@ function mTopBtnsHtml(){
   return b?'<div class="btns pbtns">'+b+'</div>':'';
 }
 function menuHeadHtml(items){
-  var ok=[],np=0,bl=0,f=curFin();
-  items.forEach(function(it){var m=it.m;if(m.price===null)np++;if(belowTarget(m))bl++;if(m.price!==null&&m.cost!==null&&m.complete)ok.push(m);});
-  function avg(k){return ok.length?ok.reduce(function(a,m){return a+m[k];},0)/ok.length:null;}
-  var mg=avg('margin'),fc=avg('fc'),parts=['<b class="num">'+items.length+'</b> '+plural(items.length,['блюдо','блюда','блюд'])+' в меню'];
+  var np=0,bl=0,f=curFin(),A=finAgg(items),ok=A.ok;
+  items.forEach(function(it){var m=it.m;if(m.price===null)np++;if(belowTarget(m))bl++;});
+  var mg=A.margin,fc=A.fc,parts=['<b class="num">'+items.length+'</b> '+plural(items.length,['блюдо','блюда','блюд'])+' в меню'];
   if(np)parts.push('у <b class="num">'+np+'</b> нет цены продажи');
   if(f.target!==null&&bl)parts.push('<b class="num">'+bl+'</b> ниже цели');
-  var tail=(mg!==null?'Средняя маржа <b class="num">'+fmt(mg,1)+' %</b>, сырьё в цене <b class="num">'+fmt(fc,1)+' %</b> — по '+ok.length+' '+plural(ok.length,['блюду','блюдам','блюдам'])+' с ценой и полной себестоимостью.':'');
+  var tail=(mg!==null?'Маржа по меню <b class="num">'+fmt(mg,1)+' %</b>, наценка <b class="num">'+fmt(A.markup,1)+' %</b>, сырьё в цене <b class="num">'+fmt(fc,1)+' %</b> — взвешенно по '+ok.length+' '+plural(ok.length,['блюду','блюдам','блюдам'])+' с ценой и полной себестоимостью; медиана маржи <b class="num">'+fmt(A.medMargin,1)+' %</b>.':'')
+    +(A.anom.length?' <button type="button" class="tlink" data-act="mFlt" data-f="anom">Аномалии данных: '+A.anom.length+'</button> — в средние не входят.':'');
   return'<div class="phead"><p class="kicker">Деньги · '+esc(regionName(curRegion()))+'</p><h1 class="ptitle">Меню и цены</h1><p class="psum">'+parts.join(', ')+'. '+tail+'</p></div>';
 }
 function mHeadHtml(){
@@ -374,11 +393,13 @@ function mAvg(arr){
     var m=it.m;
     if(m.cost!==null){co.push(m.cost);if(!m.complete)ic++;}
     if(m.price!==null)pr.push(m.price);
-    if(m.price!==null&&m.cost!==null){full.push(m);if(!m.complete)ifu++;}
+    if(m.price!==null&&m.cost!==null){full.push(dishAnomaly(it.r,m)?Object.assign({_an:1},m):m);if(!m.complete)ifu++;}
   });
   function av(a){a=a.filter(function(v){return v!==null&&v!==undefined;});return a.length?a.reduce(function(x,y){return x+y;},0)/a.length:null;}
-  function avk(k){return av(full.map(function(m){return m[k];}));}
-  return{n:arr.length,nc:co.length,np:pr.length,nf:full.length,ic:ic,ifu:ifu,cost:av(co),price:av(pr),markup:avk('markup'),margin:avk('margin'),profit:avk('profit'),fc:avk('fc')};
+  /* наценка, маржа и доля сырья — взвешенно по цене (Σ), без аномальных карт; себестоимость, цена и доход — средние на блюдо */
+  var w=full.filter(function(m,i){return!m._an;}),sc=0,sp=0;w.forEach(function(m){sc+=m.cost;sp+=m.price;});
+  return{n:arr.length,nc:co.length,np:pr.length,nf:w.length,nan:full.length-w.length,ic:ic,ifu:ifu,cost:av(co),price:av(pr),
+    markup:sc>0?(sp-sc)/sc*100:null,margin:sp>0?(sp-sc)/sp*100:null,profit:w.length?(sp-sc)/w.length:null,fc:sp>0?sc/sp*100:null};
 }
 var M_AVG=[['cost','Себест., ₽'],['price','Цена, ₽'],['markup','Наценка, %'],['margin','Маржа, %'],['profit','Доход, ₽'],['fc','Сырьё, %']];
 function mAvgTxt(a,k){
@@ -392,7 +413,7 @@ function mAvgCls(a,k){
   return'num'+(t==='—'?' nil':'')+((k==='cost'?a.ic:(k==='price'?0:a.ifu))>0?' inc':'')+tcls(mAvgTone(a,k))+(M_TK[k]&&a.ifu>0&&mAvgTone(a,k)?' t-p':'');
 }
 function mAvgTitle(a,k){
-  var base='Среднее по блюдам папки: ',n=k==='cost'?a.nc:(k==='price'?a.np:a.nf),inc=k==='cost'?a.ic:(k==='price'?0:a.ifu);
+  var base=(k==='markup'||k==='margin'||k==='fc'?'Взвешенно по блюдам папки (Σ цен и себестоимостей)'+(a.nan?', без '+a.nan+' с аномалиями данных':'')+': ':'Среднее по блюдам папки: '),n=k==='cost'?a.nc:(k==='price'?a.np:a.nf),inc=k==='cost'?a.ic:(k==='price'?0:a.ifu);
   var what=k==='cost'?'с себестоимостью':(k==='price'?'с ценой продажи':'с ценой продажи и себестоимостью');
   var tp=toneTip(M_TK[k],mAvgTone(a,k));
   return base+n+' из '+a.n+' (блюда '+what+')'+(inc?'. У '+inc+' из них себестоимость неполная: нет цены сырья или сырья из базы, поэтому среднее занижено':'')+(tp?'. '+tp+(inc&&M_TK[k]?'. Предварительно: среди блюд есть с неполной себестоимостью':''):'');
@@ -436,7 +457,7 @@ function mArchRowHtml(id){
 function mArchHtml(){
   var all=visIds().filter(function(id){return S.recipes[id].arch;});
   var q=(S.mq||'').trim().toLowerCase();
-  var list=all.filter(function(id){var r=S.recipes[id];return!q||String(r.name).toLowerCase().indexOf(q)>-1||String(ttkVal(r,'num')).toLowerCase().indexOf(q)>-1;});
+  var list=qFilter(all,function(id){return S.recipes[id];},q);
   var h='<details class="pgroup" id="mArch"'+(S.marchOpen?' open':'')+'><summary>Архив · '+all.length+'</summary>';
   if(!all.length)return h+'<p class="hint" style="margin:8px 0 0">Здесь будут блюда, которые вывели из меню или которых нет в сезоне. Кнопка «В архив» есть в строке блюда. ТТК блюда в архиве сохраняется, из архива его можно вернуть в любой момент.</p></details>';
   h+='<p class="hint" style="margin:8px 0 0">Блюда в архиве не входят в средние показатели, назначение цен, файл CSV и ABC-анализ.</p>';

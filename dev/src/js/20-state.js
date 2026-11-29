@@ -13,7 +13,13 @@ function signed(v,d){if(!isFinite(v))return'—';var s=v>0?'+':(v<0?'−':'');re
 function toInput(v){if(v===null||v===undefined)return'';return String(Math.round(v*10000)/10000).replace('.',',');}
 function byName(map){return function(a,b){return String(map[a].name||'').localeCompare(String(map[b].name||''),'ru');};}
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
-function lsSet(k,v){if(bkFrozen)return true;try{localStorage.setItem(k,v);return true;}catch(e){return false;}}
+function lsSet(k,v){if(bkFrozen)return true;try{localStorage.setItem(k,v);return true;}catch(e){if(lsIsQuota(e))LSQ.full=Date.now();return false;}}
+/* G1: контроль заполнения памяти браузера (localStorage). Браузеры дают сайту около 5 млн символов;
+   занятое считаем по длине ключей и значений. Больше 80 % — предупреждение, ошибка переполнения — сообщение с предложением сохранить копию */
+var LS_LIMIT=5e6,LS_WARN=0.8,LSQ={full:0,later:false};
+function lsIsQuota(e){return!!e&&(e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED'||e.code===22||e.code===1014);}
+function lsUsed(){var n=0;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||'').length;}}catch(e){}return n;}
+function lsShare(){return lsUsed()/LS_LIMIT;}
 function flash(msg){var t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(flash.t);flash.t=setTimeout(function(){t.classList.remove('on');},2600);}
 function curRecipe(){return S.active?S.recipes[S.active]:null;}
 function setActive(id){S.active=id;lsSet('kbzhu:active',id||'');}

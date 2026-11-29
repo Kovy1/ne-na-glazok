@@ -124,7 +124,9 @@ function queueSave(kind,id){
       if(kind!=='settings')edTouch();
       var ok=lsSet('kbzhu:v1',JSON.stringify(localBlob()));
       phFlush();
-      setSave(ok?'ok':'error',ok?'':'Браузер не даёт сохранить данные');
+      if(ok)LSQ.full=0;
+      setSave(ok?'ok':'error',ok?'':(LSQ.full?'Память браузера заполнена: последние правки не сохранены':'Браузер не даёт сохранить данные'));
+      if(typeof bkBarUpdate==='function')bkBarUpdate();
       syStripUpdate();
     },400);
     pfSchedule(60000);     // файлы цен на Диске обновятся через минуту после последней правки
