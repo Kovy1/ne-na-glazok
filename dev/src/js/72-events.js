@@ -6,6 +6,7 @@ function onClick(e){
   if(specClick(act,b))return;
   if(cardClick(act,b))return;
   if(dqClick(act,b))return;
+  if(phlClick(act,b))return;
   if(wpClick(act,b))return;
   if(fcClick(act,b))return;
   if(dsClick(act,b))return;
@@ -531,6 +532,7 @@ function onInput(e){
 }
 function onChange(e){
   var t=e.target,act=t.getAttribute('data-act');if(!act)return;
+  if(phlInput(act,t))return;
   if(p1cChange(act,t))return;
   if(specChange(act,t))return;
   if(wpChange(act,t))return;

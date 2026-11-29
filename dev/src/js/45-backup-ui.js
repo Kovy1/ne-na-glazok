@@ -248,7 +248,7 @@ function lsQuotaBarHtml(){
   if(sh<LS_WARN)return'';
   return'<div class="bkbar warn" role="status"><span>Память браузера заполнена на '+Math.round(sh*100)+' %. Когда место закончится, новые правки перестанут сохраняться. Сохраните копию данных и удалите старые загрузки цен 1С.</span><span class="bkb">'+btn+'<button class="btn mini" data-act="lsLater">Позже</button></span></div>';
 }
-function bkBarHtml(){return lsQuotaBarHtml()+bkBarHtml0();}
+function bkBarHtml(){return lsQuotaBarHtml()+(syNoRegs()&&S.tab!=='home'&&S.tab!=='menu'?'<div class="bkbar warn" role="status"><span><b>Технолог ещё не назначил вам регионы</b> — данные скрыты. Попросите назначить регион в разделе «Пользователи».</span></div>':'')+bkBarHtml0();}
 function bkBarHtml0(){
   var bk=bkS(),st,cl;
   if(!bkCan()||guestOn())return'';

@@ -19,7 +19,7 @@ function syUsrHtml(){
     +'<div class="btns"><button class="btn primary" data-act="usAdd"'+(u.busy?' disabled':'')+'>Создать пользователя</button></div>';
   if(u.made)h+='<div class="usmade" role="status"><p style="margin:0">Создан: <b>'+esc(u.made.name)+'</b> · '+esc(syRoleName(u.made.role))+'<br>Логин: <b>'+esc(u.made.name)+'</b> · Код: <b class="uscode">'+esc(u.made.code)+'</b></p><p class="hint" style="margin:4px 0 0">Код показывается один раз'+(u.made.own?': при первом входе человек придумает свой':'')+'. Потеряете — выдайте новый кнопкой «Новый код».</p><div class="btns"><button class="btn" data-act="usCopy">Скопировать для отправки</button><button class="btn" data-act="usMadeHide">Готово</button></div></div>';
   if(u.err)h+='<p class="hint cmsg err">'+esc(u.err)+'</p>';
-  h+=usUnsetHtml();
+  h+=usSharedNoRegHtml()+usUnsetHtml();
   if(u.list&&u.list.length){
     h+='<div class="uslist">'+u.list.map(function(x){
       return'<div class="syrow" data-uid="'+esc(x.id)+'"><div class="syn"><b>'+esc(x.name)+'</b> <span class="tstat neutral">'+esc(syRoleName(x.role))+'</span> <span class="sysub">'+usStTxt(x)+(x.last?' · вход '+esc(syWhen(x.last)):'')+'</span></div>'
@@ -95,6 +95,17 @@ function usUnsetN(){
   ['editor','finance','viewer','audit'].forEach(function(r){var x=u.shared&&u.shared[r];if(x&&x.on&&(x.regs===null||x.regs===undefined))n++;});
   return n;
 }
+/* P4: общие коды без регионов — по ним сервер не отдаёт ни одной карты */
+function usSharedNoRegN(){
+  var sh=S.sy.us.shared,n=0;if(!sh)return 0;
+  ['editor','finance','viewer','audit'].forEach(function(r){var x=sh[r];if(x&&x.on&&!(Array.isArray(x.regs)&&x.regs.length))n++;});
+  return n;
+}
+function usSharedNoRegHtml(){
+  var n=usSharedNoRegN();if(!n)return'';
+  var names=['editor','finance','viewer','audit'].filter(function(r){var x=S.sy.us.shared[r];return x&&x.on&&!(Array.isArray(x.regs)&&x.regs.length);}).map(syRoleName).join(', ');
+  return'<div class="acnote warn" role="alert" id="usNoReg"><b>У общих кодов '+n+' не назначены регионы: по ним база пустая</b> ('+esc(names)+'). Назначьте регионы в «Пользователи» → «Общие коды».'+(S.tab==='home'?' <button type="button" class="btn mini" data-act="hmGo" data-t="sync" data-s="admin">Открыть «Пользователи»</button>':'')+'</div>';
+}
 function usUnsetHtml(){
   var n=usUnsetN();
   if(!n||!S.sy.us.list)return'';
@@ -118,7 +129,7 @@ function usClick(act,b){
   return false;
 }
 /* единый номер выпуска: приложение (APP_REL) и скрипт общей базы (нужна версия не ниже SRV_NEED); обновление репозитория не обновляет скрипт */
-var APP_REL=95,SRV_NEED=28;
+var APP_REL=96,SRV_NEED=28;
 function syRelHtml(){
   var i=S.sy.info,v=i&&Number(i.v)||0;
   if(!syLinked()||!i||!syAdmin())return'';

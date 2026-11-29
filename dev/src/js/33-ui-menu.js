@@ -803,6 +803,7 @@ function viewMenuLite(){
     +'<div id="mList">'+mListHtml()+'</div>';
 }
 function viewMenu(){
+  if(syNoRegs())return noRegsHtml();
   if(syLimited()&&!visIds().length)return'<div class="card empty"><h2>Рассчитанных ТТК пока нет</h2><p>Здесь появятся ТТК, когда технолог рассчитает их и опубликует в общей базе. Нерассчитанные карты не показываются.</p><div class="btns"><button class="btn primary" data-act="syGoSync">Общая база</button></div></div>';
   if(!Object.keys(S.recipes).length)return recsCardHtml()+'<div class="card empty"><h2>ТТК пока нет</h2><p>Здесь появятся все заведённые ТТК с себестоимостью и ценой продажи. Создайте расчёт на вкладке «ТТК» или загрузите готовую ТТК (.docx).</p><div class="btns"><button class="btn primary" data-act="gotoCalc">Открыть ТТК</button></div></div>';
   if(NOPRICE)return viewMenuLite();

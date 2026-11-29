@@ -302,6 +302,7 @@ function normPh(d){
     if(!x||!x.ing)return;
     var pr=nn(x.pr);if(!(pr>0))return;
     var e={ing:String(x.ing).slice(0,80),nm:String(x.nm||'').slice(0,200),pr:round4(pr),ln:[]};
+    if(x.sid)e.sid=String(x.sid).slice(0,80);      /* v96: постоянный id позиции общей базы (см. 62-ph-link) */
     var pv=nn(x.pv);if(pv>0)e.pv=round4(pv);
     if(x.da)e.da=1;      /* цена посчитана при допущении «1 л = 1 кг» */
     if(Array.isArray(x.pn)&&x.pn.length)e.pn=x.pn.slice(0,12).map(function(n){return String(n).slice(0,120);});

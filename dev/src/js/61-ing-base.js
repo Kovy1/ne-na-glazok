@@ -235,7 +235,7 @@ function mgPhRemap(from,to,ph){
     if(!b||!b.it)return;
     b.it.forEach(function(x){if(x.ing===from)f=x;else if(x.ing===to)t=x;});
     if(!f)return;
-    if(!t)f.ing=to;
+    if(!t){f.ing=to;var tsid=phSidOf(to);if(tsid)f.sid=tsid;else delete f.sid;}
     else{
       t.ln=(t.ln||[]).concat(f.ln||[]);
       lines=t.ln.map(function(l){return{d:l[0],pk:l[2],kg:l[3]};});

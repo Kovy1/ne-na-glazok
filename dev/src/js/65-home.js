@@ -146,9 +146,9 @@ function hmLossHtml(M,h){
 }
 function hmLowHtml(M){
   if(!M.low.length)return'<p class="muted">Нет блюд с ценой продажи и полной себестоимостью.</p>';
-  return'<table class="wtbl hlow"><thead><tr><th>Блюдо</th><th class="r">Себестоимость</th><th class="r">Цена</th><th class="r">Маржа</th><th class="r">Фудкост</th></tr></thead><tbody>'
+  return'<div class="tscroll"><table class="wtbl hlow"><thead><tr><th>Блюдо</th><th class="r">Себестоимость</th><th class="r">Цена</th><th class="r">Маржа</th><th class="r">Фудкост</th></tr></thead><tbody>'
     +M.low.map(function(it){var m=it.m,b=belowTarget(m),an=M.anId[it.id];return'<tr data-rid="'+esc(it.id)+'"'+(an?' class="hanom"':'')+'><td><button type="button" class="tlink hlown" data-act="mCalc">'+esc(it.r.name||'Без названия')+'</button>'+(an?'<span class="hanb" title="'+esc(an)+'">аномалия данных</span>':'')+'</td><td class="r">'+money(m.cost)+'</td><td class="r">'+money(m.price)+'</td><td class="r'+(b?' hbad':'')+'">'+fmt(m.margin,1)+' %</td><td class="r">'+fmt(m.fc,1)+' %</td></tr>';}).join('')
-    +'</tbody></table>';
+    +'</tbody></table></div>';
 }
 function hmAnomHtml(M){
   var a=M.A.anom;if(!a.length)return'';
@@ -165,6 +165,8 @@ function hmExtraHtml(h){
 }
 function viewHome(){
   var h=hmData(),d=h.fin,f=curAbc(),k='',src,fin=hmFin(),M=fin?hmMoney(h):null,sum='';
+  if(syNoRegs())return noRegsHtml();
+  if(syLinked()&&syAdmin()&&!S.sy.us.shared&&!S.sy.us.busy&&!S.sy.us.hmTried){S.sy.us.hmTried=1;try{usReload();}catch(e){}}
   if(!h.n)return'<div class="card empty"><h2>ТТК пока нет</h2><p>Здесь появятся показатели, когда в приложении будут ТТК.</p><div class="btns"><button class="btn primary" data-act="gotoCalc">Открыть ТТК</button></div></div>';
   var dt=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
   if(fin){
@@ -185,7 +187,7 @@ function viewHome(){
   return'<section class="hm"><div class="phead"><p class="kicker">'+esc(regionName(h.g))+' · '+esc(dt)+'</p><h1 class="ptitle">Обзор</h1>'
     +'<p class="psum">'+(fin?sum:(hmRoleKey()==='viewer'?'Меню и утверждённые ТТК':'ТТК и качество данных'))+'</p></div>'
     +(fin?'<div class="btns pbtns"><button class="btn primary" data-act="hmGo" data-t="menu">'+IC.doc+'Меню и цены</button><button class="btn" data-act="hmGo" data-t="fc">'+IC.calc+'Фудкост</button><button class="btn" data-act="hmGo" data-t="abc">'+IC.chart+'ABC-анализ</button></div>':'')
-    +hmRole(h)
+    +hmRole(h)+(syLinked()&&syAdmin()?usSharedNoRegHtml():'')
     +(k?'<div class="hmtiles">'+k+'</div>':'')
     +(fin?'<section class="card hmc"><div class="hmch"><h3>Где теряются деньги</h3></div>'+hmLossHtml(M,h)+'</section>'
       +hmAnomHtml(M)

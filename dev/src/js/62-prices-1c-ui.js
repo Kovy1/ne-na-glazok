@@ -505,6 +505,7 @@ function pxStaleApply(){
   });
   S.pxStale=false;renderAll();flash('Цены приведены к последней загрузке: '+n);
 }
+var PH_OH={};
 function prRowHtml(id,ix){
   var i=S.ings[id],g=curRegion(),q=regRec(i,g)||{},pack=q.priceUnit==='pack',pk=pricePerKg(i,g),e=ix[id],fk='i:'+esc(id)+':';
   var dl='<span class="muted">—</span>',per='<span class="muted">—</span>',man='';
@@ -513,6 +514,7 @@ function prRowHtml(id,ix){
     if(e.pct!==null)dl='<span class="pdl '+pcCls(e.pct)+'">'+pcTxt(e.pct)+'</span><small>было '+money(e.prev)+'</small>';
     if(pk!==null&&Math.abs(pk-e.last.pr)>Math.max(0.02,e.last.pr*0.002))man=q.pin?'<small class="muted" title="Цена закреплена вручную: загрузки 1С её не меняют">закреплена</small>':'<small class="warnt" title="Цена в базе отличается от последней загрузки 1С ('+esc(money(e.last.pr))+' ₽/кг): правка вручную или загрузка за другой период">не из последней загрузки ('+esc(money(e.last.pr))+' ₽/кг)</small>';
   }
+  else if(PH_OH[id])man='<small class="warnt" title="В истории цен есть загрузки 1С, похожие по названию на это сырьё, но не связанные с ним: цена из них не применяется. Связь восстанавливается кнопкой «Восстановить связь» вверху">есть загрузки 1С, связь не найдена</small>';
   return'<div class="prow'+(pk===null?' nop':'')+'" data-iid="'+esc(id)+'">'
     +'<span class="pn"><b>'+esc(i.name||'Без названия')+'</b>'+(q.priceSrc?'<small title="Откуда цена">'+esc(q.priceSrc)+'</small>':'')+'</span>'
     +'<label class="cell" data-label="Цена, ₽"><input class="num" inputmode="decimal" autocomplete="off" aria-label="Цена, ₽: '+esc(i.name)+'" data-act="pPrice" data-edit data-fk="'+fk+'price" value="'+toInput(q.price===undefined?null:q.price)+'" placeholder="0"></label>'
@@ -543,7 +545,8 @@ function pListHtml(bs,ix){
   });
   if(!Object.keys(S.ings).length)return'<div class="card empty"><h2>База сырья пуста</h2><p>Добавьте сырьё во вкладке «КБЖУ» или загрузите базу из файла.</p></div>';
   if(!ids.length)return'<p class="muted">Ничего не найдено. Измените поиск или фильтр.</p>';
-  return'<div class="card"><div class="prow phead"><span>Название</span><span class="r">Цена, ₽</span><span>Цена за</span><span class="r">Масса, г</span><span class="r">₽ за кг</span><span>Изменение</span><span>Загрузка 1С</span><span></span></div>'+ids.map(function(id){return prRowHtml(id,ix);}).join('')+'</div>';
+  PH_OH=phOrphHint();
+  return'<div class="card prtbl"><div class="prow phead"><span>Название</span><span class="r">Цена, ₽</span><span>Цена за</span><span class="r">Масса, г</span><span class="r">₽ за кг</span><span>Изменение</span><span>Загрузка 1С</span><span></span></div>'+ids.map(function(id){return prRowHtml(id,ix);}).join('')+'</div>';
 }
 /* «Закупки» по сырью: строки выгрузок 1С, из которых сложена цена: дата, объект, поставщик, позиция 1С, цена за кг, количество.
    Нужно, чтобы проверить, не отнесла ли загрузка чужую позицию к этому сырью и не записала ли закупку не на тот объект */
@@ -607,7 +610,7 @@ function pxHeadHtml(){
 function viewPrices(){
   var bs=pBatches(),ix=phIndex(bs),g=curRegion();
   var paste=S.c1Paste?' open':'';
-  var h=pxHeadHtml()+(NOPRICE||uiRO()?'':pxStaleHtml())+'<div class="tools"><div class="btns"><button class="btn primary" data-act="pickC1" data-edit>'+IC.up+'Загрузить выгрузку 1С</button><button class="btn" data-act="pickPrice" data-edit>Загрузить прайс (.odt, .csv)</button></div></div>'
+  var h=pxHeadHtml()+(NOPRICE?'':phLinkHtml())+(NOPRICE||uiRO()?'':pxStaleHtml())+'<div class="tools"><div class="btns"><button class="btn primary" data-act="pickC1" data-edit>'+IC.up+'Загрузить выгрузку 1С</button><button class="btn" data-act="pickPrice" data-edit>Загрузить прайс (.odt, .csv)</button></div></div>'
     +'<details class="pgroup c1paste" id="c1PasteBox"'+paste+'><summary>Или вставьте строки отчёта из Excel</summary><label class="field"><span class="lbl">Скопируйте таблицу отчёта 1С целиком, вместе с заголовком «Период», и вставьте сюда</span><textarea id="c1Text" rows="5" data-fk="c1Text" aria-label="Строки отчёта 1С"></textarea></label><div class="btns" style="margin-top:8px"><button class="btn" data-act="c1Paste" data-edit>Разобрать</button></div></details>'
     +c1CardHtml()+priceCardHtml()+cloudPriceHtml();
   h+=mxBoxHtml()+mxNoteHtml()+'<div class="pbar">'+pviewHtml(bs)+'</div>';
@@ -947,4 +950,4 @@ function pChartTip(e){
   tip.style.left=left+'px';tip.style.top=top+'px';
 }
 
-try{window.kbzhuC1={S:S,start:c1Start,parse:c1Parse,row:c1Row,ppk:function(id){return pricePerKg(S.ings[id],curRegion());},setPr:function(id,v){phSetPrice(recFor(S.ings[id],curRegion(),true),v,0,false);renderAll();},pinned:function(id){return!!(regRec(S.ings[id],curRegion())||{}).pin;},unpin:function(id){var r=regRec(S.ings[id],curRegion());if(r)delete r.pin;renderAll();},jump:function(p){return c1JumpSet(p);},jumpK:function(){return[C1_JUMP_UP,C1_JUMP_DN];},render:renderAll};}catch(e){}      /* для проверок */
+try{window.kbzhuC1={S:S,start:c1Start,parse:c1Parse,row:c1Row,ppk:function(id){return pricePerKg(S.ings[id],curRegion());},setPr:function(id,v){phSetPrice(recFor(S.ings[id],curRegion(),true),v,0,false);renderAll();},pinned:function(id){return!!(regRec(S.ings[id],curRegion())||{}).pin;},unpin:function(id){var r=regRec(S.ings[id],curRegion());if(r)delete r.pin;renderAll();},jump:function(p){return c1JumpSet(p);},jumpK:function(){return[C1_JUMP_UP,C1_JUMP_DN];},render:renderAll,ro:function(){return uiRO();}};}catch(e){}      /* для проверок */

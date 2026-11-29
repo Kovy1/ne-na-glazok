@@ -351,3 +351,21 @@
 .dqn{display:flex;flex-direction:column;min-width:0}
 .dqn b{font-weight:500;font-size:13px}
 .dqn small{font-size:12px;color:var(--ink-3)}
+/* v96 P2: широкие таблицы обзора прокручиваются внутри карточки, а не всей страницей */
+.tscroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.hmtbl{overflow-x:auto;max-width:100%}
+#view .card,#view section{min-width:0}
+.hlow .hlown{white-space:normal;text-align:left;overflow-wrap:anywhere}
+.phll{display:grid;gap:6px;max-height:60vh;overflow:auto}
+.phlr{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,320px);gap:10px;align-items:center}
+.phlr small{display:block;color:var(--ink-3)}
+.phlr input,.phlr select{width:100%;min-width:0}
+@media(max-width:640px){.phlr{grid-template-columns:minmax(0,1fr)}}
+.dq .seg{display:flex;gap:6px;margin-bottom:8px}
+.dq .seg .btn.on{background:var(--ink-2);color:#fff}
+.prow .ppd .pin{align-self:flex-start;max-width:100%;white-space:normal;margin-top:4px;font-size:11.5px;padding:2px 8px}
+.prow>*{min-width:0}
+/* таблица цен: при узкой рабочей области (меню слева) прокручивается внутри карточки */
+.prtbl{overflow-x:auto}
+@media(min-width:900.02px){.prtbl>.prow{min-width:860px}}
+.hlow td:first-child,.hlow th:first-child{min-width:190px}

@@ -35,9 +35,9 @@ const D = { ings: { i1: ing('Курица филе', 400), i2: ing('Масло �
   const before = await page.evaluate(() => localStorage.getItem('kbzhu:v1'));
   const [d] = await Promise.all([page.waitForEvent('download'), page.click('[data-act="dqCsv"]')]);
   const csv = fs.readFileSync(await d.path(), 'utf8');
-  assert.ok(/^﻿Проверка;Карта \/ сырьё;Номер ТТК;Поле;Текущее значение;Предлагаемое значение;Причина/.test(csv));
+  assert.ok(/^﻿Проверка;Карта \/ сырьё;Номер ТТК;Регион;Поле;Текущее значение;Предлагаемое значение;Причина/.test(csv));
   assert.strictEqual(csv.trim().split(/\r\n/).length, 1 + 9, 'строк в отчёте: ' + csv.split(/\r\n/).length);
-  assert.ok(/Блинчики.*;748;Выход порции;187 кг;÷ 1000 = 187 г/.test(csv));
+  assert.ok(/Блинчики.*;748;[^;]*;Выход порции;187 кг;÷ 1000 = 187 г/.test(csv));
   assert.strictEqual(await page.evaluate(() => localStorage.getItem('kbzhu:v1')), before, 'данные не тронуты');
   console.log('OK dq');
   if (errs.length) { console.log(errs); process.exit(1); }

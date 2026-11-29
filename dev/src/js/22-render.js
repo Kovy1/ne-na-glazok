@@ -189,6 +189,7 @@ function rdHtml(){
 function rdPaint(){var el=$('#rdBody');if(el){el.innerHTML=rdBodyHtml();if(uiRO())$$('#rdBody [data-edit]').forEach(function(x){x.disabled=true;});}}
 function renderAll(){
   var keep=captureFocus();
+  try{phRelinkAuto();}catch(e){}
   applyPriceMode();
   if(S.tab==='op1'){S.tab='calc';S.cardTab='calc';S.ttkHome=false;}   /* калькуляция ОП-1 — вкладка карты, отдельного раздела нет */
   if(NOPRICE){if(S.tab==='abc'||S.tab==='op1')S.tab='menu';if(S.bsub==='price')S.bsub='kbzhu';}
