@@ -380,3 +380,11 @@
 .fcread progress{width:100%;max-width:420px}
 .fcgross{margin:8px 0}
 .fctrow .tn small{display:block;margin-top:2px}
+/* этап 2.5: результат по имеющимся данным */
+.fcrt{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:10px 0}
+.fcrti{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:14px;background:var(--g-row,rgba(255,255,255,.6));border:1px solid rgba(255,255,255,.85)}
+.fcrtl{font-size:13px;color:var(--ink-2)}.fcrtv{font-size:22px;font-variant-numeric:tabular-nums}.fcrti small{color:var(--ink-3);font-size:12px}
+.fcsrcb{align-self:flex-start;font-size:11.5px}
+.fcact{margin:6px 0 0 20px}.fcact li{margin:4px 0}
+.fcrl{margin:6px 0 0 0;padding:0;list-style:none}.fcrl li{margin:8px 0;line-height:1.5}
+.fctab .bad{color:var(--bad)}

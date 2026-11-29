@@ -66,6 +66,7 @@ js/67-test-mode.js
 js/68-whatsnew.js
 js/69-fc-data.js
 js/69-fc-recog.js
+js/69-fc-res.js
 js/69-fc-calc.js
 js/69-fc-snap.js
 js/69-fc-pdffont.js

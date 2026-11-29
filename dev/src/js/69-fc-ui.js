@@ -62,7 +62,8 @@ function fcImpRun(){
     if(!im.whOk){im.whOk={};var ks=Object.keys(first.whs),selk=normKey(ctx.objName);ks.forEach(function(k){im.whOk[k]=ks.length===1||k===selk||selk.indexOf(k)>-1||k.indexOf(selk)>-1;});}
     ctx.whOk=im.whOk;
     im.parsed=fcParse(im.type,im.rows,im.hdr,im.map,ctx);im.parsed.allWhs=first.whs;
-    if(im.A.src){var src=im.A.src;im.parsed.skipped.forEach(function(s){var o=src[s.r-1];if(o>-1)s.r=o+1;});}      /* номера строк — как в исходном файле */
+    if(im.A.src){var src=im.A.src;im.parsed.skipped.forEach(function(s){var o=src[s.r-1];if(o>-1)s.r=o+1;});
+      var rgs=im.A.moves&&im.A.moves.rg;if(rgs)im.parsed.ops.forEach(function(o){var g=rgs[src[o.rn-1]];if(g&&Object.keys(g).length)o.rg=g;});}      /* номера строк — как в исходном файле; у позиций ведомости — дневная сводка регистраторов */
     im.plan=fcPlanImport(im.type,im.parsed,ctx,im.name);
   }
   var bl=fcBlockers(im);
@@ -117,6 +118,7 @@ function fcImpHtml(){
 function fcItems(){
   var s=S.fc.sel,by={},out=[];
   FC_TYPES_KEYS.forEach(function(type){
+    if(type==='gross')return;      /* валовая прибыль — позиции продаж в деньгах; нераспознанные блюда перечислены на экране результата */
     fcOps(type,s.obj,s.from,s.to).forEach(function(o){
       var kind=(type==='sales'||type==='output')?'r':'i',key,e;
       if(type==='writeoff'){var mi=fcMatch('i',o.nm,o.code);if(mi.how==='none'||mi.how==='fuzzy'){var mr=fcMatch('r',o.nm,o.code);if(mr.id)kind='r';}}
@@ -156,7 +158,7 @@ function fcMatchHtml(){
 }
 /* ---------- шапка и список отчётов ---------- */
 function fcHeadHtml(){
-  var s=S.fc.sel,L=fcObjList(),views=[['data','1. Отчёты и сопоставление'],['an','2. Анализ'],['plan','3. План и контроль']];
+  var s=S.fc.sel,L=fcObjList(),views=[['res','Результат по имеющимся данным'],['data','1. Отчёты и сопоставление'],['an','2. Анализ'],['plan','3. План и контроль']];
   if(syLinked()&&fcMyId())views.push(['mine','4. Мои мероприятия']);
   return'<section class="card fchead"><h2>Фудкост и план действий</h2><p class="lead">Выберите объект и период, загрузите отчёты, проверьте распознавание и сопоставление, получите анализ, сформируйте план, назначьте ответственных и проверьте результат в следующем периоде.</p>'
     +'<div class="fgrid"><label class="field w280"><span class="lbl">Объект</span><select id="fcObj" data-act="fcObj" data-edit>'+L.map(function(o){return'<option value="'+esc(o.id)+'"'+(o.id===s.obj?' selected':'')+'>'+esc(o.name)+'</option>';}).join('')+'<option value="__new__">＋ Новый объект…</option></select></label>'
@@ -204,10 +206,11 @@ function viewFc(){
   if(!S.fc.ld||S.fc.scopeLoaded!==fcScopeKey()){fcLoad();return'<p class="muted">Загружаю данные раздела…</p>';}
   fcSelInit();
   h=fcHeadHtml();
-  if(S.fc.view==='an'&&typeof fcAnHtml==='function')h+=fcAnHtml();
+  if(S.fc.view==='res')h+=fcResHtml();
+  else if(S.fc.view==='an'&&typeof fcAnHtml==='function')h+=fcAnHtml();
   else if(S.fc.view==='plan'&&typeof fcPlanHtml==='function')h+=fcPlanHtml();
   else if(S.fc.view==='mine')h+=fcMineHtml();
-  else h+=fcTypesHtml()+fcReadingHtml()+fcImpHtml()+fcMatchHtml()+fcBatchesHtml()+fcBackupHtml();
+  else h+=(S.fc.resHint&&!S.fc.imp?'<div class="incbar" role="status" id="fcResHint"><b>Отчёт загружен.</b> Результат по уже загруженным данным готов — без ожидания остальных отчётов. <button type="button" class="btn mini primary" data-act="fcResGo">Открыть результат</button></div>':'')+fcTypesHtml()+fcReadingHtml()+fcImpHtml()+fcMatchHtml()+fcBatchesHtml()+fcBackupHtml();
   return h;
 }
 /* ---------- события ---------- */
@@ -215,6 +218,7 @@ function fcClick(act,b){
   var s=S.fc,im=s.imp,i,e;
   if(typeof fcClick2==='function'&&fcClick2(act,b))return true;
   if(fcRecClick(act,b))return true;
+  if(fcResClick(act,b))return true;
   switch(act){
     case'fcView':s.view=b.getAttribute('data-v');renderAll();return true;
     case'fcPick':if(!fcCanEdit()){roFlash();return true;}s.pendType=b.getAttribute('data-t');var f=$('#fcFile');if(f){f.value='';f.click();}return true;
@@ -227,7 +231,9 @@ function fcClick(act,b){
       if(!r.ok){flash(r.msg);return;}
       fcSlotSet(im.type,{st:'ok',n:r.same?im.parsed.ops.length:r.add,file:im.name,skipped:im.parsed.skipped.length});
       s.imp=null;
-      flash(r.same?'Эти данные уже загружены: ничего не добавлено':'Загружено строк: '+r.add+(r.dup?'; уже были: '+r.dup:''));
+      flash(r.same?(r.enr?'Строки уже были; к '+r.enr+' позициям добавлена разбивка по документам ведомости':'Эти данные уже загружены: ничего не добавлено'):'Загружено строк: '+r.add+(r.dup?'; уже были: '+r.dup:''));
+      if(im.type==='revision')fcRevPeriod(im);
+      if(s.view!=='res'&&fcResAny())s.resHint=true;
       renderAll();
     })();return true;
     case'fcDelBatch':if(s.delAsk!==b.getAttribute('data-id')){s.delAsk=b.getAttribute('data-id');flash('Нажмите «Удалить загрузку» ещё раз, чтобы подтвердить');return true;}fcRemoveBatch(s.delAsk);s.delAsk='';renderAll();return true;

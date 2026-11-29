@@ -11,7 +11,8 @@ var FC_NEED={
   revision:{rep:'«Результаты пересчета товаров» (инвентаризация) — на дату начала и на дату конца периода',cols:'Товар, Ед. изм., Количество (по учету), Количество (факт)'},
   sales:{rep:'«Отчет о розничных продажах» (или продажи по номенклатуре) с разбивкой по дням',cols:'Дата, Блюдо (номенклатура), Количество, Выручка'},
   writeoff:{rep:'табличная часть документов «Списание недостач товаров» и «Внутреннее потребление товаров» — по номенклатуре',cols:'Дата, Товар, Ед. изм., Количество, Причина'},
-  output:{rep:'«Производство без заказа» — выпуск по блюдам',cols:'Дата, Блюдо, Количество порций'}
+  output:{rep:'«Производство без заказа» — выпуск по блюдам',cols:'Дата, Блюдо, Количество порций'},
+  gross:{rep:'«Валовая прибыль розницы» по подразделению объекта за период',cols:'Номенклатура, Выручка, Себестоимость, Валовая прибыль'}
 };
 var FC_SKIP_MAX=0.3;          /* доля пропущенных строк, при которой загрузка не применяется */
 var FC_MON={'январ':1,'феврал':2,'март':3,'апрел':4,'ма':5,'июн':6,'июл':7,'август':8,'сентябр':9,'октябр':10,'ноябр':11,'декабр':12};
@@ -26,7 +27,7 @@ function fcHeadInfo(rows,name){
     m=/период\s*:?\s*(\d{1,2}\.\d{1,2}\.\d{4})\s*[-–—]\s*(\d{1,2}\.\d{1,2}\.\d{4})/i.exec(line);
     if(m&&!h.from){h.from=fcDate(m[1]);h.to=fcDate(m[2]);}
     m=/(склад|подразделение)\s+(равно|в группе из списка)\s+["«]([^"»]+)["»]/i.exec(line);
-    if(m&&!h.obj){h.obj=m[3].replace(/\.\.\.$/,'').trim();h.objKind=m[1].toLowerCase();}
+    if(m&&!h.obj){h.obj=m[3].split(';')[0].replace(/\.{2,}\s*$/,'').replace(/…\s*$/,'').trim();h.objKind=m[1].toLowerCase();if(/группе/i.test(m[2])&&m[3].indexOf(';')>-1)h.objMany=true;}
     if(/^склад:?$/i.test(c[0])&&c[1]&&!h.obj){h.obj=c[1];h.objKind='склад';}
     m=/периодичность\s*:\s*([а-яё]+)/i.exec(line);if(m)h.per=m[1].toLowerCase();
   }
@@ -42,7 +43,7 @@ function fcHeadInfo(rows,name){
 }
 /* вид отчёта по заголовку и структуре */
 var FC_FORMS={card:'Карточка счета',gross:'Валовая прибыль розницы',revision:'Результаты пересчета товаров',moves:'Ведомость по товарам на складах',grouped:'Закупки (группировка по номенклатуре)'};
-var FC_FORM_SLOT={revision:'revision',moves:'moves',grouped:'receipts'};
+var FC_FORM_SLOT={revision:'revision',moves:'moves',grouped:'receipts',gross:'gross'};
 function fcFormOf(rows,h){
   var top=rows.slice(0,10).map(function(r){return fcCells(r).join(' ');}).join('\n'),m,i,c,c2;
   m=/карточка сч[её]та\s+(\d+(?:\.\d+)*)/i.exec(top);
@@ -124,7 +125,7 @@ function fcMovesFold(A){
   var rows=A.rows,d=fcDetect('moves',rows),m=d.map,hdr=d.hdr;
   if(hdr<0||!(m.nm>-1))return;
   var keep=rows.slice(0,hdr+1),src=[];for(var k=0;k<=hdr;k++)src.push(k);
-  var cur=null,det=0,items=0,bad=[],okN=0,whs={},stop=-1,num=function(r,key){var x=m[key]>-1?fcNum(r[m[key]]):null;return x===x&&x!==null?x:0;};
+  var cur=null,det=0,items=0,bad=[],okN=0,whs={},stop=-1,rgs={},noDate=0,num=function(r,key){var x=m[key]>-1?fcNum(r[m[key]]):null;return x===x&&x!==null?x:0;};
   function close(){
     if(!cur)return;
     var o=cur.o,e=[];
@@ -136,23 +137,63 @@ function fcMovesFold(A){
     var r=rows[i]||[],c=fcCells(r),nm=String(r[m.nm]==null?'':r[m.nm]).trim();
     if(!c.length)continue;
     if(!nm&&/^итого/i.test(c[0])){stop=i;break;}
-    if(nm){close();cur={o:r,n:0,inS:0,outS:0};keep.push(r);src.push(i);items++;continue;}
+    if(nm){close();cur={o:r,n:0,inS:0,outS:0,rg:{}};rgs[i]=cur.rg;keep.push(r);src.push(i);items++;continue;}
     if(/^регистратор$/i.test(c[0]))continue;
     var isDet=['open','in','out','close'].some(function(key){return m[key]>-1&&String(r[m[key]]==null?'':r[m[key]]).trim()!=='';});
-    if(isDet&&cur){det++;cur.n++;cur.inS+=num(r,'in');cur.outS+=num(r,'out');continue;}
+    if(isDet&&cur){
+      det++;cur.n++;var vi=num(r,'in'),vo=num(r,'out');cur.inS+=vi;cur.outS+=vo;
+      var dd=/(?:^|\s)от\s+(\d{1,2}\.\d{1,2}\.\d{4})/i.exec(c[0]),dk=dd?fcDate(dd[1]):'';
+      if(!dk)noDate++;
+      else{var a=cur.rg[dk]||(cur.rg[dk]=[0,0,0,0,0,0,0,0]),kx=fcRgKind(c[0]);a[0]+=vi;if(vo)a[kx]+=vo;if(vi&&/производств/i.test(c[0]))a[7]+=vi;}
+      continue;
+    }
     if(c.length===1){whs[c[0]]=1;continue;}      /* строка группы: склад */
     keep.push(r);src.push(i);       /* непонятная строка: пусть её разберёт fcParse и покажет причину пропуска */
   }
   close();
+  Object.keys(rgs).forEach(function(k){var g=rgs[k];Object.keys(g).forEach(function(d){g[d]=g[d].map(function(x){return fcR(x,4);});while(g[d].length>1&&!g[d][g[d].length-1])g[d].pop();});});
   A.rows=keep;A.src=src;
-  A.moves={items:items,det:det,ok:okN,bad:bad,whs:Object.keys(whs),cut:stop>-1?rows.length-stop:0};
+  A.moves={items:items,det:det,ok:okN,bad:bad,whs:Object.keys(whs),cut:stop>-1?rows.length-stop:0,rg:noDate?null:rgs,noDate:noDate};
+}
+/* вид документа-регистратора → индекс в дневной сводке: [0 приход, 1 списание недостач, 2 внутреннее потребление, 3 производство (расход сырья),
+   4 розничные продажи, 5 перемещение, 6 прочий расход, 7 приход от производства (выпуск)] */
+function fcRgKind(t){
+  t=String(t||'').toLowerCase();
+  if(/списание недостач/.test(t))return 1;
+  if(/внутреннее потребление/.test(t))return 2;
+  if(/производств/.test(t))return 3;
+  if(/розничн[а-я]* продаж|отч[её]т о продаж/.test(t))return 4;
+  if(/перемещени/.test(t))return 5;
+  return 6;
+}
+/* «Валовая прибыль»: строки позиций → таблица «Позиция | Ед. | Выручка | Себестоимость | Валовая прибыль» */
+function fcGrossTable(A){
+  var rows=A.rows,hdr=-1,c1={},c2={},i,c,out=[['Код','Номенклатура','Ед. изм.','Выручка','Себестоимость','Валовая прибыль']],src=[0];
+  for(i=0;i<Math.min(rows.length,14)&&hdr<0;i++){
+    c=(rows[i]||[]).map(fcHdrKey);
+    if(c.some(function(x){return/^выручка/.test(x);})){hdr=i;c.forEach(function(x,k){if(/^выручка/.test(x))c1.s=k;else if(/^себестоимость/.test(x))c1.cost=k;else if(/^валовая прибыль/.test(x))c1.gp=k;});}
+  }
+  if(hdr<0)return false;
+  c=(rows[hdr+1]||[]).map(fcHdrKey);c.forEach(function(x,k){if(/номенклатур/.test(x))c2.nm=k;else if(/^ед/.test(x))c2.u=k;else if(/артикул|^код/.test(x))c2.code=k;});
+  if(!(c2.nm>-1)||!(c1.s>-1))return false;
+  for(i=hdr+2;i<rows.length;i++){
+    var r=rows[i]||[],nm=String(r[c2.nm]==null?'':r[c2.nm]).trim(),f=fcCells(r);
+    if(!f.length)continue;
+    if(/^итого/i.test(f[0])){out.push(['Итого','','',r[c1.s],c1.cost>-1?r[c1.cost]:'',c1.gp>-1?r[c1.gp]:'']);src.push(i);break;}
+    if(!nm||/^(руб|rub|usd|eur)\.?$/i.test(nm))continue;      /* строки иерархии подразделений (в колонке позиции — валюта): итоги групп, не позиции */
+    if(c2.u>-1&&!String(r[c2.u]==null?'':r[c2.u]).trim()&&String(r[0]==null?'':r[0]).trim())continue;
+    out.push([c2.code>-1?r[c2.code]:'',nm,c2.u>-1?r[c2.u]:'',r[c1.s],c1.cost>-1?r[c1.cost]:'',c1.gp>-1?r[c1.gp]:'']);src.push(i);
+  }
+  A.rows=out;A.src=src;
+  return true;
 }
 function fcAnalyze(type,rows,name){
   var h=fcHeadInfo(rows,name),f=fcFormOf(rows,h),A={type:type,form:f,head:h,rows:rows,src:null,rej:null};
   if(f.id==='card')A.rej=fcCardRej(type,f);
   else if(f.id==='gross'){
     A.gross=fcGrossTotals(rows);
-    A.rej=type==='sales'?{why:'Это «Валовая прибыль розницы» ('+(h.per?'периодичность: '+h.per:'итоги за период')+'): в ней нет дат продаж и количества порций — только выручка, себестоимость и прибыль по позициям. Продажи блюд по ней посчитать нельзя.',need:'Нужен отчёт по продажам с количеством: '+FC_NEED.sales.rep+' ('+FC_NEED.sales.cols+').',code:'gross',check:!!A.gross}
+    if(type==='gross'){if(!fcGrossTable(A))A.rej={why:'В отчёте «Валовая прибыль» не найдены колонки «Номенклатура» и «Выручка».',need:FC_NEED.gross.rep+' ('+FC_NEED.gross.cols+').',code:'gross'};}
+    else A.rej=type==='sales'?{why:'Это «Валовая прибыль розницы» ('+(h.per?'периодичность: '+h.per:'итоги за период')+'): в ней нет дат продаж и количества порций — только выручка, себестоимость и прибыль по позициям. Продажи блюд с количеством по ней посчитать нельзя.',need:'Его можно загрузить в слот «'+FC_TYPES.gross+'»: выручка и себестоимость войдут как факт, порции — как оценка по ценам меню. Для точного расхода по ТТК нужен отчёт по продажам с количеством: '+FC_NEED.sales.rep+' ('+FC_NEED.sales.cols+').',code:'gross',check:!!A.gross,to:'gross'}
       :{why:'Это «Валовая прибыль розницы» — итоги выручки и себестоимости, а не отчёт для слота «'+FC_TYPES[type]+'».',need:'Нужен отчёт: '+FC_NEED[type].rep+' ('+FC_NEED[type].cols+').',code:'gross',check:!!A.gross};
   }
   else if(FC_FORM_SLOT[f.id]&&FC_FORM_SLOT[f.id]!==type)A.rej={why:'Это отчёт «'+f.name+'» — он для слота «'+FC_TYPES[FC_FORM_SLOT[f.id]]+'», а выбран слот «'+FC_TYPES[type]+'».',need:'Для слота «'+FC_TYPES[type]+'» нужен отчёт: '+FC_NEED[type].rep+' ('+FC_NEED[type].cols+').',code:'slot',to:FC_FORM_SLOT[f.id]};
@@ -253,7 +294,7 @@ function fcRecClick(act,b){
     case'fcObjNew':if(im){var n=phObjName(im.A.head.obj),sl=phSlug(n);if(sl){s.sel.objs=(s.sel.objs||[]).concat([n]);s.sel.obj=sl;s.sel.objName=n;im.objNew='';im.whOk=null;fcImpRun();}}return true;
     case'fcImpAs':if(im){fcImpOpen(b.getAttribute('data-t'),im.orig,im.name);}return true;
     case'fcGross':if(im){im.showGross=true;renderAll();}return true;
-    case'fcRevOk':if(im&&fcDate(im.revD)){im.revOk=true;fcImpRun();}return true;
+    case'fcRevOk':if(im&&fcDate(im.revD)){im.revOk=true;var sl=S.fc.sel;if(im.revD<sl.from||im.revD>sl.to){var pv={from:sl.from,to:sl.to,obj:sl.obj,objName:sl.objName};fcRevPeriod(im);im.prevSel=im.prevSel||pv;}fcImpRun();}return true;
     case'fcRevEdit':if(im){im.revOk=false;fcImpRun();}return true;
   }
   return false;

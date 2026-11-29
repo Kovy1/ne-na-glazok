@@ -95,7 +95,7 @@ function fcCalc0(obj,from,to,cfgIn,regionIn){
           (e3.rec.rows=e3.rec.rows||[]).push({d:l[0],sup:sn,kg:l[3],s:l[2]*l[3],pk:l[2],pn:fcPn(cfg,{s:l[2]*l[3]},l[3]),id:'ph',src:['ph',b.from+'|'+b.to+'|'+it.ing+'|'+l[0]]});
         });
       });});
-    }else res.limits.push('Нет данных о поступлениях: цены закупок за период неизвестны, оценка по цене базы.');
+    }else res.limits.push('Поступлений за период нет: суммы в рублях оценены по текущим ценам базы.');
   }
   /* 2. движение товаров: баланс отчёта */
   var mvBatches=Object.keys(S.fc.batches).map(function(k){return S.fc.batches[k];}).filter(function(b){return b.type==='moves'&&b.obj===obj&&fcOverlap(b.from,b.to,from,to);}).sort(function(a,b){return a.from<b.from?-1:1;});
@@ -104,16 +104,20 @@ function fcCalc0(obj,from,to,cfgIn,regionIn){
     var cf=mvBatches[0].from,ct=mvBatches[mvBatches.length-1].to;
     res.mvCover=[cf,ct];
     ['tin','tout','ret'].forEach(function(k){res.mvCols[k]=mvBatches.every(function(b){var c=b.map&&b.map[k];return typeof c==='number'&&c>=0;});});
-    if(cf>from||ct<to)res.limits.push('Движение товаров покрывает '+fcIsoRu(cf)+' – '+fcIsoRu(ct)+', период анализа '+fcIsoRu(from)+' – '+fcIsoRu(to)+': расход по движению неполный.');
+    res.mvRg=ops.moves.length>0&&ops.moves.every(function(o){return!!o.rg||!(o.open||o['in']||o.out||o.close);});
+    if(cf>from||ct<to)res.limits.push('Движение товаров есть за '+fcIsoRu(cf)+' – '+fcIsoRu(ct)+', период анализа '+fcIsoRu(from)+' – '+fcIsoRu(to)+': учётный расход получен только за общую часть периодов.');
+    else if((cf<from||ct>to)&&!res.mvRg)res.limits.push('Движение товаров загружено за '+fcIsoRu(cf)+' – '+fcIsoRu(ct)+' без разбивки по документам: остатки на границы периода анализа взяты как начало и конец отчёта. Загрузите ведомость с детализацией «Регистратор» — остатки посчитаются на нужные даты.');
     for(var bi=1;bi<mvBatches.length;bi++)if(fcDay(mvBatches[bi-1].to,1)<mvBatches[bi].from)res.limits.push('В движении товаров есть разрыв между '+fcIsoRu(mvBatches[bi-1].to)+' и '+fcIsoRu(mvBatches[bi].from)+'.');
   }
-  ops.moves.forEach(function(o){
+  ops.moves.forEach(function(o0){
+    var o=fcMvSlice(o0,from,to);
     id=ingOf(o);if(!id)return;
     var f={},bad=false,dn=false;
     ['open','in','ret','tin','tout','out','close'].forEach(function(k){
       if(o[k]===undefined||o[k]===null){f[k]=0;return;}
       var kg=kgOf(id,{u:o.u,q:o[k]});if(kg===null){bad=true;if(noDens(id,o))dn=true;return;}f[k]=kg;
     });
+    if(!bad&&o.doc){var ed1=fcIngOf(res,id),dc=ed1.mvDoc||(ed1.mvDoc={w:0,i:0,p:0,s:0,pi:0});['w','i','p','s','pi'].forEach(function(k){if(o.doc[k]){var kk=kgOf(id,{u:o.u,q:o.doc[k]});if(kk!==null)dc[k]+=kk;}});}
     if(bad){if(!dn)res.limits.push('Движение «'+o.nm+'»: единица не приводится к кг (нет массы штуки/упаковки); позиция не вошла в баланс.');return;}
     e=fcIngOf(res,id);e.mv.n++;
     ['open','in','ret','tin','tout','out','close'].forEach(function(k){e.mv[k]+=f[k];});
@@ -144,9 +148,11 @@ function fcCalc0(obj,from,to,cfgIn,regionIn){
       e4.rv.src.push(x.src);
     });
     if(first&&last&&first.d!==last.d&&first.d<=fcDay(from,cfg.revTol)&&last.d>=fcDay(to,-cfg.revTol)){e4.rv.open=first;e4.rv.close=last;}
+    else if(last&&last.d>=fcDay(to,-cfg.revTol))e4.rv.one={side:'end',r:last};          /* ревизия только на конец: начало — учётное */
+    else if(first&&first.d<=fcDay(from,cfg.revTol))e4.rv.one={side:'start',r:first};    /* ревизия только на начало: конец — учётный */
   });
   var anyRev=Object.keys(revs).length;
-  if(anyRev&&!Object.keys(res.ings).some(function(k){return res.ings[k].rv.open;}))res.limits.push('Ревизии есть, но нет фактического пересчёта на начало и конец периода (допуск '+cfg.revTol+' дн.): фактический расход не определён, учётный остаток за факт не принят.');
+  if(anyRev&&!Object.keys(res.ings).some(function(k){return res.ings[k].rv.open||res.ings[k].rv.one;}))res.limits.push('Ревизии есть, но ни одна не приходится на границу периода (допуск '+cfg.revTol+' дн.): учётный расход и акт ревизии получены, не определён только фактический расход за этот период. Выберите период, у которого дата ревизии — граница.');
   /* 4. продажи → теоретический расход; выручка */
   var rev={rev:0,disc:0,qty:0,n:0,src:[]},dishWo={};
   ops.sales.forEach(function(o){
@@ -169,6 +175,12 @@ function fcCalc0(obj,from,to,cfgIn,regionIn){
       if(isI)d.wi+=p;else{d.wo+=p;if(o.s!=null)d.woRub+=o.s;}d.woSrc.push(fcSrc('writeoff',o));
     }
   });
+  /* списания и внутреннее потребление — из документов ведомости, если отдельного отчёта нет (источник помечается) */
+  if(!ops.writeoff.length){
+    var anyDoc=false;
+    Object.keys(res.ings).forEach(function(k){var e8=res.ings[k],dc=e8.mvDoc;if(!dc)return;if(dc.w){e8.wo.kg+=dc.w;e8.wo.fromMv=true;anyDoc=true;}if(dc.i){e8.it.kg+=dc.i;e8.it.fromMv=true;anyDoc=true;}});
+    if(anyDoc){res.woFromMv=true;res.limits.push('Списания и внутреннее потребление взяты по документам ведомости («Списание недостач товаров», «Внутреннее потребление»): количества точные, причины списаний не детализированы. Табличная часть документов списания уточнит причины.');}
+  }
   ops.output.forEach(function(o){
     var rid=recOf(o);if(!rid)return;
     var p=o.q!=null?fcPortions(rid,o.u||'шт',o.q):null;if(p===null)return;
@@ -220,9 +232,16 @@ function fcCalc0(obj,from,to,cfgIn,regionIn){
         e7.actualNote='остаток по ревизии на '+fcIsoRu(e7.rv.open.d)+' + поступления за период + перемещения на склад ('+fcQ(tI)+') − перемещения со склада ('+fcQ(tO)+') '+(cfg.retOut?'− возвраты поставщику':'+ возвраты')+' ('+fcQ(tR)+') − остаток по ревизии на '+fcIsoRu(e7.rv.close.d)+(cfg.noTrans&&!(res.mvCols.tin&&res.mvCols.tout&&res.mvCols.ret)?' (перемещения и возвраты, которых нет в отчёте, приняты по подтверждению пользователя: ноль, а приход по документам «перемещение» из поступлений учтён как перемещение)':'');
       }else{
         e7.actualWithout=base0;
-        e7.actualNote='не определён: '+(!m.n?'по позиции нет строк в отчёте «Движение товаров», перемещения и возвраты неизвестны':(!covOk?'отчёт «Движение товаров» не покрывает период между ревизиями ('+fcIsoRu(e7.rv.open.d)+' – '+fcIsoRu(e7.rv.close.d)+')':'в отчёте «Движение товаров» нет колонок перемещений и возвратов; подтвердите в настройках, что их не было'))+'. Без них расход по ревизиям и поступлениям ('+fcQ(base0)+') мог бы быть искажён.';
+        e7.actualNote='не определён только фактический расход по этой позиции: '+(!m.n?'по позиции нет строк в отчёте «Движение товаров», перемещения и возвраты неизвестны':(!covOk?'отчёт «Движение товаров» не покрывает период между ревизиями ('+fcIsoRu(e7.rv.open.d)+' – '+fcIsoRu(e7.rv.close.d)+')':'в отчёте «Движение товаров» нет колонок перемещений и возвратов; подтвердите в настройках, что их не было'))+'. Без них расход по ревизиям и поступлениям ('+fcQ(base0)+') мог бы быть искажён.';
         res.transMiss=(res.transMiss||[]);res.transMiss.push(e7.name);
       }
+    }
+    /* одна ревизия: фактическая граница + учётная другая (учётная граница — из ведомости, остаток на нужную дату) */
+    if(e7.actual===null&&!(e7.rv.open&&e7.rv.close)&&e7.rv.one&&m.n&&res.mvCover&&res.mvCover[0]<=from&&res.mvCover[1]>=to){
+      var o1=e7.rv.one,rs1=cfg.retOut?-1:1,mvIn=m['in']+rs1*m.ret+m.tin-m.tout;
+      if(o1.side==='end'){e7.actual=m.open+mvIn-o1.r.fact;e7.sensKg=Math.abs(m.open);e7.actualNote='начало — учётное (остаток по ведомости на '+fcIsoRu(from)+': '+fcQ(m.open)+'), конец — фактическое (ревизия '+fcIsoRu(o1.r.d)+': '+fcQ(o1.r.fact)+'); приход за период '+fcQ(mvIn);}
+      else{e7.actual=o1.r.fact+mvIn-m.close;e7.sensKg=Math.abs(m.close);e7.actualNote='начало — фактическое (ревизия '+fcIsoRu(o1.r.d)+': '+fcQ(o1.r.fact)+'), конец — учётное (остаток по ведомости на '+fcIsoRu(to)+': '+fcQ(m.close)+'); приход за период '+fcQ(mvIn);}
+      e7.actualMode=o1.side;res.oneRev=res.oneRev||{side:o1.side,d:o1.r.d};
     }
     var basisKg=e7.actual!==null?e7.actual:null;
     e7.explained=e7.th.kg+(e7.dwo||0)+(e7.din||0)+e7.wo.kg+e7.it.kg;
@@ -242,12 +261,32 @@ function fcCalc0(obj,from,to,cfgIn,regionIn){
   });
   var dk=Object.keys(res.dens);
   if(dk.length)res.limits.push('Литры без плотности: '+dk.slice(0,6).map(function(k){return res.dens[k].nm+' ('+res.dens[k].n+' стр.)';}).join(', ')+(dk.length>6?' и ещё '+(dk.length-6):'')+'. Строки в литрах (мл) не вошли в расчёт: введите плотность в карточке сырья или осознанно примите допущение «1 л = 1 кг». До этого они не входят в подтверждённый расчёт.');
-  if(res.transMiss&&res.transMiss.length)res.limits.push('Фактический расход не определён из-за перемещений и возвратов ('+res.transMiss.slice(0,5).join(', ')+(res.transMiss.length>5?' и ещё '+(res.transMiss.length-5):'')+'): загрузите отчёт «Движение товаров» с колонками перемещений и возвратов за период между ревизиями или подтвердите, что их не было.');
+  if(res.transMiss&&res.transMiss.length)res.limits.push('Остальной расчёт выполнен; не определён только фактический расход по позициям, где неизвестны перемещения и возвраты ('+res.transMiss.slice(0,5).join(', ')+(res.transMiss.length>5?' и ещё '+(res.transMiss.length-5):'')+'). Уточнит: ведомость с колонками перемещений и возвратов или подтверждение, что их не было.');
   fcMetrics(res);
   fcExact(res);
   return res;
 }
 function fcObjSlug(obj){return obj;}
+/* позиция ведомости на период анализа: если у неё есть дневная сводка регистраторов (rg), остатки считаются на нужные даты,
+   приход и расход — за период; виды расхода по документам — в doc (w списание недостач, i внутреннее потребление, p производство, s розничные продажи, pi выпуск) */
+function fcMvSlice(o,from,to){
+  if(!o)return o;
+  var b=S.fc.batches[o.b];if(!b||!(b.from<=from&&b.to>=to))return o;
+  if(!o.rg){if(o['in']||o.out||o.tin||o.tout||o.ret)return o;var r0=JSON.parse(JSON.stringify(o));r0.close=r0.open=Number(o.open!=null?o.open:o.close)||0;r0.doc={w:0,i:0,p:0,s:0,pi:0};r0.sliced=true;return r0;}      /* движения за весь отчёт не было: остаток один и тот же */
+  var g=o.rg,open=Number(o.open)||0,inP=0,out={1:0,2:0,3:0,4:0,5:0,6:0},pi=0,day,a,k;
+  Object.keys(g).sort().forEach(function(d){
+    a=g[d];day=function(i){return Number(a[i])||0;};
+    var outAll=day(1)+day(2)+day(3)+day(4)+day(5)+day(6);
+    if(d<from){open+=day(0)-outAll;return;}
+    if(d>to)return;
+    inP+=day(0);for(k=1;k<=6;k++)out[k]+=day(k);pi+=day(7);
+  });
+  var tout=out[5],outX=out[1]+out[2]+out[3]+out[4]+out[6],close=open+inP-tout-outX;
+  var r=JSON.parse(JSON.stringify(o));delete r.rg;delete r.ret;delete r.tin;
+  r.open=fcR(open,4);r['in']=fcR(inP,4);r.tout=fcR(tout,4);r.out=fcR(outX,4);r.close=fcR(close,4);
+  r.doc={w:out[1],i:out[2],p:out[3],s:out[4],pi:pi};r.sliced=true;
+  return r;
+}
 /* порции из количества: шт/порц — как есть; кг/г — по нормативному выходу ТТК */
 function fcPortions(rid,u,q){
   if(q==null)return null;
@@ -305,31 +344,32 @@ function fcMetrics(res){
   var M=res.metrics,ids=Object.keys(res.ings),sum=function(f){var v=0,any=false;ids.forEach(function(k){var x=f(res.ings[k]);if(x!==null&&x!==undefined&&x===x){v+=x;any=true;}});return any?v:null;},srcOf=function(f){var a=[];ids.forEach(function(k){f(res.ings[k]).forEach(function(x){a.push(x);});});return a;};
   function val(e,kg){return kg!==null&&e.price!==null?kg*e.price:null;}
   function add(id,label,value,unit,formula,src,note){M.push({id:id,label:label,value:value,unit:unit,formula:formula,src:src||[],note:note||''});}
+  var sens5=sum(function(e){return e.sensKg&&e.price!==null?e.sensKg*e.price*0.05:null;});res.sens5=sens5;
   var thRub=sum(function(e){return val(e,e.th.kg);}),bookRub=sum(function(e){return e.book!==null?val(e,e.book):null;}),actRub=sum(function(e){return e.actual!==null?val(e,e.actual):null;});
   var woRub=sum(function(e){return val(e,e.wo.kg+(e.dwo||0));}),inRub=sum(function(e){return val(e,e.it.kg+(e.din||0));});
   var shortRub=sum(function(e){return e.shortRub;}),overRub=sum(function(e){return e.overRub;}),unRub=sum(function(e){return e.unexplRub;}),unBookRub=sum(function(e){return e.unexplBookRub;});
   /* полнота: итог по расходу считается полным, только если он определён по всем позициям сырья, участвующим в расчёте */
   var used=ids.filter(function(k){var e=res.ings[k];return e.th.kg>0||e.rec.kg>0||e.mv.n>0||e.rv.list;}),cov=function(f){var w=used.filter(function(k){return f(res.ings[k])!==null;}).length;return{n:w,of:used.length,full:w===used.length&&used.length>0,miss:used.filter(function(k){return f(res.ings[k])===null;}).map(function(k){return res.ings[k].name;})};};
   res.cov={act:cov(function(e){return e.actual;}),book:cov(function(e){return e.book;})};
-  if(actRub!==null&&!res.cov.act.full)res.limits.push('Фактический расход определён по '+res.cov.act.n+' из '+res.cov.act.of+' позиций сырья (нет ревизий на обе границы периода: '+res.cov.act.miss.slice(0,5).join(', ')+(res.cov.act.miss.length>5?' и ещё '+(res.cov.act.miss.length-5):'')+'): фактический фудкост объекта не рассчитывается.');
-  if(bookRub!==null&&!res.cov.book.full)res.limits.push('Учётный расход определён по '+res.cov.book.n+' из '+res.cov.book.of+' позиций сырья (нет движения товаров по: '+res.cov.book.miss.slice(0,5).join(', ')+(res.cov.book.miss.length>5?' и ещё '+(res.cov.book.miss.length-5):'')+'): учётный фудкост объекта не рассчитывается.');
+  if(actRub!==null&&!res.cov.act.full)res.limits.push('Фактический расход получен по '+res.cov.act.n+' из '+res.cov.act.of+' позиций сырья ('+fcMoney(actRub)+'). Не определён только по позициям без ревизии на границе периода или без движения товаров: '+res.cov.act.miss.slice(0,5).join(', ')+(res.cov.act.miss.length>5?' и ещё '+(res.cov.act.miss.length-5):'')+'. Поэтому фудкост объекта по факту не выводится, а расход по полученным позициям — выводится.');
+  if(bookRub!==null&&!res.cov.book.full)res.limits.push('Учётный расход получен по '+res.cov.book.n+' из '+res.cov.book.of+' позиций сырья ('+fcMoney(bookRub)+'). Не определён только по позициям без строк в движении товаров: '+res.cov.book.miss.slice(0,5).join(', ')+(res.cov.book.miss.length>5?' и ещё '+(res.cov.book.miss.length-5):'')+'.');
   var recRub=sum(function(e){return e.rec.sum>0?(e.rec.sumB!=null?e.rec.sumB:e.rec.sum):null;}),recPart=ids.filter(function(k){return res.ings[k].rec.partial;}).map(function(k){return res.ings[k].name;});
   var revNet=res.rev.n?fcRevNet(res):null;
   res.revNet=revNet;
   add('th','Теоретический расход сырья (продажи × ТТК)',thRub,'₽','Σ по сырью: проданные порции × расход сырья на порцию по ТТК × цена ('+(res.priceMode==='receipts'?'закупка периода':'база')+')',srcOf(function(e){return e.th.src;}),res.thIncomplete.length?'Неполный: ТТК не рассчитана у '+res.thIncomplete.length+' блюд':'');
   add('book','Учётный расход (по движению товаров)',bookRub,'₽','Σ по сырью: начальный остаток + поступления '+(res.cfg.retOut?'− возвраты поставщику':'+ возвраты')+' ± перемещения − конечный остаток; в рублях по цене периода',srcOf(function(e){return e.mv.src;}),'Это учётные остатки, не результат пересчёта');
-  add('act','Фактический расход (по ревизиям)',actRub,'₽','Остаток по ревизии на начало + поступления между ревизиями − остаток по ревизии на конец; в рублях по цене периода',srcOf(function(e){return e.rv.src;}),actRub===null?'Нет ревизий с фактом на начало и конец периода':(res.cov.act.full?'':'Частично: по '+res.cov.act.n+' из '+res.cov.act.of+' позиций сырья'));
+  add('act','Фактический расход (по ревизиям)',actRub,'₽','Остаток по ревизии на начало + поступления между ревизиями − остаток по ревизии на конец; в рублях по цене периода',srcOf(function(e){return e.rv.src;}),(actRub===null?'Не определён: нет ревизии ни на одной границе периода (или нет движения товаров для учётной границы)':(res.cov.act.full?'':'Получено по '+res.cov.act.n+' из '+res.cov.act.of+' позиций сырья'))+(res.oneRev?'. Одна ревизия: '+(res.oneRev.side==='end'?'начало — учётное (ведомость), конец — фактическое (ревизия '+fcIsoRu(res.oneRev.d)+')':'начало — фактическое (ревизия '+fcIsoRu(res.oneRev.d)+'), конец — учётное (ведомость)')+'; ошибка учётного остатка ±5 % даёт ±'+fcMoney(sens5)+' расхода':''));
   add('wo','Документированные списания',woRub,'₽','Σ списаний сырья + сырьё в списанных готовых блюдах (по ТТК) × цена',srcOf(function(e){return e.wo.src;}));
   add('int','Внутреннее потребление',inRub,'₽','Σ внутреннего потребления сырья + сырьё во внутренне потреблённых блюдах (по ТТК) × цена',srcOf(function(e){return e.it.src;}));
   add('short','Недостачи (ревизии)',shortRub,'₽','Σ (учёт − факт) по позициям, где факт меньше учёта; в расход уже входят и повторно не прибавляются',srcOf(function(e){return e.rv.src;}),'Показаны отдельно от излишков');
   add('over','Излишки (ревизии)',overRub,'₽','Σ (факт − учёт) по позициям, где факт больше учёта',srcOf(function(e){return e.rv.src;}),'Показаны отдельно от недостач');
-  add('unex','Необъяснённое отклонение',unRub,'₽','Фактический расход − теоретический − списания − внутреннее потребление (по сырью, затем в рублях)',[],unRub===null?'Не определено: нет фактического расхода':'');
+  add('unex','Необъяснённое отклонение',unRub,'₽','Фактический расход − теоретический − списания − внутреннее потребление (по сырью, затем в рублях)',[],unRub===null?'Не определено только это отклонение: нет фактического расхода по позициям сырья':'');
   add('unexb','Не объяснено при учётном расходе',unBookRub,'₽','Учётный расход − теоретический − списания − внутреннее потребление. Учёт не является фактом: величина ориентировочная',[],'Ориентир, не итог');
   add('rev','Выручка (с учётом скидок и возвратов)',revNet,'₽','Σ (сумма продаж − скидка) '+(res.basis.ok?'':'; '+fcVatWhy(res)),res.rev.src);
   add('rec','Закупки за период',recRub,'₽','Σ сумм поступлений'+(res.basis.conv?' (приведены к основе выручки: '+res.basis.how+')':''),srcOf(function(e){return e.rec.src;}),(res.recSource?'Источник: '+res.recSource:'')+(recPart.length?(res.recSource?'. ':'')+'Неполно: у '+recPart.length+' позиций часть поступлений без суммы или без количества ('+recPart.slice(0,4).join(', ')+'), их стоимость неизвестна и в итог не вошла':''));
   var base=revNet>0?revNet:null,note=res.basis.ok?'':res.basis.txt;
   add('fcRec','Доля сырья по рецептуре',(thRub!==null&&base)?thRub/base*100:null,'%','Теоретический расход ÷ выручка. Рецептурная доля, не фактический фудкост',[],note);
-  add('fcAct','Фактический фудкост объекта',(actRub!==null&&base&&res.cov.act.full)?actRub/base*100:null,'%','Фактический расход ÷ выручка; считается, только если факт определён по всем позициям сырья',[],res.cov.act.full||actRub===null?note:'Не рассчитан: факт определён не по всем позициям');
+  add('fcAct','Фактический фудкост объекта',(actRub!==null&&base&&res.cov.act.full)?actRub/base*100:null,'%','Фактический расход ÷ выручка; считается, только если факт определён по всем позициям сырья',[],res.cov.act.full||actRub===null?(note||(actRub===null?'':(base?'':'Нет выручки за период: доля не считается'))):'Факт получен по '+res.cov.act.n+' из '+res.cov.act.of+' позиций — доля по всему объекту не выводится; расход по полученным позициям — в строке «Фактический расход»');
   add('fcBook','Учётный фудкост (ориентир)',(bookRub!==null&&base&&res.cov.book.full)?bookRub/base*100:null,'%','Учётный расход ÷ выручка. Не заменяет фактический',[],note||'Ориентир: учёт без пересчёта');
   res.sums={thRub:thRub,bookRub:bookRub,actRub:actRub,woRub:woRub,inRub:inRub,shortRub:shortRub,overRub:overRub,unRub:unRub,unBookRub:unBookRub,revNet:revNet,recRub:recRub};
 }
@@ -351,8 +391,8 @@ function fcExact(res){
   if(fl)why.push('есть допущения по единицам (л→кг, масса штуки)');
   if(Object.keys(res.dens).length)why.push('строки в литрах без плотности не вошли в расчёт ('+Object.keys(res.dens).length+')');
   if(Object.keys(res.ings).some(function(k){return res.ings[k].rec.partial;}))why.push('в поступлениях есть строки без суммы или без количества');
-  if(res.transMiss&&res.transMiss.length)why.push('фактический расход не определён: нет перемещений и возвратов');
-  if(!res.have.sales)why.push('нет продаж');
+  if(res.transMiss&&res.transMiss.length)why.push('по части позиций фактический расход не определён: неизвестны перемещения и возвраты');
+  if(!res.have.sales)why.push('продаж с количеством нет — теоретический расход по ТТК здесь не считается (оценка по выручке — на экране «Результат»)');
   res.exact=!why.length;res.exactWhy=why;
 }
 try{window.kbzhuFc=Object.assign(window.kbzhuFc||{},{calc:fcCalc,cfgDef:FC_DEF,slug:phSlug});}catch(e){}

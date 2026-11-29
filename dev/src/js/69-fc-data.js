@@ -6,14 +6,15 @@
    Объект — то же понятие, что в истории закупок 1С: идентификатор объекта даёт phSlug(название).
    Сопоставление номенклатуры хранится отдельно от операций и применяется при расчёте: подтверждённое решение действует на все загрузки.
    Хранилище — IndexedDB «kbzhu-fc» (на этом устройстве); сырьё, блюда и регионы берутся из общей базы по тем же идентификаторам. */
-var FC_TYPES={receipts:'Поступления',moves:'Движение товаров',revision:'Ревизия',sales:'Продажи',writeoff:'Списания и внутреннее потребление',output:'Фактический выпуск'};
+var FC_TYPES={receipts:'Поступления',moves:'Движение товаров',revision:'Ревизия',sales:'Продажи',writeoff:'Списания и внутреннее потребление',output:'Фактический выпуск',gross:'Выручка и себестоимость (валовая прибыль)'};
 var FC_TYPE_HINT={
   receipts:'Поступления от поставщиков: дата, документ, поставщик, номенклатура, единица, количество, сумма.',
   moves:'Движение товаров за период: начальный остаток, поступления, возвраты, перемещения, расход, конечный остаток по позициям.',
   revision:'Ревизия: дата, позиция, учётное и фактическое количество, единица. Учётный остаток без пересчёта фактом фактическим не считается.',
   sales:'Продажи блюд: дата, блюдо, количество, фактическая выручка (с учётом скидок и возвратов).',
   writeoff:'Списания и внутреннее потребление: дата, позиция, количество, причина.',
-  output:'Фактический выпуск (и остатки готовых блюд, если есть): дата, блюдо, количество.'
+  output:'Фактический выпуск (и остатки готовых блюд, если есть): дата, блюдо, количество.',
+  gross:'Выручка, себестоимость и прибыль по позициям за период — без дат и количеств: финансовые итоги как факт, порции — оценка по ценам меню.'
 };
 /* колонки по типам: [ключ, подпись, обязательна, регулярное выражение заголовка]; порядок = приоритет при распознавании */
 var FC_COLS={
@@ -23,6 +24,7 @@ var FC_COLS={
   sales:[['d','Дата',1,/^(дата|период)/],['code','Код',0,/(^код|артикул)/],['nm','Блюдо',1,/(блюдо|номенклатур|наименован|товар|позиц)/],['q','Количество',1,/(колич|кол-во|^кол)/],['s','Выручка',1,/(выручк|сумма|стоимост)/],['disc','Скидка',0,/скидк/],['ret','Возврат (кол-во)',0,/возврат/]],
   writeoff:[['d','Дата',1,/^(дата|период)/],['code','Код',0,/(^код|артикул)/],['nm','Позиция',1,/(номенклатур|наименован|товар|продукт|позиц|сырь|блюдо)/],['u','Единица',0,/(ед\.? ?изм|единиц|^ед$)/],['q','Количество',1,/(колич|кол-во|^кол)/],['reason','Причина',0,/(причин|статья|основани|вид списан)/],['s','Сумма',0,/(сумма|стоимост)/]],
   output:[['d','Дата',1,/^(дата|период)/],['code','Код',0,/(^код|артикул)/],['nm','Блюдо',1,/(блюдо|номенклатур|наименован|товар|позиц)/],['u','Единица',0,/(ед\.? ?изм|единиц|^ед$)/],['q','Выпуск',1,/(выпуск|колич|кол-во|^кол)/],['rest','Остаток готовых',0,/остаток/]]
+  ,gross:[['code','Код',0,/(^код|артикул)/],['nm','Позиция',1,/(номенклатур|наименован|товар|блюдо|позиц)/],['s','Выручка',1,/выручк/],['cost','Себестоимость',0,/себестоим/],['gp','Валовая прибыль',0,/прибыл/]]
 };
 /* причины списания, относимые к внутреннему потреблению (настраивается в параметрах расчёта) */
 var FC_INTERNAL_RE=/(внутрен|собствен|питани[ея] персонал|персонал|проб[аы]|дегустац|представит|бракераж|контрольн)/i;
@@ -123,6 +125,10 @@ function fcParse(type,rows,hdr,map,ctx){
       r.q=nf('q',true);r.s=nf('s',true);r.reason=String(cell(row,'reason')==null?'':cell(row,'reason')).trim().slice(0,120);
       if(!bad&&r.q===null)bad='нет количества';
       r.k=ctx.kind==='write'?'w':(ctx.kind==='internal'?'i':(FC_INTERNAL_RE.test(r.reason)?'i':'w'));
+    }else if(type==='gross'){
+      r.s=nf('s',true);var gc=nf('cost',true),gg=nf('gp',true);if(gc!==null)r.cost=gc;if(gg!==null)r.gp=gg;
+      if(!bad&&r.s===null&&r.cost===undefined)bad='нет выручки и себестоимости';
+      delete r.u;
     }else if(type==='output'){
       r.q=nf('q',true);var rs=nf('rest',true);if(rs!==null)r.rest=rs;
       if(!bad&&r.q===null&&r.rest===undefined)bad='нет количества';
@@ -139,7 +145,7 @@ function fcParse(type,rows,hdr,map,ctx){
   if(total){
     out.ctrl.tot=total;
     var tq=total.q,ts=total.s;
-    if(type==='receipts'||type==='sales'||type==='writeoff'||type==='output'){
+    if(type==='receipts'||type==='sales'||type==='writeoff'||type==='output'||type==='gross'){
       if(tq!==null&&tq===tq&&Math.abs(tq-out.ctrl.sumQ)>Math.max(0.01,Math.abs(tq)*0.0005))out.issues.push({lv:'warn',txt:'Итог количества в отчёте ('+dnum(tq,3)+') не сходится с суммой строк ('+dnum(out.ctrl.sumQ,3)+'): возможно, часть строк не распознана или единицы разные.'});
       if(ts!==null&&ts===ts&&Math.abs(ts-out.ctrl.sumS)>Math.max(0.5,Math.abs(ts)*0.0005))out.issues.push({lv:'warn',txt:'Итог суммы в отчёте ('+money(ts)+') не сходится с суммой строк ('+money(out.ctrl.sumS)+').'});
     }
@@ -291,8 +297,11 @@ function fcPlanImport(type,parsed,ctx,name){
 function fcCommit(type,parsed,ctx,name){
   var pl=fcPlanImport(type,parsed,ctx,name),have,b,id;
   if(pl.blockers.length)return{ok:false,msg:pl.blockers[0]};
-  if(pl.prev)return{ok:true,same:true,batch:pl.prev,add:0,dup:parsed.ops.length};
   have=S.fc.ops[type]||(S.fc.ops[type]={});
+  /* повторная загрузка той же ведомости: операциям без дневной сводки регистраторов она добавляется (сами строки не меняются) */
+  var enr=0;parsed.ops.forEach(function(o){var h=have[o.id];if(h&&o.rg&&!h.rg){h.rg=JSON.parse(JSON.stringify(o.rg));enr++;}});
+  if(enr)fcPut('ops');
+  if(pl.prev)return{ok:true,same:true,batch:pl.prev,add:0,dup:parsed.ops.length,enr:enr};
   id='b'+fcH(pl.fp+'|'+Date.now()).slice(0,10);
   parsed.ops.forEach(function(o){if(!have[o.id]){var c=JSON.parse(JSON.stringify(o));delete c.rn;c.b=id;have[o.id]=c;}});
   b={id:id,type:type,reg:fcReg(),obj:ctx.obj,objName:ctx.objName,from:ctx.from,to:ctx.to,file:String(name||'файл').slice(0,120),at:Date.now(),fp:pl.fp,n:parsed.ops.length,add:pl.add,dup:pl.dup,skipped:parsed.skipped.length,
@@ -315,7 +324,7 @@ function fcOps(type,obj,from,to){
   var ops=S.fc.ops[type]||{},out=[];
   Object.keys(ops).forEach(function(k){
     var o=ops[k];if(o.obj!==obj)return;
-    if(type==='moves'){var b=S.fc.batches[o.b];if(!b||!fcOverlap(b.from,b.to,from,to))return;out.push(o);return;}
+    if(type==='moves'||type==='gross'){var b=S.fc.batches[o.b];if(!b||!fcOverlap(b.from,b.to,from,to))return;out.push(o);return;}
     if(o.d&&(o.d<from||o.d>to))return;
     out.push(o);
   });

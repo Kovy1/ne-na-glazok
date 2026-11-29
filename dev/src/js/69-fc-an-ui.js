@@ -49,7 +49,7 @@ function fcAnHtml(){
     if(open){
       var ex='<ul class="fcsrc"><li>Теоретический расход = Σ проданных порций × расход сырья по ТТК = '+esc(fcKgT(e.th.kg))+'</li>'
         +(e.book!==null?'<li>Учётный расход = нач. '+fcSp(e.mv.open,3)+' + приход '+fcSp(e.mv['in'],3)+(res.cfg.retOut?' − возвраты ':' + возвраты ')+fcSp(e.mv.ret,3)+' + перемещ. вход '+fcSp(e.mv.tin,3)+' − перемещ. выход '+fcSp(e.mv.tout,3)+' − кон. '+fcSp(e.mv.close,3)+' = '+esc(fcKgT(e.book))+(e.mv.verified===true?' (баланс отчёта сошёлся)':(e.mv.verified===false?' (баланс отчёта НЕ сошёлся: расход по отчёту '+fcSp(e.mv.out,3)+')':' (расход в отчёте не указан: баланс не проверен)'))+'</li>':'')
-        +(e.actual!==null?'<li>Фактический расход = '+esc(e.actualNote)+' = '+esc(fcKgT(e.actual))+'</li>':'<li>Фактический расход не определён: нет ревизий с фактом на обе границы периода.</li>')
+        +(e.actual!==null?'<li>Фактический расход = '+esc(e.actualNote)+' = '+esc(fcKgT(e.actual))+'</li>':'<li>Фактический расход по этой позиции не определён: '+(e.rv.one?'есть ревизия на одной границе, но нет строк в движении товаров для учётной границы':'нет ревизии ни на одной границе периода')+'. Учётный расход и остальные показатели получены.</li>')
         +(e.qtyEff!==undefined?'<li>Количество = (расход '+e.cmpBasis+' − теоретический) × цена базы = '+fcRubT(e.qtyEff)+'; цена = (цена закупки − цена базы) × расход = '+fcRubT(e.priceEff)+'; вместе = '+fcRubT(e.totEff)+'</li>':'')
         +'<li>Цена для оценки: '+esc(e.priceSrc)+(e.price!==null?', '+fcSp(e.price,2)+' ₽/кг':', неизвестна')+'</li></ul>';
       var rows=[].concat(e.th.src,e.mv.src,e.rv.src,e.wo.src,e.it.src,e.rec.src);
