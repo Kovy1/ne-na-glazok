@@ -139,7 +139,7 @@ function specHtml(){
 }
 function specNet(id,g){
   var ig=id?S.ings[id]:null,c=ig&&ig.loss&&ig.loss.cold;
-  return(c>0&&c<100)?Math.round(g*(1-c/100)*1000)/1000:g;
+  return(c>0&&c<100)?r1g(g*(1-c/100)):g;
 }
 function specApply(){
   var t=S.spec;if(!t)return;

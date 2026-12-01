@@ -30,25 +30,41 @@ function pickOptHtml(id,cur){
   var i=S.ings[id];
   return'<div class="ipo'+(id===cur?' cur':'')+'" role="option" data-v="'+esc(id)+'">'+'<span class="ipn">'+esc(i.name||'Без названия')+'</span><small>'+(i.kind==='estimate'?'ориентир · ':'')+esc(ingCat(i))+'</small></div>';
 }
-/* полуфабрикаты для строки рецептуры: ТТК, отмеченные как полуфабрикат (по запросу — и любые другие), кроме самой карты и тех, что содержат её */
-function pfPickIds(q){
+/* полуфабрикаты для строки рецептуры: в обычном поиске — только ТТК с отметкой «Полуфабрикат»; любая карта — только через кнопку
+   «Добавить полуфабрикат» (any=true). Сама карта и карты, которые её содержат, не предлагаются никогда */
+function pfPickIds(q,any){
   var cr=curRecipe(),toks=catKey(q||'').split(/[\s,.;:()"«»\/\\\-+%]+/).filter(Boolean);
   return Object.keys(S.recipes).filter(function(id){
     var x=S.recipes[id];
     if(x===cr||x.arch||!(x.output>0)||(cr&&pfUses(x,cr)))return false;
-    if(!toks.length)return!!x.pf;
+    if(!toks.length||!any)if(!x.pf)return false;
+    if(!toks.length)return true;
     var nm=catKey(x.name+' '+pfTitle(x));
     return toks.every(function(t){return nm.indexOf(t)>-1;});
   }).sort(function(a,b){var A=S.recipes[a],B=S.recipes[b];return(B.pf?1:0)-(A.pf?1:0)||String(A.name).localeCompare(String(B.name),'ru');});
 }
+/* предупреждения при добавлении полуфабриката: карта без отметки «Полуфабрикат»; её сырьё уже есть в рецептуре (двойной учёт) */
+function pfIngsOf(q,stack,acc){
+  stack=stack||[];acc=acc||{};if(!q||stack.indexOf(q)>-1||stack.length>=PF_DEPTH)return acc;
+  q.rows.forEach(function(x){if(x.ing)acc[x.ing]=1;else if(x.pf)pfIngsOf(pfRec(x),stack.concat([q]),acc);});
+  return acc;
+}
+function pfAddWarn(r,q,rid){
+  if(!r||!q)return'';
+  var m=[],own=pfIngsOf(q),dup=[];
+  r.rows.forEach(function(x){if(x.rid!==rid&&x.ing&&own[x.ing]){var n=ttkRowName(x);if(dup.indexOf(n)<0)dup.push(n);}});
+  if(!q.pf)m.push('Это блюдо будет добавлено как полуфабрикат; его состав раскроется в рецептуре.');
+  if(dup.length)m.push('В рецептуре уже есть сырьё из «'+pfTitle(q)+'»: '+dup.slice(0,5).join(', ')+(dup.length>5?' и ещё '+(dup.length-5):'')+'. Если блюдо уже разложено на сырьё, оно будет учтено дважды.');
+  return m.join('\n\n');
+}
 function pfOptHtml(id,cur){
   var x=S.recipes[id];
-  return'<div class="ipo'+(('pf:'+id)===cur?' cur':'')+'" role="option" data-v="pf:'+esc(id)+'"><span class="ipn">'+esc(pfTitle(x))+'</span><small>полуфабрикат · выход '+esc(toInput(x.output))+' г</small></div>';
+  return'<div class="ipo'+(('pf:'+id)===cur?' cur':'')+'" role="option" data-v="pf:'+esc(id)+'"><span class="ipn">'+esc(pfTitle(x))+'</span><small>'+(x.pf?'полуфабрикат':'блюдо без отметки «Полуфабрикат»')+' · выход '+esc(toInput(x.output))+' г</small></div>';
 }
 function pickListHtml(q,cur,extra){
   var h='',qq=String(q||'').trim(),n,res,pfo=/pfonly/.test(extra||''),pfi;
   if(pfo){
-    pfi=pfPickIds(qq);
+    pfi=pfPickIds(qq,true);
     return pfi.length?pfi.map(function(id){return pfOptHtml(id,cur);}).join('')+(qq?'':'<div class="ipe">Другую карту найдёте, введя её название</div>'):'<div class="ipe">'+(qq?'Такой карты нет.':'Полуфабрикатов пока нет. Введите название карты или отметьте нужную ТТК галочкой «Полуфабрикат» в карточке блюда.')+'</div>';
   }
   var c1=/\|c1/.test(String(extra||'')),skipOpt=c1?'<div class="ipo ipx{c}" role="option" data-v="__skip__">Не вносить: цена позиции не загрузится</div>':SKIP_OPT;
@@ -111,7 +127,11 @@ function pickCommit(inp,v,q){
     if(v===old){pickClose(inp,true);return;}
     if(S.pfOnly===row.rid)S.pfOnly=null;
     if(v==='__skip__'){row.ing='';row.skip=true;delete row.pf;}
-    else if(String(v).indexOf('pf:')===0){row.ing='';delete row.skip;delete row.gross;row.pf=String(v).slice(3);}
+    else if(String(v).indexOf('pf:')===0){
+      var pq=S.recipes[String(v).slice(3)],msg=pfAddWarn(r,pq,row.rid);
+      if(!pq||pfUses(pq,r)){flash('Карту нельзя добавить в саму себя.');pickClose(inp,true);return;}
+      if(msg&&!window.confirm(msg+'\n\nДобавить?')){pickClose(inp,true);return;}
+      row.ing='';delete row.skip;delete row.gross;row.pf=String(v).slice(3);}
     else{row.ing=v;delete row.skip;delete row.pf;if(S.na&&S.na[row.rid])netFromGross(row);}
     queueSave('recipes',S.active);S.focusFk=inp.getAttribute('data-fk');renderAll();
   }else if(kind==='fcIng'){
@@ -231,7 +251,7 @@ function viewCalc(){
 
 /* поля брутто в расчёте и в карте ТТК показывают одно и то же: свою цифру или серую подсказку из потерь; поле, в котором печатают, не трогаем */
 function syncGross(row){
-  var act=document.activeElement,gd=toInput(Math.round(grossDefault(row)*1000)/1000),ex=(row.gross!==undefined&&row.gross!==null)?toInput(row.gross):'';
+  var act=document.activeElement,gd=toInput(r1g(grossDefault(row))),ex=(row.gross!==undefined&&row.gross!==null)?toInput(row.gross):'';
   $$('[data-rid="'+row.rid+'"] input[data-act="tGross"]').forEach(function(i){
     i.placeholder=gd;
     if(i!==act)i.value=ex;

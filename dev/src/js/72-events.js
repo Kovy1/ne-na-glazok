@@ -74,6 +74,10 @@ function onClick(e){
       if(!r)break;id=newId();r.rows.push({rid:id,ing:'',net:0,share:100});queueSave('recipes',S.active);S.focusFk='r:'+id+':ing';renderAll();break;
     case'addPfRow':
       if(!r)break;id=newId();r.rows.push({rid:id,ing:'',net:0,share:100});queueSave('recipes',S.active);S.pfOnly=id;S.focusFk='r:'+id+':ing';renderAll();break;
+    case'ttServe':
+      if(!r)break;var sv=b.getAttribute('data-v');setTtk(r,'serve',r.ttk&&r.ttk.serve===sv?'':sv);if(!r.ttk.serve)delete r.ttk.serve;renderAll();break;
+    case'ttDishReset':
+      if(!r)break;if(r.ttk)delete r.ttk.dish;queueSave('recipes',S.active);renderAll();break;
     case'pfOpen':
       if(b.getAttribute('data-id')&&S.recipes[b.getAttribute('data-id')])rvShow(b.getAttribute('data-id'));break;
     case'altAdd':case'altDel':
@@ -490,7 +494,7 @@ function onInput(e){
       netFromGross(row);
       queueSave('recipes',S.active);updateCalc();return;
     case'search':S.q=t.value;$('#ingList').innerHTML=ingListHtml();if(uiRO())$$('#ingList [data-edit]').forEach(function(x){x.disabled=true;});return;
-    case'rName':r.name=t.value;queueSave('recipes',S.active);var o=$('#recipeSel option:checked');if(o)o.textContent=t.value||'Без названия';updateCalc();return;
+    case'rName':var dOld=dishParts(r).dish;if(r.ttk&&r.ttk.dish!=null&&normKey(r.ttk.dish)===normKey(dOld))delete r.ttk.dish;r.name=t.value;var dro=$('#ttDishRo b');if(dro)dro.textContent='«'+dishParts(r).dish+'»';queueSave('recipes',S.active);var o=$('#recipeSel option:checked');if(o)o.textContent=t.value||'Без названия';updateCalc();return;
     case'rOut':p=parseNum(t.value);t.classList.toggle('invalid',!p.ok);r.output=p.v;queueSave('recipes',S.active);updateCalc();return;
     case'rowNet':case'rowShare':
       p=parseNum(t.value);t.classList.toggle('invalid',!p.ok);

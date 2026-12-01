@@ -52,7 +52,7 @@ function aiSimilar(r,keys){
 }
 /* plain: запрос для обычного чата (ответ читает человек), иначе для вставки в карту (организолептика — JSON) */
 function aiPrompt(k,plain){
-  var r=curRecipe(),u='Блюдо: '+aiDishName(r)+'\nВыход одной порции: '+dnum(r.output,2)+' г\nСостав на 1 порцию:\n'+(aiRowsText(r)||'(состав пока не заполнен)')+'\n',ex;
+  var r=curRecipe(),u='Блюдо: '+aiDishName(r)+'\nВыход одной порции: '+dnum(r.output,2)+' г\n'+(r.ttk&&r.ttk.serve==='hot'?'Подача: горячее блюдо (температура подачи +55…65 °С)\n':(r.ttk&&r.ttk.serve==='cold'?'Подача: холодное блюдо (подаётся охлаждённым, не разогревается; горячую температуру подачи не указывай)\n':''))+'Состав на 1 порцию:\n'+(aiRowsText(r)||'(состав пока не заполнен)')+'\n',ex;
   if(k==='tech'){
     ex=aiSimilar(r,['t42']);
     if(ex.length)u+='\nОбразцы технологии из похожих карт этой организации (только для стиля и порядка операций, состав не копируй):\n'+ex.map(function(o,i){return'['+(i+1)+'] '+aiDishName(o)+'\n'+String(o.ttk.t42).trim().slice(0,900);}).join('\n\n')+'\n';
@@ -307,3 +307,4 @@ function aiChange(act,t){
   return true;
 }
 
+try{window.kbzhuTt={aiPrompt:aiPrompt,pfPickIds:pfPickIds,pfAddWarn:pfAddWarn,ttkVal:ttkVal,ttkItems:ttkItems};}catch(e){}      /* для проверок */

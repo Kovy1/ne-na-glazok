@@ -7,7 +7,7 @@ var TT_DEF={
   t41:'Предварительная подготовка сырья производится в соответствии с «Инструкцией по предварительной подготовке сырья к производству».',
   t42:'',
   s51:'Блюдо {блюдо} подается на порционной тарелке.',
-  s52:'Температура подачи блюда {блюдо} +55-65°С.',
+  s52:'',
   s53:'Для доставки готового блюда в буфетно-раздаточные отделения используют гастроёмкость с плотно закрывающейся крышкой, которую вместе с продукцией устанавливают в изотермический контейнер «УПСА», предназначенный для удержания постоянной температуры во время транспортировки.',
   s54:'Допустимый срок хранения изделия согласно СанПиН 2.3/2.4.4282-26 при температуре 4±2°С не более 24 часов с момента окончания технологического процесса.',
   p62a:'Физико-химические показатели блюда {блюдо} определяют по методикам, изложенным в ГОСТ 30390-2013 «Услуги общественного питания. Продукция общественного питания, реализуемая населению. Общие требования» п.10.4.',
@@ -18,6 +18,8 @@ var TT_DEF={
   org:'ООО «Кредо»',head:'Директор',headName:'',date:'',
   semiName:'',semiMass:'',semiAfter:'0',viiLabel:'',viiNote:''
 };
+/* температура подачи: шаблон только для горячих блюд (r.ttk.serve: hot | cold); холодному технолог пишет сам */
+var TT_S52_HOT='Температура подачи блюда {блюдо} +55-65°С.';
 var TT_TEXT_KEYS=['scope','r21','r22','r23','t41','t42','s51','s52','s53','s54','p62a','p62b','p62c','m63'];
 function dishParts(r){
   var base=String(r.name||'').replace(/\s*\(ТТК[^)]*\)\s*$/i,'').trim();
@@ -29,6 +31,7 @@ function ttkDefault(r,k){
   switch(k){
     case'num':m=/ттк\s*№\s*(\d+)/i.exec(r.name||'');return m?m[1]:'';
     case'dish':return dishParts(r).dish;
+    case's52':return r.ttk&&r.ttk.serve==='hot'?TT_S52_HOT:'';
     case'portion':return dishParts(r).portion;
     case'tol':return dnum(Math.round(r.output*5)/100,2);
     case'main':return dnum(r.output,2);
@@ -37,7 +40,22 @@ function ttkDefault(r,k){
     default:return TT_DEF[k]!==undefined?TT_DEF[k]:'';
   }
 }
-function ttkVal(r,k){var t=r.ttk;if(t&&Object.prototype.hasOwnProperty.call(t,k))return t[k];return ttkDefault(r,k);}
+function ttkVal(r,k){var t=r.ttk;if(t&&Object.prototype.hasOwnProperty.call(t,k)&&!(k==='dish'&&!String(t[k]==null?'':t[k]).trim()))return t[k];return ttkDefault(r,k);}
+/* наименование в документе — из «Названия блюда»; своё (r.ttk.dish) остаётся только если отличается — у загруженных карт */
+function ttkDishOwn(r){var d=r.ttk&&r.ttk.dish;return d!=null&&String(d).trim()&&normKey(d)!==normKey(dishParts(r).dish)?String(d):'';}
+function ttkDishHtml(r){
+  var own=ttkDishOwn(r);
+  if(own)return tfIn(r,'dish','Наименование в документе (отличается от названия блюда)','')+'<div class="field w180"><span class="lbl">&nbsp;</span><button class="btn mini" data-act="ttDishReset" data-edit title="Наименование в документе будет совпадать с «Названием блюда» и меняться вместе с ним">Брать из названия</button></div>';
+  return'<div class="field"><span class="lbl">Наименование блюда</span><div class="hint" id="ttDishRo" style="margin:6px 0 0"><b>«'+esc(dishParts(r).dish)+'»</b> — из «Названия блюда»; меняется вместе с ним</div></div>';
+}
+function ttkServeHtml(r){
+  var v=r.ttk&&r.ttk.serve||'',s52=String(ttkVal(r,'s52')||'');
+  return'<div class="field" id="ttServe"><span class="lbl">Подача</span><div class="btns" role="group" aria-label="Холодное или горячее блюдо">'
+    +'<button class="btn mini'+(v==='hot'?' primary':'')+'" data-act="ttServe" data-v="hot" data-edit aria-pressed="'+(v==='hot')+'">Горячее</button>'
+    +'<button class="btn mini'+(v==='cold'?' primary':'')+'" data-act="ttServe" data-v="cold" data-edit aria-pressed="'+(v==='cold')+'">Холодное</button></div>'
+    +(!v?'<p class="hint w-warn" style="margin:4px 0 0">Укажите, горячее блюдо или холодное: для горячего будет предложена температура подачи +55…65 °С.</p>'
+      :(v==='cold'&&/\+\s*5\d|\+\s*6\d/.test(s52)?'<p class="hint w-warn" style="margin:4px 0 0">Блюдо холодное, а в п. 5.2 указана температура горячего блюда — проверьте.</p>':''))+'</div>';
+}
 function setTtk(r,k,v){if(!r.ttk)r.ttk={};r.ttk[k]=v;queueSave('recipes',S.active);}
 function ttkRowList(r){return r.rows.filter(function(x){return x.net>0||x.ing||x.pf||x.skip;});}
 /* итоговые строки карты («Итого фарша:», «Итого:», «Масса полуфабриката»): список в r.ttk.subs, место задаётся строкой, после которой стоит итог. В расчёт КБЖУ и себестоимости они не входят */
@@ -75,6 +93,8 @@ function ttkSubRows(r){
   return out;
 }
 function grossDefault(row){return grossFor({net:row.net},S.ings[row.ing]);}
+/* автоматически рассчитанные брутто/нетто в карте — до 0,1 г; введённые вручную — как введены; расчёты себестоимости и КБЖУ — без округления */
+function r1g(v){return v===null||v===undefined||!isFinite(v)?v:Math.round(v*10+1e-9)/10;}
 /* в строке рецептуры введено брутто, а нетто пусто: нетто считается по потерям при холодной обработке из базы сырья (S.na — строки с таким «авто»-нетто:
    пока его не вписали руками, оно следует за брутто и за выбранным сырьём) */
 function netFromGross(row){
@@ -82,7 +102,7 @@ function netFromGross(row){
   if(!(row.gross>0))return;
   if(row.net>0&&!na[row.rid])return;
   var ing=S.ings[row.ing],cold=ing&&ing.loss&&ing.loss.cold;
-  row.net=Math.round((cold>0&&cold<100?row.gross*(1-cold/100):row.gross)*1000)/1000;
+  row.net=r1g(cold>0&&cold<100?row.gross*(1-cold/100):row.gross);
   na[row.rid]=1;
 }
 function ttkPn(s){var p=parseNum(s);return p.ok?p.v:0;}
@@ -126,17 +146,18 @@ function pfSumName(q){
 /* строки таблицы рецептуры: сырьё, заголовок полуфабриката с номером его карты, состав в пересчёте на используемый вес, итог «Вес готового …» */
 function ttkItems(r){
   var items=[],list=ttkRowList(r),subs=ttkSubRows(r);
-  function grossOf(w){return(w.gross!==undefined&&w.gross!==null)?w.gross:grossDefault(w);}
+  function grossOf(w){return(w.gross!==undefined&&w.gross!==null)?w.gross:r1g(grossDefault(w));}
   function expand(x,U,stack){
     var q=pfRec(x);
-    if(pfBad(q,stack)){items.push({t:'row',name:q?pfTitle(q):'Полуфабрикат (ТТК не найдена)',gross:U,net:U});return;}
+    var Ud=stack.length>1?r1g(U):U;
+    if(pfBad(q,stack)){items.push({t:'row',name:q?pfTitle(q):'Полуфабрикат (ТТК не найдена)',gross:Ud,net:Ud});return;}
     var f=U/q.output;
     items.push({t:'hdr',name:pfTitle(q)+':'});
     ttkRowList(q).forEach(function(w){
       if(w.pf)expand(w,w.net*f,stack.concat([q]));
-      else items.push({t:'row',name:ttkRowName(w),gross:grossOf(w)*f,net:w.net*f});
+      else items.push({t:'row',name:ttkRowName(w),gross:r1g(grossOf(w)*f),net:r1g(w.net*f)});
     });
-    items.push({t:'sum',name:pfSumName(q),mass:U});
+    items.push({t:'sum',name:pfSumName(q),mass:Ud});
   }
   function put(k){subs.forEach(function(x){if(Math.max(0,Math.min(list.length,Number(x.at)||0))===k)items.push({t:'sum',name:x.name||'Итого:',mass:x.mass});});}
   put(0);
@@ -180,7 +201,7 @@ function ttkModel(r){
     out:r.output,tol:ttkPn(ttkVal(r,'tol')),main:ttkPn(ttkVal(r,'main')),
     rows:ttkRowList(r).map(function(x){
       var ing=S.ings[x.ing];
-      return{name:x.tname||(ing?ing.name:'—'),net:x.net,gross:(x.gross!==undefined&&x.gross!==null)?x.gross:grossDefault(x)};
+      return{name:x.tname||(ing?ing.name:'—'),net:x.net,gross:(x.gross!==undefined&&x.gross!==null)?x.gross:r1g(grossDefault(x))};
     }),
     subs:ttkSubRows(r).map(function(x){return{name:x.name,mass:x.mass,at:x.at};}),
     items:ttkItems(r),
@@ -230,7 +251,8 @@ function viewTtkDoc(r){
   var h='<h2 class="secttl" id="secDoc">Карта ТТК (документ .docx)</h2><p class="hint" style="margin:-2px 0 12px">Реквизиты, рецептура, тексты разделов и скачивание. Выход задаётся в карточке блюда выше, состав — в рецептуре. По ней же считаются КБЖУ и себестоимость.</p>';
   h+='<div class="ttkcols">';
   h+='<section class="card"><h2>Реквизиты карты</h2>'
-    +'<div class="fgrid">'+tfIn(r,'num','Номер ТТК','w120')+tfIn(r,'dish','Наименование блюда','')+tfIn(r,'portion','Порция в названии, например 1/100гр.','w180')+'</div>'
+    +'<div class="fgrid">'+tfIn(r,'num','Номер ТТК','w120')+ttkDishHtml(r)+tfIn(r,'portion','Порция в названии, например 1/100гр.','w180')+'</div>'
+    +'<div class="fgrid">'+ttkServeHtml(r)+'</div>'
     +'<div class="fgrid">'+tfIn(r,'org','Организация','')+tfIn(r,'head','Должность','w180')+tfIn(r,'headName','ФИО утверждающего','')+tfIn(r,'date','Дата утверждения','w180','«1» сентября 2026г.')+'</div>'
     +'</section>';
   /* рецептура */
@@ -243,7 +265,7 @@ function viewTtkDoc(r){
     h+='<div class="trw'+(NOPRICE?'':' cst')+hlCls(x.rid)+'" data-rid="'+ri+'" data-inl="'+(no?1:0)+'"><span class="n">'+(no||'·')+'</span>'
       +pickerHtml('rowIng','r:'+ri+':ing',(x.skip&&!x.ing)?'__skip__':(x.pf?'pf:'+x.pf:x.ing),'Сырьё из базы, строка '+(i+1),S.pfOnly===x.rid?'Выберите полуфабрикат (ТТК)':'Начните вводить название сырья','create'+(S.pfOnly===x.rid?'|pfonly':''),'sel')
       +'<input class="nm" data-act="tName" data-edit data-fk="tn:'+ri+'" aria-label="Название в ТТК, строка '+(i+1)+'" autocomplete="off" value="'+esc(nm)+'" placeholder="'+esc(ing?ing.name:'Название')+'"'+(x.pf?' readonly tabindex="-1" title="Название берётся из карты полуфабриката"':'')+'>'
-      +'<label class="cell gr" data-label="Брутто, г"><input class="num" inputmode="decimal" data-act="tGross" data-edit data-fk="tg:'+ri+'" aria-label="Брутто, г, строка '+(i+1)+'" autocomplete="off" value="'+((x.gross!==undefined&&x.gross!==null)?toInput(x.gross):'')+'" placeholder="'+toInput(Math.round(gd*1000)/1000)+'"'+(x.pf?' readonly tabindex="-1"':'')+' title="Масса до обработки: по ней считается себестоимость. Пусто — по проценту потерь из базы сырья."></label>'
+      +'<label class="cell gr" data-label="Брутто, г"><input class="num" inputmode="decimal" data-act="tGross" data-edit data-fk="tg:'+ri+'" aria-label="Брутто, г, строка '+(i+1)+'" autocomplete="off" value="'+((x.gross!==undefined&&x.gross!==null)?toInput(x.gross):'')+'" placeholder="'+toInput(r1g(gd))+'"'+(x.pf?' readonly tabindex="-1"':'')+' title="Масса до обработки: по ней считается себестоимость. Пусто — по проценту потерь из базы сырья."></label>'
       +'<label class="cell nt" data-label="Нетто, г"><input class="num" inputmode="decimal" data-act="rowNet" data-edit data-fk="r:'+ri+':net" aria-label="Нетто, г, строка '+(i+1)+'" autocomplete="off" value="'+toInput(x.net)+'"></label>'
       +(NOPRICE?'':'<span class="cs'+(cx&&cx.sum!==null?' has':'')+'" data-out="rc" data-label="Себестоимость, ₽" title="'+esc(ttkCostTitle(cx))+'">'+esc(ttkCostCell(cx))+'</span>')
       +'<button class="x" data-act="delRow" data-edit aria-label="Удалить строку '+(i+1)+'" title="Удалить строку">×</button>'+pfSubHtml(x)+altSubHtml(x)+'</div>';
@@ -288,7 +310,7 @@ function viewTtkDoc(r){
     +tfArea(r,'t41','4.1. Предварительная подготовка',2)
     +tfArea(r,'t42','4.2. Технология приготовления',9,'Каждая строка — отдельный пункт, номера 4.2.1, 4.2.2… ставятся сами. Если нумеруете вручную, строка без номера считается продолжением предыдущего пункта.')
     +aiBarHtml('tech')
-    +tfArea(r,'s51','5.1. Оформление и подача',2)+tfArea(r,'s52','5.2. Температура подачи',2)+tfArea(r,'s53','5.3. Доставка',3)+tfArea(r,'s54','5.4. Срок хранения',2)
+    +tfArea(r,'s51','5.1. Оформление и подача',2)+tfArea(r,'s52','5.2. Температура подачи',2,r.ttk&&r.ttk.serve==='hot'?'':(r.ttk&&r.ttk.serve==='cold'?'Холодное блюдо: укажите температуру подачи (шаблон горячего блюда не подставляется).':'Шаблон «+55-65°С» подставляется только для горячих блюд — отметьте «Горячее» или «Холодное» в реквизитах.'))+tfArea(r,'s53','5.3. Доставка',3)+tfArea(r,'s54','5.4. Срок хранения',2)
     +'<div class="fgrid">'+tfArea(r,'look','6.1. Внешний вид',3)+tfArea(r,'color','Цвет',3)+'</div><div class="fgrid">'+tfArea(r,'texture','Консистенция',3)+tfArea(r,'taste','Вкус и запах',3)+'</div>'
     +aiBarHtml('organo')
     +tfArea(r,'p62a','6.2. Физико-химические показатели (метод)',3)+tfArea(r,'p62b','6.2. Выход готового блюда',2)+tfArea(r,'p62c','6.2. Допустимые отклонения по массе',3)

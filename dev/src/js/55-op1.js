@@ -94,7 +94,7 @@ function op1Cards(r,m){
     +'</section>';
   h+='<section class="card"><h2>Калькуляция на 100 блюд</h2><p class="rgtag">Цены региона «'+esc(regionName(curRegion()))+'»</p><div class="crow chead"><span>№</span><span>Продукт</span><span class="r pg" title="Брутто на одну порцию, в граммах">На порцию, г</span><span class="r">Норма, кг</span><span class="r">Цена, ₽/кг</span><span class="r">Сумма, ₽</span></div>';
   m.rows.forEach(function(x,i){
-    h+='<div class="crow'+(x.price===null?' nop':'')+'"><span class="n">'+(i+1)+'</span><span class="pn">'+esc(x.name||'—')+'</span><span class="num pg" data-label="На порцию, г">'+dnum(m.cost.rows[i].gross,2)+'</span><span class="num" data-label="Норма, кг">'+kgNum(x.kg)+'</span><span class="num" data-label="Цена, ₽/кг">'+(x.price===null?'нет цены':money(x.price))+'</span><span class="num" data-label="Сумма, ₽">'+(x.sum===null?'—':money(x.sum))+'</span></div>';
+    h+='<div class="crow'+(x.price===null?' nop':'')+'"><span class="n">'+(i+1)+'</span><span class="pn">'+esc(x.name||'—')+'</span><span class="num pg" data-label="На порцию, г">'+(m.cost.rows[i].gsrc==='row'?dnum(m.cost.rows[i].gross,2):dnum(m.cost.rows[i].gross,1))+'</span><span class="num" data-label="Норма, кг">'+kgNum(x.kg)+'</span><span class="num" data-label="Цена, ₽/кг">'+(x.price===null?'нет цены':money(x.price))+'</span><span class="num" data-label="Сумма, ₽">'+(x.sum===null?'—':money(x.sum))+'</span></div>';
   });
   var ex=m.rows.filter(function(x){return x.price!==null&&x.sum!==null;})[0]||m.rows[0];
   if(ex){
