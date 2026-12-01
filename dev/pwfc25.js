@@ -66,7 +66,7 @@ ok(R.gross.loss.length===1&&/Цезарь/.test(R.gross.loss[0].nm)&&R.gross.los
 const pz=R.gross.est.items.find(x=>/Пицца/.test(x.rec));
 ok(pz&&pz.price===170&&Math.abs(pz.port-256020/170)<1e-6&&pz.raw>0,'оценка порций: выручка ÷ цена меню 170 ₽ = '+(pz&&Math.round(pz.port)));
 const fz=R.gross.est.items.find(x=>/Французский/.test(x.nm));
-ok(fz&&fz.rec==='Завтрак по-французски'&&fz.how==='по номеру ТТК','сопоставление по номеру ТТК из названия («… ТТК №1275»)');
+ok(fz&&fz.rec==='Завтрак по-французски'&&fz.how==='по номеру ТТК и названию','сопоставление по номеру ТТК из названия («… ТТК №1275»)');
 const cz=R.gross.un.find(x=>/Цезарь с курицей» 260/.test(x.nm));
 ok(cz&&/неоднозначно: Цезарь большой, Цезарь малый/.test(cz.why),'два ТТК с номером 771/2 — неоднозначно, не угадывается');
 ok(R.gross.un.length===19,'нераспознанные позиции перечислены: '+R.gross.un.length);

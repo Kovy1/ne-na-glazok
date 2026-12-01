@@ -110,19 +110,21 @@ function fcResult(obj,from,to){
   var gr=fcOps('gross',obj,from,to);
   if(gr.length){
     var gB=Object.keys(S.fc.batches).map(function(k){return S.fc.batches[k];}).filter(function(b){return b.type==='gross'&&b.obj===obj&&fcOverlap(b.from,b.to,from,to);});
-    var G={rev:0,cost:0,gp:0,n:gr.length,loss:[],est:{rev:0,raw:0,rawRev:0,n:0,items:[]},un:[],noPrice:[],period:gB.length?[gB[0].from,gB[gB.length-1].to]:null,files:gB.map(function(b){return b.file;})};
+    var G={rev:0,cost:0,gp:0,n:gr.length,loss:[],est:{rev:0,raw:0,rawRev:0,n:0,items:[]},un:[],noPrice:[],numMis:[],outMis:[],period:gB.length?[gB[0].from,gB[gB.length-1].to]:null,files:gB.map(function(b){return b.file;})};
     gr.forEach(function(o){
       G.rev+=o.s||0;G.cost+=o.cost||0;G.gp+=o.gp!=null?o.gp:((o.s||0)-(o.cost||0));
       var gp=o.gp!=null?o.gp:(o.s||0)-(o.cost||0);
       if(gp<0)G.loss.push({nm:o.nm,rev:o.s||0,cost:o.cost||0,gp:gp,pct:o.s?gp/o.s*100:null});
       var m=fcGrossMatch(o),rid=m.id,rec=rid&&S.recipes[rid];
-      if(m.amb){G.un.push({nm:o.nm,rev:o.s||0,why:'неоднозначно: '+m.amb.join(', ')});return;}
+      if(m.numMis){G.numMis.push({nm:o.nm,rev:o.s||0,cand:m.numMis});return;}
+      if(m.amb){G.un.push({nm:o.nm,rev:o.s||0,why:'неоднозначно: '+m.amb.join(', ')+(m.why?' — '+m.why:'')});return;}
       if(!rec){G.un.push({nm:o.nm,rev:o.s||0});return;}
       var sp=sellEff(rec,region);
       if(!(sp>0)){G.noPrice.push({nm:o.nm,rec:rec.name,rev:o.s||0});return;}
       var port=(o.s||0)/sp,k=fcRecipeKg(rid,region),raw=k&&k.cost!==null?port*k.cost:null;
       G.est.n++;G.est.rev+=o.s||0;if(raw!==null){G.est.raw+=raw;G.est.rawRev+=o.s||0;}
-      G.est.items.push({nm:o.nm,rec:rec.name,how:m.how==='num'?'по номеру ТТК':(m.how==='alias'?'по синониму':(m.how==='clean'?'по названию без пометок 1С':'точное')),price:sp,port:port,raw:raw,rawOk:!!(k&&k.ok),rev:o.s||0});
+      G.est.items.push({nm:o.nm,rec:rec.name,how:m.how==='num'?'по номеру ТТК и названию':(m.how==='alias'?'по синониму':(m.how==='name'?'по названию без пометок 1С':'подтверждено')),note:m.note||'',price:sp,port:port,raw:raw,rawOk:!!(k&&k.ok),rev:o.s||0});
+      if(m.note)G.outMis.push({nm:o.nm,rec:rec.name,rw:m.rw,cw:m.cw,rev:o.s||0});
     });
     G.loss.sort(function(a,b){return a.gp-b.gp;});
     G.fc=G.rev>0?G.cost/G.rev*100:null;
@@ -150,20 +152,54 @@ function fcResult(obj,from,to){
   if(!recRub)R.acc.push({t:'Отчёт «Закупки» за период',e:'даст цены периода вместо цен базы'});
   return R;
 }
-/* позиция отчёта о прибыли → ТТК: подтверждённое сопоставление и синонимы; затем номер ТТК из названия («… ТТК №26/1»);
-   затем название без пометок 1С («СМ», вес, «СП», «ТТК №…»). Несколько ТТК с тем же номером — неоднозначно, не угадывается */
-function fcGrossClean(n){return String(n||'').replace(/^\s*см\s+/i,'').replace(/\s+(сп|тк)\b/gi,' ').replace(/\s*ттк\b.*$/i,'').replace(/\d+(?:[.,]\d+)?\s*(?:гр|г|мл|л|кг)\b\.?/gi,'').replace(/\s+/g,' ').trim();}
+/* позиция отчёта о прибыли → ТТК (этап 2.5.1).
+   1) подтверждённое сопоставление или синоним, равный названию из отчёта целиком;
+   2) номер ТТК из названия («ТТК №771/2», «№26/1», «ТТК 3», «№ 459»: базовый номер + суффикс варианта) — только если совпадают значимые слова
+      названия; номер совпал, а название другое — не сопоставляется, идёт в список «номер совпал, название другое»;
+   3) без номера (или номера нет среди ТТК) — точное совпадение названия без пометок 1С («СМ», «СП», «Ж», кавычки, вес, «ТТК №…»).
+   Несколько кандидатов — выбор по названию, затем по выходу (140г → 1/140 г). Выход отчёта и карты расходятся больше чем на 10 % —
+   молча не подставляется: при точном названии и единственной карте — с пометкой, иначе «неоднозначно». */
+var FC_GSTOP={'см':1,'сп':1,'ж':1,'тк':1,'ттк':1,'с':1,'и':1,'в':1,'во':1,'на':1,'по':1,'из':1,'со':1,'для':1,'без':1,'к':1,'г':1,'гр':1,'мл':1,'кг':1,'л':1,'шт':1,'порц':1,'вес':1};
+function fcGrossNum(s){var m=/(?:ттк\s*№?|№)\s*(\d+)(?:\s*[\/.\-]\s*(\d+))?/i.exec(String(s||''));return m?{b:m[1].replace(/^0+(?=\d)/,''),v:m[2]||''}:null;}
+function fcGrossW(s){var m=/(\d+(?:[.,]\d+)?)\s*(кг|гр|г|мл|л)(?![а-яё])/i.exec(String(s||'').replace(/ттк.*$/i,''));if(!m)return null;var v=parseFloat(m[1].replace(',','.'));return/^(кг|л)$/i.test(m[2])?v*1000:v;}
+function fcGrossClean(n){return String(n||'').replace(/(?:ттк\s*№?|№)\s*\d+(?:\s*[\/.\-]\s*\d+)?/gi,' ').replace(/\d+(?:[.,]\d+)?(?:\s*\/\s*\d+(?:[.,]\d+)?)*\s*(?:кг|гр|г|мл|л)(?![а-яё])\.?/gi,' ').replace(/[«»"'“”„()]/g,' ').replace(/^\s*см\s+/i,'').replace(/\s+/g,' ').trim();}
+function fcGrossTok(n){return fcGrossClean(n).toLowerCase().replace(/ё/g,'е').split(/[^a-zа-я0-9]+/).filter(function(w){return w&&!FC_GSTOP[w]&&!/^\d+$/.test(w);});}
+function fcWEq(a,b){if(a===b)return true;var n=Math.min(a.length,b.length),i=0;if(n<3)return false;while(i<n&&a[i]===b[i])i++;return i>=Math.max(3,n-2);}
+function fcTokShared(a,b){return a.filter(function(w){return b.some(function(x){return fcWEq(w,x);});}).length;}
+function fcTokExact(a,b){return a.length>0&&b.length>0&&fcTokShared(a,b)===a.length&&fcTokShared(b,a)===b.length;}
+function fcTokFit(a,b){var s=fcTokShared(a,b);return s>=1&&s>=Math.ceil(Math.min(a.length,b.length)/2);}
+function fcGrossIx(){
+  var sig=fcRecSig()+'\u0004'+Object.keys(S.recipes).map(function(id){var r=S.recipes[id];return r?ttkVal(r,'num')+'\u0001'+r.output:'';}).join('\u0003');if(fcGrossIx.v&&fcGrossIx.sig===sig)return fcGrossIx.v;
+  var L=[];Object.keys(S.recipes).forEach(function(id){var r=S.recipes[id];if(!r||r.arch)return;
+    var nm=[r.name,ttkVal(r,'dish')].concat(r.aliases||[]).filter(Boolean);
+    L.push({id:id,num:fcGrossNum('№'+String(ttkVal(r,'num')||'').replace(/^\s*№\s*/,'')),out:r.output>0?r.output:null,toks:nm.map(fcGrossTok).filter(function(t){return t.length;}),full:(r.aliases||[]).map(normKey)});});
+  fcGrossIx.v=L;fcGrossIx.sig=sig;return L;
+}
+function fcOutOk(w,c){return!(w>0)||!(c.out>0)||Math.abs(c.out-w)/w<=0.1;}
 function fcGrossMatch(o){
-  var m=fcMatch('r',o.nm,o.code);if(m.id||m.how==='ignore')return m;
-  var nm=/ттк\s*№?\s*([\d][\d./-]*)/i.exec(o.nm||'');
-  if(nm&&typeof numKey==='function'){
-    var k=numKey(nm[1]).replace(/[.]$/,''),hit=Object.keys(S.recipes).filter(function(id){var r=S.recipes[id];return!r.arch&&numKey(ttkVal(r,'num'))===k;});
-    if(hit.length===1)return{id:hit[0],how:'num'};
-    if(hit.length>1){var byName=hit.filter(function(id){return fcRecKey(S.recipes[id].name)===fcRecKey(fcGrossClean(o.nm));});if(byName.length===1)return{id:byName[0],how:'num'};return{id:'',how:'none',amb:hit.map(function(id){return S.recipes[id].name;}).slice(0,4)};}
+  var m=fcMatch('r',o.nm,o.code);if(m.how==='map'||m.how==='ignore')return m;
+  var L=fcGrossIx(),key=normKey(o.nm),i,tk=fcGrossTok(o.nm),num=fcGrossNum(o.nm),w=fcGrossW(o.nm),nmOf=function(c){return S.recipes[c.id].name;},pool,exact,hit,ok;
+  for(i=0;i<L.length;i++)if(L[i].full.indexOf(key)>=0)return{id:L[i].id,how:'alias'};
+  exact=function(c){return c.toks.some(function(t){return fcTokExact(tk,t);});};
+  if(num){
+    hit=L.filter(function(c){return c.num&&c.num.b===num.b;});
+    if(hit.length){
+      pool=hit.filter(exact);
+      if(!pool.length)pool=hit.filter(function(c){return c.toks.some(function(t){return fcTokFit(tk,t);});});
+      if(!pool.length)return{id:'',how:'none',numMis:hit.map(nmOf).slice(0,4)};
+      return fcGrossPick(pool,pool.every(exact),w,'num',nmOf);
+    }
   }
-  var c=fcGrossClean(o.nm);
-  if(c&&c!==o.nm){var m2=fcMatch('r',c,'');if(m2.id)return{id:m2.id,how:'clean'};}
-  return{id:'',how:'none'};
+  pool=L.filter(exact);
+  if(!pool.length)return{id:'',how:'none'};
+  return fcGrossPick(pool,true,w,'name',nmOf);
+}
+function fcGrossPick(pool,isExact,w,how,nmOf){
+  var ok=pool.filter(function(c){return fcOutOk(w,c);});
+  if(ok.length===1)return{id:ok[0].id,how:how};
+  if(ok.length>1)return{id:'',how:'none',amb:ok.map(nmOf).slice(0,4)};
+  if(pool.length===1&&isExact)return{id:pool[0].id,how:how,note:'выход отчёта '+dnum(w,0)+' г ≠ карты '+dnum(pool[0].out,0)+' г, расход по карте',rw:w,cw:pool[0].out};
+  return{id:'',how:'none',amb:pool.map(nmOf).slice(0,4),why:w>0?'выход отчёта '+dnum(w,0)+' г не совпадает с картами':''};
 }
 /* ---------- экран ---------- */
 function fcBadge(k){var m={fact:['ok','факт'],book:['neutral','учёт'],est:['warn','оценка']}[k[0]];return'<span class="tstat '+m[0]+' fcsrcb">'+esc(m[1]+' ('+k[1]+')')+'</span>';}
@@ -176,7 +212,7 @@ function fcResHtml(){
   h+='<section class="card fcres" id="fcRes"><h3 class="h3">Результат по имеющимся данным: '+esc(s.objName)+', '+fcIsoRu(s.from)+' – '+fcIsoRu(s.to)+'</h3>'
     +(S.fc.revPerNote?'<p class="hint">'+esc(S.fc.revPerNote)+'</p>':'')
     +'<p class="hint">Считается всё, что можно получить из загруженного. У каждой цифры — источник: <b>факт</b> (ревизия, отчёт о прибыли, закупки), <b>учёт</b> (ведомость 1С), <b>оценка</b> (по выручке и ценам меню). Недостающие отчёты только снижают точность — что их добавит, перечислено внизу.</p>';
-  if(R.gross){var G=R.gross;t.push(['Фудкост по отчёту о прибыли',G.fc!==null?dnum(G.fc,2)+' %':'—',['fact','отчёт о прибыли'],'себестоимость '+money(G.cost)+' ₽ ÷ выручка '+money(G.rev)+' ₽'+(G.samePer?'':' · период отчёта '+fcIsoRu(G.period[0])+' – '+fcIsoRu(G.period[1]))]);t.push(['Выручка и прибыль',money(G.rev)+' ₽',['fact','отчёт о прибыли'],'валовая прибыль '+money(G.gp)+' ₽']);}
+  if(R.gross){var G=R.gross;t.push(['Фудкост по отчёту о прибыли',G.fc!==null?dnum(G.fc,2)+' %':'—',['fact','отчёт о прибыли'],'себестоимость '+money(G.cost)+' ₽ ÷ выручка '+money(G.rev)+' ₽'+(G.period?' · период отчёта '+fcIsoRu(G.period[0])+' – '+fcIsoRu(G.period[1]):'')]);t.push(['Выручка и прибыль',money(G.rev)+' ₽',['fact','отчёт о прибыли'],'валовая прибыль '+money(G.gp)+' ₽']);}
   if(R.inv)t.push(['Недостачи по ревизии',money(R.inv.short)+' ₽',['fact','ревизия '+fcIsoRu(R.inv.d)],'излишки '+money(R.inv.over)+' ₽ · в ₽ оценено '+R.inv.priced+' из '+(R.inv.nShort+R.inv.nOver)+' позиций с расхождением']);
   if(R.mv.pos)t.push(['Учётный расход сырья',money(R.mv.rub)+' ₽',['book','ведомость'],'в ₽ — '+R.mv.posRub+' из '+R.mv.pos+' позиций'+(R.mv.exact?'':' · остатки на начало и конец отчёта, не периода')]);
   if(R.oneAct)t.push(['Фактический расход',money(R.oneAct.rub)+' ₽',['fact','ревизия + учётная граница'],(R.oneAct.side==='end'?'начало учётное, конец фактическое':'начало фактическое, конец учётное')+' · ±5 % остатка = ±'+money(R.oneAct.sens[5])+' ₽']);
@@ -203,7 +239,7 @@ function fcResHtml(){
       +(M.pos?'<li>'+fcBadge(['book','ведомость'])+' Учётный расход: <b>'+money(M.rub)+' ₽</b> по '+M.posRub+' из '+M.pos+' позиций'+(M.noPrice.length?' · без цены: '+M.noPrice.length+' ('+esc(M.noPrice.slice(0,4).join(', '))+(M.noPrice.length>4?'…':'')+')':'')+'. '+(M.exact?'Остатки — на границы периода (по документам ведомости).':'Остатки — на начало и конец отчёта ('+fcIsoRu(M.cover[0])+' – '+fcIsoRu(M.cover[1])+'): загрузите ведомость с регистраторами, чтобы остатки считались на даты периода.')+'</li>':'')
       +(M.doc.p||M.doc.s||M.doc.w||M.doc.i?'<li>'+fcBadge(['book','по документам ведомости'])+' Из него: производство '+money(M.doc.p)+' ₽ · розничные продажи товаров '+money(M.doc.s)+' ₽ · списание недостач '+money(M.doc.w)+' ₽ · внутреннее потребление '+money(M.doc.i)+' ₽. Отдельные выгрузки списаний и выпуска не нужны — они только уточнят причины.</li>':'')
       +(R.oneAct?'<li>'+fcBadge(['fact','ревизия + учётная граница'])+' Фактический расход: <b>'+money(R.oneAct.rub)+' ₽</b> по '+R.oneAct.pos+' позициям. <b>'+(R.oneAct.side==='end'?'Начало учётное':'Конец учётный')+'</b> (остаток по ведомости на '+fcIsoRu(R.oneAct.side==='end'?s.from:s.to)+'), '+(R.oneAct.side==='end'?'конец фактическое':'начало фактическое')+' (ревизия '+fcIsoRu(R.oneAct.d)+'). Чувствительность: ошибка учётного остатка ±5 % → ±'+money(R.oneAct.sens[5])+' ₽ расхода, ±10 % → ±'+money(R.oneAct.sens[10])+' ₽.'+(R.oneAct.noMv?' Позиций ревизии без строк в ведомости: '+R.oneAct.noMv+'.':'')+'</li>':(R.inv&&!R.inv.side?'<li class="muted">Дата ревизии '+fcIsoRu(R.inv.d)+' не совпадает с границей периода: фактический расход за этот период не считается, акт ревизии — выше.</li>':''))
-      +(R.gross&&R.gross.est.rawRev?'<li>'+fcBadge(['est','по выручке и ценам меню'])+' Расход сырья по ТТК для оценённых порций: <b>'+money(R.gross.est.raw)+' ₽</b> (покрытие: '+money(R.gross.est.rawRev)+' ₽ из '+money(R.gross.rev)+' ₽ выручки'+(R.gross.samePer?'':', период отчёта о прибыли '+fcIsoRu(R.gross.period[0])+' – '+fcIsoRu(R.gross.period[1]))+'). Оценка по выручке: скидки, возвраты и смена цен не учтены.</li>':'')
+      +(R.gross&&R.gross.est.rawRev?'<li>'+fcBadge(['est','по выручке и ценам меню'])+' Расход сырья по ТТК для оценённых порций: <b>'+money(R.gross.est.raw)+' ₽</b> (покрытие: '+money(R.gross.est.rawRev)+' ₽ из '+money(R.gross.rev)+' ₽ выручки'+(R.gross.period?', период отчёта о прибыли '+fcIsoRu(R.gross.period[0])+' – '+fcIsoRu(R.gross.period[1]):'')+'). Оценка по выручке: скидки, возвраты и смена цен не учтены.</li>':'')
       +'</ul></section>';
   }
   /* продажи и прибыль */
@@ -213,9 +249,11 @@ function fcResHtml(){
       +'<p>'+fcBadge(['fact','отчёт о прибыли'])+' Выручка <b>'+money(G2.rev)+' ₽</b>, себестоимость <b>'+money(G2.cost)+' ₽</b>, валовая прибыль <b>'+money(G2.gp)+' ₽</b>, фудкост <b>'+(G2.fc!==null?dnum(G2.fc,2):'—')+' %</b>'+(G2.period?' за '+fcIsoRu(G2.period[0])+' – '+fcIsoRu(G2.period[1]):'')+'.'+(G2.tot!==null&&Math.abs(G2.tot-G2.rev)>1?' Итог отчёта по выручке: '+money(G2.tot)+' ₽.':'')+'</p>'
       +(G2.loss.length?'<h4 class="h4">Убыточные позиции ('+G2.loss.length+')</h4><div class="scroll"><table class="fctab"><thead><tr><th>Позиция</th><th class="n">Выручка</th><th class="n">Себестоимость</th><th class="n">Прибыль</th><th class="n">Рентабельность</th></tr></thead><tbody>'+G2.loss.slice(0,10).map(function(x){return'<tr><td>'+esc(x.nm)+'</td><td class="n">'+money(x.rev)+'</td><td class="n">'+money(x.cost)+'</td><td class="n bad"><b>'+money(x.gp)+'</b></td><td class="n">'+(x.pct!==null?dnum(x.pct,2)+' %':'—')+'</td></tr>';}).join('')+'</tbody></table></div>':'<p class="hint">Убыточных позиций нет.</p>')
       +'<h4 class="h4">Порции по выручке '+fcBadge(['est','по выручке и ценам меню'])+'</h4><p class="w-warn">Оценка: порции = выручка позиции ÷ цена меню региона. Скидки, возвраты и смена цен за период не учтены. Это не продажи с количеством и в факт не смешивается.</p>'
-      +'<dl class="kv fckv"><div><dt>Оценено позиций</dt><dd>'+G2.est.n+' из '+G2.n+'</dd></div><div><dt>Выручка с оценкой</dt><dd>'+money(G2.est.rev)+' ₽ ('+(G2.rev>0?dnum(G2.est.rev/G2.rev*100,1):'0')+' %)</dd></div><div><dt>Без цены меню</dt><dd>'+G2.noPrice.length+'</dd></div><div><dt>Не сопоставлено</dt><dd>'+G2.un.length+'</dd></div></dl>'
-      +(G2.est.items.length?'<details class="fcsk"><summary>Оценённые позиции ('+G2.est.items.length+')</summary><div class="scroll"><table class="fctab"><thead><tr><th>Позиция отчёта</th><th>ТТК</th><th>Сопоставление</th><th class="n">Цена меню</th><th class="n">Порций (оценка)</th><th class="n">Сырьё по ТТК</th></tr></thead><tbody>'+G2.est.items.sort(function(a,b){return b.rev-a.rev;}).slice(0,60).map(function(x){return'<tr><td>'+esc(x.nm)+'</td><td>'+esc(x.rec)+'</td><td>'+esc(x.how)+'</td><td class="n">'+money(x.price)+'</td><td class="n">'+dnum(x.port,0)+'</td><td class="n">'+(x.raw!==null?money(x.raw)+(x.rawOk?'':' *'):'—')+'</td></tr>';}).join('')+'</tbody></table></div><p class="hint">* ТТК рассчитана не полностью (нет цены у части сырья).</p></details>':'')
+      +'<dl class="kv fckv"><div><dt>Оценено позиций</dt><dd>'+G2.est.n+' из '+G2.n+'</dd></div><div><dt>Выручка с оценкой</dt><dd>'+money(G2.est.rev)+' ₽ ('+(G2.rev>0?dnum(G2.est.rev/G2.rev*100,1):'0')+' %)</dd></div><div><dt>Без цены меню</dt><dd>'+G2.noPrice.length+'</dd></div><div><dt>Не сопоставлено</dt><dd>'+G2.un.length+'</dd></div>'+(G2.numMis.length?'<div><dt>Номер совпал, название другое</dt><dd>'+G2.numMis.length+'</dd></div>':'')+(G2.outMis.length?'<div><dt>Выход отчёта ≠ карты</dt><dd>'+G2.outMis.length+'</dd></div>':'')+'</dl>'
+      +(G2.outMis.length?'<p class="w-warn" id="fcOutMis">Выход в отчёте отличается от карты больше чем на 10 % ('+G2.outMis.length+' поз., '+money(G2.outMis.reduce(function(a,x){return a+x.rev;},0))+' ₽ выручки): расход сырья взят по карте. '+G2.outMis.slice(0,8).map(function(x){return'«'+esc(x.nm)+'» → «'+esc(x.rec)+'»: '+dnum(x.rw,0)+' г ≠ '+dnum(x.cw,0)+' г';}).join('; ')+(G2.outMis.length>8?' и ещё '+(G2.outMis.length-8):'')+'.</p>':'')
+      +(G2.est.items.length?'<details class="fcsk"><summary>Оценённые позиции ('+G2.est.items.length+')</summary><div class="scroll"><table class="fctab"><thead><tr><th>Позиция отчёта</th><th>ТТК</th><th>Сопоставление</th><th class="n">Цена меню</th><th class="n">Порций (оценка)</th><th class="n">Сырьё по ТТК</th></tr></thead><tbody>'+G2.est.items.sort(function(a,b){return b.rev-a.rev;}).slice(0,60).map(function(x){return'<tr><td>'+esc(x.nm)+'</td><td>'+esc(x.rec)+'</td><td>'+esc(x.how)+(x.note?'<br><small class="bad">'+esc(x.note)+'</small>':'')+'</td><td class="n">'+money(x.price)+'</td><td class="n">'+dnum(x.port,0)+'</td><td class="n">'+(x.raw!==null?money(x.raw)+(x.rawOk?'':' *'):'—')+'</td></tr>';}).join('')+'</tbody></table></div><p class="hint">* ТТК рассчитана не полностью (нет цены у части сырья).</p></details>':'')
       +(G2.noPrice.length?'<details class="fcsk"><summary>Сопоставлено, но нет цены меню в регионе ('+G2.noPrice.length+')</summary><ul>'+G2.noPrice.slice(0,60).map(function(x){return'<li>'+esc(x.nm)+' → '+esc(x.rec)+'</li>';}).join('')+'</ul></details>':'')
+      +(G2.numMis.length?'<details class="fcsk" id="fcNumMis" open><summary>Номер совпал, название другое ('+G2.numMis.length+', '+money(G2.numMis.reduce(function(a,x){return a+x.rev;},0))+' ₽ выручки)</summary><p class="hint">Номер ТТК в отчёте совпал с картой, но название другое — не сопоставлено. Проверьте номер в 1С или в карте; если это то же блюдо — добавьте название из отчёта синонимом к ТТК.</p><ul>'+G2.numMis.sort(function(a,b){return b.rev-a.rev;}).map(function(x){return'<li>'+esc(x.nm)+' · '+money(x.rev)+' ₽ — карта с этим номером: '+x.cand.map(function(c){return'«'+esc(c)+'»';}).join(', ')+'</li>';}).join('')+'</ul></details>':'')
       +(G2.un.length?'<details class="fcsk"><summary>Не сопоставлено с ТТК ('+G2.un.length+', '+money(G2.un.reduce(function(a,x){return a+x.rev;},0))+' ₽ выручки)</summary><p class="hint">Товары перепродажи и блюда, которых нет среди ТТК. Добавьте название из отчёта синонимом к ТТК — блюдо войдёт в оценку.</p><ul>'+G2.un.sort(function(a,b){return b.rev-a.rev;}).slice(0,80).map(function(x){return'<li>'+esc(x.nm)+' · '+money(x.rev)+' ₽'+(x.why?' <small class="muted">('+esc(x.why)+')</small>':'')+'</li>';}).join('')+'</ul></details>':'')
       +'</section>';
   }
@@ -256,4 +294,4 @@ function fcResClick(act){
   if(act==='fcResGo'){S.fc.view='res';S.fc.resHint=false;renderAll();window.scrollTo(0,0);return true;}
   return false;
 }
-try{window.kbzhuFc=Object.assign(window.kbzhuFc||{},{result:fcResult,mvSlice:fcMvSlice,invXlsx:fcInvXlsx});}catch(e){}
+try{window.kbzhuFc=Object.assign(window.kbzhuFc||{},{result:fcResult,mvSlice:fcMvSlice,invXlsx:fcInvXlsx,gNum:fcGrossNum,gTok:fcGrossTok,gMatch:fcGrossMatch});}catch(e){}
