@@ -26,7 +26,7 @@ const data = () => ({
   const prev = () => page.textContent('#tbPrev').then(t => t.replace(/\s+/g, ' ').trim());
   const go = async label => { await page.click('#tbPrev [data-act="tbGo"]'); await page.click('#tbPrev [data-act="tbGo"]'); await sleep(300); };
   await page.evaluate(() => { document.getElementById('mExtra').open = true; });
-  await page.click('#tbBox > summary'); await page.waitForSelector('#tbBox textarea');
+  await page.click('#tbBox > summary'); await page.waitForSelector('#tbBox textarea'); await sleep(300);  /* события toggle обрабатываются асинхронно: без паузы следующая перерисовка закрывает блок */
 
   // 1. замена хранения целиком во всех ТТК региона (архив не трогаем)
   await page.selectOption('#tbBox select[data-k="k"]', 's54');

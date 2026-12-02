@@ -504,7 +504,7 @@ function onInput(e){
         /* заданное брутто следует за нетто в той же пропорции, чтобы себестоимость не оставалась на старой массе */
         var gr=S.gr||(S.gr={}),ex=(row.gross!==undefined&&row.gross!==null&&row.gross>0&&row.net>0)?row.gross/row.net:null;
         if(gr[row.rid]===undefined&&ex!==null)gr[row.rid]=ex;
-        if(gr[row.rid]>0&&p.ok&&!p.empty&&p.v>0&&row.gross!==undefined&&row.gross!==null)row.gross=Math.round(p.v*gr[row.rid]*1000)/1000;
+        if(gr[row.rid]>0&&p.ok&&!p.empty&&p.v>0&&row.gross!==undefined&&row.gross!==null)row.gross=r1g(p.v*gr[row.rid]);
         row.net=p.v;
       }else row.share=p.v;
       queueSave('recipes',S.active);updateCalc();return;

@@ -161,7 +161,12 @@ function fcResult(obj,from,to){
    молча не подставляется: при точном названии и единственной карте — с пометкой, иначе «неоднозначно». */
 var FC_GSTOP={'см':1,'сп':1,'ж':1,'тк':1,'ттк':1,'с':1,'и':1,'в':1,'во':1,'на':1,'по':1,'из':1,'со':1,'для':1,'без':1,'к':1,'г':1,'гр':1,'мл':1,'кг':1,'л':1,'шт':1,'порц':1,'вес':1};
 function fcGrossNum(s){var m=/(?:ттк\s*№?|№)\s*(\d+)(?:\s*[\/.\-]\s*(\d+))?/i.exec(String(s||''));return m?{b:m[1].replace(/^0+(?=\d)/,''),v:m[2]||''}:null;}
-function fcGrossW(s){var m=/(\d+(?:[.,]\d+)?)\s*(кг|гр|г|мл|л)(?![а-яё])/i.exec(String(s||'').replace(/ттк.*$/i,''));if(!m)return null;var v=parseFloat(m[1].replace(',','.'));return/^(кг|л)$/i.test(m[2])?v*1000:v;}
+function fcGrossW(s){ /* выход из названия; составной через «/» — как в outFromName: «250/10 г» → 260, «1/100 г» → 100; номер ТТК не захватывается */
+  var m=/(\d+(?:[.,]\d+)?(?:\s*\/\s*\d+(?:[.,]\d+)?)*)\s*(кг|гр|г|мл|л)(?![а-яёa-z])/i.exec(String(s||'').replace(/ттк.*$/i,'').replace(/№\s*\d+(?:\s*[\/.\-]\s*\d+)?/g,' '));if(!m)return null;
+  var p=m[1].split('/').map(function(t){return parseFloat(t.replace(',','.').replace(/\s/g,''));}).filter(function(v){return isFinite(v)&&v>0;});
+  if(p.length>1&&p[0]===1)p.shift();
+  var v=p.reduce(function(a,b){return a+b;},0);if(!(v>0))return null;
+  return/^(кг|л)$/i.test(m[2])?v*1000:v;}
 function fcGrossClean(n){return String(n||'').replace(/(?:ттк\s*№?|№)\s*\d+(?:\s*[\/.\-]\s*\d+)?/gi,' ').replace(/\d+(?:[.,]\d+)?(?:\s*\/\s*\d+(?:[.,]\d+)?)*\s*(?:кг|гр|г|мл|л)(?![а-яё])\.?/gi,' ').replace(/[«»"'“”„()]/g,' ').replace(/^\s*см\s+/i,'').replace(/\s+/g,' ').trim();}
 function fcGrossTok(n){return fcGrossClean(n).toLowerCase().replace(/ё/g,'е').split(/[^a-zа-я0-9]+/).filter(function(w){return w&&!FC_GSTOP[w]&&!/^\d+$/.test(w);});}
 function fcWEq(a,b){if(a===b)return true;var n=Math.min(a.length,b.length),i=0;if(n<3)return false;while(i<n&&a[i]===b[i])i++;return i>=Math.max(3,n-2);}
@@ -294,4 +299,4 @@ function fcResClick(act){
   if(act==='fcResGo'){S.fc.view='res';S.fc.resHint=false;renderAll();window.scrollTo(0,0);return true;}
   return false;
 }
-try{window.kbzhuFc=Object.assign(window.kbzhuFc||{},{result:fcResult,mvSlice:fcMvSlice,invXlsx:fcInvXlsx,gNum:fcGrossNum,gTok:fcGrossTok,gMatch:fcGrossMatch});}catch(e){}
+try{window.kbzhuFc=Object.assign(window.kbzhuFc||{},{result:fcResult,mvSlice:fcMvSlice,invXlsx:fcInvXlsx,gNum:fcGrossNum,gW:fcGrossW,gTok:fcGrossTok,gMatch:fcGrossMatch});}catch(e){}

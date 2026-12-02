@@ -129,6 +129,8 @@ const errs = [];
   st = await stat(A); assert.strictEqual(st.st, 'sync-error', JSON.stringify(st)); assert.ok(!/Синхронизировано/.test(st.txt)); assert.ok(st.n >= 1 && /Сохранено на устройстве/.test(st.txt), 'правка сохранена на устройстве и ждёт отправки: ' + st.txt);
   assert.strictEqual(srvM().st, 'checked', 'сервер без изменений');
   await A.reload(); await A.waitForSelector('#view > *'); await openFc(A);                                  // перезагрузка страницы: правка не потеряна
+  await A.fill('input[data-act="fcFrom"]', '2026-10-01'); await A.dispatchEvent('input[data-act="fcFrom"]', 'change');   // после перезагрузки период по умолчанию — прошлый месяц от сегодняшней даты; возвращаем октябрь
+  await A.fill('input[data-act="fcTo"]', '2026-10-31'); await A.dispatchEvent('input[data-act="fcTo"]', 'change');
   const kept = await ev(A, (m) => Object.values(window.kbzhuFc.S.fc.plans)[0].state[m].st, mid1); assert.strictEqual(kept, 'closed', 'несинхронизированная правка пережила перезагрузку');
   gs.setMode('ok'); r = await syncNow(A); assert.strictEqual(r.ok, true, JSON.stringify(r)); assert.strictEqual(srvM().st, 'closed'); st = await stat(A); assert.strictEqual(st.st, 'synced');
 

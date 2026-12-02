@@ -11,6 +11,8 @@ await p.waitForFunction(()=>window.kbzhuFc&&kbzhuFc.S.fc.ld,null,{timeout:20000}
 /* разбор номеров: базовый номер + суффикс варианта */
 const nums=await p.evaluate(()=>['СМ Салат ТТК №771/2','СМ Пицца 170г ТТК №26/1','Суп ТТК 3','Тефтели 80/40г ТТК № 459','Пирожок СП ТТК№37'].map(s=>{const n=kbzhuFc.gNum(s);return n.b+'/'+n.v;}));
 ok(nums.join(' ')==='771/2 26/1 3/ 459/ 37/','разбор номеров: '+nums.join(' '));
+const ws=await p.evaluate(()=>['СМ Суп кудрявый с курочкой 250/10г ТТК № 362','СМ Чай черный с сахаром 200/15г ТТК 3','Котлета 1/100 г ТТК №14','Салат 250 г','Картофель 1,5 кг','Морс 250 мл ТТК №12','СМ Пицца 4 сыра 300г ТТК №26/1','Блюдо ТТК №250/10'].map(s=>kbzhuFc.gW(s)));
+ok(ws.join(' ')==='260 215 100 250 1500 250 300 ','составной выход: '+ws.join(' '));
 const tk=await p.evaluate(()=>kbzhuFc.gTok('СМ Салат «Цезарь с курицей» 140г СП Ж ТТК №771/1').join(' '));
 ok(tk==='салат цезарь курицей','название без пометок 1С: «'+tk+'»');
 await p.evaluate(()=>{const S=kbzhuFc.S,g=S.region||'main';
@@ -30,6 +32,10 @@ await p.evaluate(rows=>{kbzhuFc.open('gross',rows,'valovaya.xlsx');kbzhuC1.rende
 for(const a of ['fcObjNew','fcObjHead'])if(await p.$('#fcImp [data-act="'+a+'"]'))await p.click('#fcImp [data-act="'+a+'"]');
 await p.click('#fcImp [data-act="fcImpGo"]');await p.waitForTimeout(200);
 await p.evaluate(()=>{const s=kbzhuFc.S.fc.sel;s.from='2026-09-01';s.to='2026-09-30';kbzhuFc.S.fc.view='res';kbzhuC1.render();});await p.waitForTimeout(150);
+const sm=await p.evaluate(()=>{const S=kbzhuFc.S,g=S.region||'main',rr=(n,num,out)=>({name:n,output:out,rows:[{ing:'zz2',in:'Бедро',net:80,gross:80,share:100}],ref:{},ttk:{num:num},sell:{[g]:100}});
+  S.recipes.qs=rr('Суп кудрявый с курочкой','362',260);S.recipes.qt=rr('Чай черный с сахаром','3',215);
+  const a=kbzhuFc.gMatch({nm:'СМ Суп кудрявый с курочкой 250/10г ТТК № 362'}),b=kbzhuFc.gMatch({nm:'СМ Чай черный с сахаром 200/15г ТТК 3'});delete S.recipes.qs;delete S.recipes.qt;return[a,b];});
+ok(sm[0].id==='qs'&&!sm[0].note&&sm[1].id==='qt'&&!sm[1].note,'суп 250/10 г ↔ карта 260 г и чай 200/15 г ↔ 215 г — без ложной пометки о выходе');
 const R=await p.evaluate(()=>kbzhuFc.S.fc.lastRes),G=R.gross,it=n=>G.est.items.find(x=>n.test(x.nm));
 const hd=G.numMis.find(x=>/Хот-дог/.test(x.nm));
 ok(hd&&hd.cand[0]==='Чиабатта с курицей'&&!it(/Хот-дог/),'«Хот-дог … ТТК №1481» не сопоставлен с «Чиабатта» (номер совпал, название другое)');

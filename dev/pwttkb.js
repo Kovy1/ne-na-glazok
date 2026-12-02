@@ -17,9 +17,10 @@ let fail = 0; const ok = (c, m) => { console.log((c ? '  ✓ ' : 'FAIL ') + m); 
     localStorage.setItem('kbzhu:v1', JSON.stringify({
       ings: { i1: { name: 'Говядина лопатка', p: 20, f: 10, c: 0, kind: 'table', source: '', loss: { cold: 23 } },
               i2: { name: 'Сыр плавленый', p: 10, f: 20, c: 3, kind: 'table', source: '' },
-              i3: { name: 'Огурцы свежие', p: 1, f: 0, c: 3, kind: 'table', source: '', loss: { cold: 30 } } },
+              i3: { name: 'Огурцы свежие', p: 1, f: 0, c: 3, kind: 'table', source: '', loss: { cold: 30 } },
+              i4: { name: 'Лук репчатый', p: 1.4, f: 0, c: 8, kind: 'table', source: '', loss: { cold: 16 } } },
       recipes: {
-        r1: R('Салат Летний 150г', [{ rid: 'a', ing: 'i1', net: 50, share: 100 }, { rid: 'b', ing: 'i3', net: 100, share: 100 }, { rid: 'c', ing: '', net: 0, share: 100 }]),
+        r1: R('Салат Летний 150г', [{ rid: 'a', ing: 'i1', net: 50, share: 100 }, { rid: 'b', ing: 'i3', net: 100, share: 100 }, { rid: 'c', ing: '', net: 0, share: 100 }, { rid: 'd', ing: 'i4', net: 0, share: 100 }]),
         r2: R('Соус сырный', [{ rid: 'a', ing: 'i2', net: 100, share: 100 }], { output: 100, pf: true }),
         r3: R('Котлета домашняя', [{ rid: 'a', ing: 'i1', net: 120, share: 100 }], { output: 100 }),
         r4: R('Плов с курицей', [{ rid: 'a', ing: 'i1', net: 120, share: 100 }], { ttk: { dish: 'Плов узбекский (по документу)' } }),
@@ -58,6 +59,17 @@ let fail = 0; const ok = (c, m) => { console.log((c ? '  ✓ ' : 'FAIL ') + m); 
   ok(ph === '142,9', 'авто-брутто огурцов 100 ÷ 0,7 = 142,857 → подсказка 142,9: ' + ph);
   const it = await page.evaluate(() => kbzhuTt.ttkItems(kbzhuEd.S.recipes.r1).filter(x => x.t === 'row').map(x => [x.gross, x.net]));
   ok(it.every(([a, b]) => (a === null || Math.abs(a * 10 - Math.round(a * 10)) < 1e-9 || a === 123.45) && (b === null || Math.abs(b * 10 - Math.round(b * 10)) < 1e-9)), 'строки карты: авто-значения не больше 1 знака после запятой ' + JSON.stringify(it));
+  /* брутто → авто-нетто, затем ручное нетто → пропорциональное авто-брутто */
+  const lg = page.locator('.trw[data-rid="d"] input[data-act="tGross"]'), ln = page.locator('.trw[data-rid="d"] input[data-act="rowNet"]');
+  await lg.click(); await lg.fill('100,04'); await sleep(300);
+  ok(await ln.inputValue() === '84', 'лук: брутто 100,04 → авто-нетто 84: ' + await ln.inputValue());
+  await ln.click(); await ln.fill('12,3456'); await sleep(300);
+  const lr = await page.evaluate(() => kbzhuEd.S.recipes.r1.rows.find(x => x.rid === 'd'));
+  ok(lr.gross === 14.7 && await lg.inputValue() === '14,7', 'ручное нетто 12,3456 → авто-брутто 14,7 (не 14,703): ' + lr.gross);
+  ok(lr.net === 12.3456 && await ln.inputValue() === '12,3456', 'ручное нетто остаётся 12,3456');
+  await lg.click(); await lg.fill('15,123'); await sleep(200);
+  ok(await page.evaluate(() => kbzhuEd.S.recipes.r1.rows.find(x => x.rid === 'd').gross) === 15.123, 'брутто, введённое вручную, не округляется: ' + await lg.inputValue());
+  ok(await ln.inputValue() === '12,3456', 'ручное нетто при вводе брутто не пересчитано: ' + await ln.inputValue());
   /* 7. горячее / холодное */
   const s52 = () => page.inputValue('textarea[data-act="ttf"][data-k="s52"]');
   ok(await s52() === '', 'новое блюдо без отметки: «+55-65°С» не подставляется');
