@@ -154,8 +154,8 @@ function fcParse(type,rows,hdr,map,ctx){
   return out;
 }
 /* ---------- хранилище ---------- */
-var FC_STORES=['ops','batches','map','cfg','plans','sy'];
-function fcFresh(){return{ld:false,ops:{},batches:{},map:{},cfg:{},plans:{},sy:{docs:{}},sel:{objs:[],obj:'',objName:'',from:'',to:''},imp:null,view:'data',busy:false,mem:false,errK:{}};}
+var FC_STORES=['ops','batches','map','cfg','plans','sy','rc'];      /* rc — решения сверки строк прихода (этап 3), только на устройстве */
+function fcFresh(){return{ld:false,ops:{},batches:{},map:{},cfg:{},plans:{},sy:{docs:{}},rc:{st:{},log:[]},sel:{objs:[],obj:'',objName:'',from:'',to:''},imp:null,view:'data',busy:false,mem:false,errK:{}};}
 S.fc=fcFresh();
 var FC_TYPES_KEYS=Object.keys(FC_TYPES);
 var fcDb=null,fcTimers={};

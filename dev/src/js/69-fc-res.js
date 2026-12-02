@@ -5,7 +5,7 @@
    поэтому акт ревизии и учётный расход не зависят от сопоставления с базой сырья. База нужна только для цены, если закупок нет,
    и для оценки расхода по ТТК. */
 var FC_SENS=[5,10];
-function fcResAny(){var s=S.fc.sel;return FC_TYPES_KEYS.some(function(t){return fcOps(t,s.obj,'0000-01-01','9999-12-31').length>0;});}
+function fcResAny(){var s=S.fc.sel;return FC_TYPES_KEYS.some(function(t){return fcOps(t,s.obj,'0000-01-01','9999-12-31').length>0;})||fcPhAll(s.obj).rows.length>0;}
 function fcNmKey(o){return normKey(o.nm)+'|'+(o.u||'');}
 /* после загрузки ревизии: период — так, чтобы дата ревизии была его границей (конец месяца → весь месяц) */
 function fcRevPeriod(im){
@@ -19,11 +19,11 @@ function fcRevPeriod(im){
 function fcResult(obj,from,to){
   var region=curRegion(),cfg=fcCfg(),tol=cfg.revTol||3,R={obj:obj,from:from,to:to,actions:[],acc:[]},ALL=['0000-01-01','9999-12-31'];
   /* цены: закупка периода → закупка за другой период → цена базы (сопоставленное сырьё) */
-  var recAll=fcOps('receipts',obj,ALL[0],ALL[1]),P={},A={},recRub=0,recN=0;
+  var RO=fcRecOps(obj,ALL[0],ALL[1]),recAll=RO.ops,P={},A={},recRub=0,recN=0,recIn=[];
   recAll.forEach(function(o){
     if(!(o.q>0)||o.s==null)return;var k=fcNmKey(o),inP=o.d>=from&&o.d<=to;
     var a=A[k]||(A[k]={q:0,s:0});a.q+=o.q;a.s+=o.s;
-    if(inP){var p=P[k]||(P[k]={q:0,s:0,rows:[],nm:o.nm,u:o.u});p.q+=o.q;p.s+=o.s;p.rows.push(o);recRub+=o.s;recN++;}
+    if(inP){var p=P[k]||(P[k]={q:0,s:0,rows:[],nm:o.nm,u:o.u});p.q+=o.q;p.s+=o.s;p.rows.push(o);recRub+=o.s;recN++;recIn.push(o);}
   });
   /* аномалия единицы: цена за грамм или миллилитр выше 20 ₽ (20 000 ₽/кг) — в 1С, скорее всего, неверная единица; в ₽ не берётся */
   var anom={};R.anom=[];
@@ -47,7 +47,8 @@ function fcResult(obj,from,to){
   /* история цен 1С (загрузка цен): последняя цена по названию позиции 1С, ₽/кг */
   var PH={};
   Object.keys(S.cfg).filter(isPhId).forEach(function(k){var b=S.cfg[k];if(!b||!b.it||b.region!==region)return;b.it.forEach(function(x){var kk=normKey(x.nm);if(kk&&(!PH[kk]||b.to>PH[kk].to))PH[kk]={v:x.pr,to:b.to,b:b};});});
-  R.rec={rub:recRub,n:recN,pos:Object.keys(P).length};
+  var RS=fcRowsSum(recIn),nPh=recIn.filter(function(o){return o.ph;}).length;
+  R.rec={rub:recRub,n:recN,pos:RS.pos,sup:RS.sup,ph:nPh,src:nPh?(nPh<recN?'отчёт «Поступления» и загрузка цен 1С':'загрузка цен 1С'):'отчёт «Поступления»'};
   /* 1. ведомость: учётный расход за период, виды расхода по документам */
   var mv={rub:0,pos:0,posRub:0,noPrice:[],doc:{w:0,i:0,p:0,s:0},docQ:{w:0,i:0},sliced:0,byKey:{},batch:null};
   fcOps('moves',obj,from,to).forEach(function(o0){
@@ -221,7 +222,7 @@ function fcResHtml(){
   if(R.inv)t.push(['Недостачи по ревизии',money(R.inv.short)+' ₽',['fact','ревизия '+fcIsoRu(R.inv.d)],'излишки '+money(R.inv.over)+' ₽ · в ₽ оценено '+R.inv.priced+' из '+(R.inv.nShort+R.inv.nOver)+' позиций с расхождением']);
   if(R.mv.pos)t.push(['Учётный расход сырья',money(R.mv.rub)+' ₽',['book','ведомость'],'в ₽ — '+R.mv.posRub+' из '+R.mv.pos+' позиций'+(R.mv.exact?'':' · остатки на начало и конец отчёта, не периода')]);
   if(R.oneAct)t.push(['Фактический расход',money(R.oneAct.rub)+' ₽',['fact','ревизия + учётная граница'],(R.oneAct.side==='end'?'начало учётное, конец фактическое':'начало фактическое, конец учётное')+' · ±5 % остатка = ±'+money(R.oneAct.sens[5])+' ₽']);
-  if(R.rec.rub)t.push(['Закупки за период',money(R.rec.rub)+' ₽',['fact','закупки'],R.rec.n+' строк, '+R.rec.pos+' позиций']);
+  if(R.rec.rub)t.push(['Закупки за период',money(R.rec.rub)+' ₽',['fact','закупки'],R.rec.n+' строк, '+R.rec.pos+' позиций, поставщиков: '+R.rec.sup+' · источник: '+R.rec.src]);
   h+='<div class="fcrt">'+t.map(function(x){return'<div class="fcrti"><span class="fcrtl">'+esc(x[0])+'</span><b class="fcrtv">'+esc(x[1])+'</b>'+fcBadge(x[2])+'<small>'+esc(x[3])+'</small></div>';}).join('')+'</div>';
   if(R.actions.length)h+='<h4 class="h4">Что сделать в первую очередь</h4><ol class="fcact">'+R.actions.map(function(a){return'<li><b>'+esc(money(a.rub))+' ₽</b> — '+esc(a.t)+' <small class="muted">('+esc(a.src)+')</small></li>';}).join('')+'</ol>';
   h+='</section>';

@@ -40,7 +40,7 @@ function opModel(r){
     org:String(opVal(r,'org')||'').trim(),unit:String(opVal(r,'unit')||'').trim(),okpo:String(opVal(r,'okpo')||'').trim(),okdp:String(opVal(r,'okdp')||'').trim(),opType:String(opVal(r,'opType')||'').trim(),
     dish:opDish(r),recNo:String(opVal(r,'recNo')||'').trim(),docNo:String(opVal(r,'docNo')||'').trim(),docDate:String(opVal(r,'docDate')||'').trim(),calcDate:String(opVal(r,'calcDate')||'').trim(),
     head:String(opVal(r,'head')||'').trim(),headName:String(opVal(r,'headName')||'').trim(),prodName:String(opVal(r,'prodName')||'').trim(),authorName:String(opVal(r,'authorName')||'').trim(),
-    blocks:B,rows:c.rows.map(function(x){return{name:x.name,code:'',kg:x.kg,price:x.price,sum:x.sum};}),
+    blocks:B,rows:c.rows.map(function(x){return{name:x.name,code:'',kg:x.kg,price:x.price,sum:x.sum,ing:x.ing};}),
     sum:c.sum,markupPct:pct,markupRub:mr,priceDish:price,out:r.output,cost:c,markupOk:mk.ok,markupEmpty:!fromSell&&!!mk.empty,fromSell:fromSell,sell:sell
   };
 }
@@ -94,7 +94,7 @@ function op1Cards(r,m){
     +'</section>';
   h+='<section class="card"><h2>Калькуляция на 100 блюд</h2><p class="rgtag">Цены региона «'+esc(regionName(curRegion()))+'»</p><div class="crow chead"><span>№</span><span>Продукт</span><span class="r pg" title="Брутто на одну порцию, в граммах">На порцию, г</span><span class="r">Норма, кг</span><span class="r">Цена, ₽/кг</span><span class="r">Сумма, ₽</span></div>';
   m.rows.forEach(function(x,i){
-    h+='<div class="crow'+(x.price===null?' nop':'')+'"><span class="n">'+(i+1)+'</span><span class="pn">'+esc(x.name||'—')+'</span><span class="num pg" data-label="На порцию, г">'+(m.cost.rows[i].gsrc==='row'?dnum(m.cost.rows[i].gross,2):dnum(m.cost.rows[i].gross,1))+'</span><span class="num" data-label="Норма, кг">'+kgNum(x.kg)+'</span><span class="num" data-label="Цена, ₽/кг">'+(x.price===null?'нет цены':money(x.price))+'</span><span class="num" data-label="Сумма, ₽">'+(x.sum===null?'—':money(x.sum))+'</span></div>';
+    h+='<div class="crow'+(x.price===null?' nop':'')+'"><span class="n">'+(i+1)+'</span><span class="pn">'+esc(x.name||'—')+'</span><span class="num pg" data-label="На порцию, г">'+(m.cost.rows[i].gsrc==='row'?dnum(m.cost.rows[i].gross,2):dnum(m.cost.rows[i].gross,1))+'</span><span class="num" data-label="Норма, кг">'+kgNum(x.kg)+'</span><span class="num" data-label="Цена, ₽/кг">'+(x.price===null?'нет цены':money(x.price)+(x.ing?prSrcHtml(x.ing):''))+'</span><span class="num" data-label="Сумма, ₽">'+(x.sum===null?'—':money(x.sum))+'</span></div>';
   });
   var ex=m.rows.filter(function(x){return x.price!==null&&x.sum!==null;})[0]||m.rows[0];
   if(ex){
