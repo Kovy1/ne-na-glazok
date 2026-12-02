@@ -1,0 +1,47 @@
+/* v99.1: карточки «Меню и цены» раскладываются по ширине самой карточки (container queries), а не окна.
+   Контейнер — таблица меню (.mtable). Шире 960 px — прежняя таблица с подписями в шапке (правила 22-steel и 19-glass);
+   700–960 — название на всю ширину, показатели в 2 ряда, подпись над каждым полем; 480–700 и 380–480 — две колонки,
+   действия отдельной строкой; уже 380 — одна колонка. Расчёты не меняются. */
+.mtable{container:mlist / inline-size}
+.mrow .mfld{position:relative;display:block;min-width:0}
+.mrow .mfld input{width:100%;min-width:0;box-sizing:border-box}
+.mrow .mfld:has(.mclr) input{padding-right:30px}
+.mrow .mclr{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:24px;height:24px;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ink-2);font:16px/24px var(--font-ui,inherit);cursor:pointer}
+.mrow .mclr:hover,.mrow .mclr:focus-visible{background:rgba(94,135,165,.14);color:var(--ink)}
+.mrow .cell .ptsell{margin:3px 0 0;display:inline-block}
+.mrow .cell,.mrow .num{min-width:0}
+@container mlist (max-width:959.98px){
+  .mtable .mrow.mcols,.mtable .mrow.mhead{display:none}
+  .mtable .mrow:not(.mlite){grid-template-columns:repeat(4,minmax(0,1fr)) auto;grid-template-areas:"mn mn mn mn op" "c p mk mg ." "pr fc . . .";gap:10px 12px;padding:12px 0;align-items:start}
+  :root[data-theme="light"]:not([data-accent]) .mtable .mrow:not(.mlite){padding:12px 14px}
+  :root[data-theme="light"]:not([data-accent]) .mtable .mrow:not(.mlite)>span.num{align-self:start}
+  .mtable .mrow:not(.mlite)>.mn{grid-area:mn}
+  .mtable .mrow:not(.mlite)>[data-out="cost"]{grid-area:c}
+  .mtable .mrow:not(.mlite)>label.cell:nth-of-type(1){grid-area:p}
+  .mtable .mrow:not(.mlite)>label.cell:nth-of-type(2){grid-area:mk}
+  .mtable .mrow:not(.mlite)>label.cell:nth-of-type(3){grid-area:mg}
+  .mtable .mrow:not(.mlite)>[data-out="profit"]{grid-area:pr}
+  .mtable .mrow:not(.mlite)>[data-out="fc"]{grid-area:fc;display:block}
+  .mtable .mrow:not(.mlite)>.mmore{grid-area:op;justify-self:end;align-self:start}
+  .mtable .mrow:not(.mlite)>.incbar{grid-column:1 / -1}
+  .mtable .mrow:not(.mlite)>.cell,.mtable .mrow:not(.mlite)>.num{display:block;align-self:start}
+  .mtable .mrow:not(.mlite) span.num{text-align:left;overflow-wrap:anywhere;white-space:normal}
+  .mtable .mrow:not(.mlite) input.num{text-align:right}
+  .mtable .mrow:not(.mlite) .cell::before,.mtable .mrow:not(.mlite) span.num::before{display:block;content:attr(data-label);font:400 11px/1.3 var(--font-ui,inherit);color:var(--ink-2);margin:0 0 3px;text-align:left;white-space:normal;letter-spacing:0;text-transform:none}
+  /* сводка средних группы */
+  .mtable .mfold>summary.mfavg{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"t t t" "c p mk" "mg pr fc";gap:8px 12px;padding:10px 12px;align-items:start}
+  .mtable .mfold>summary.mfavg>:nth-child(1){grid-area:t}.mtable .mfold>summary.mfavg>:nth-child(2){grid-area:c}.mtable .mfold>summary.mfavg>:nth-child(3){grid-area:p}
+  .mtable .mfold>summary.mfavg>:nth-child(4){grid-area:mk}.mtable .mfold>summary.mfavg>:nth-child(5){grid-area:mg}.mtable .mfold>summary.mfavg>:nth-child(6){grid-area:pr}
+  .mtable .mfold>summary.mfavg>:nth-child(7){grid-area:fc;display:block}.mtable .mfold>summary.mfavg>:nth-child(n+8){display:none}
+  .mtable .mfold>summary.mfavg .num{display:block;min-width:0;text-align:left;white-space:normal;overflow-wrap:anywhere}
+  .mtable .mfold>summary.mfavg .num::before{display:block;content:'ср. ' attr(data-label);margin:0 0 2px;font:400 11px/1.3 var(--font-ui,inherit);color:var(--ink-2)}
+}
+@container mlist (max-width:699.98px){
+  .mtable .mrow:not(.mlite){grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"mn mn" "c p" "mk mg" "pr fc" "op op"}
+  .mtable .mrow:not(.mlite)>.mmore{justify-self:start}
+  .mtable .mfold>summary.mfavg{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"t t" "c p" "mk mg" "pr fc"}
+}
+@container mlist (max-width:379.98px){
+  .mtable .mrow:not(.mlite){grid-template-columns:minmax(0,1fr);grid-template-areas:"mn" "c" "p" "mk" "mg" "pr" "fc" "op"}
+  .mtable .mfold>summary.mfavg{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "c" "p" "mk" "mg" "pr" "fc"}
+}

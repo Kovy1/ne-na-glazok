@@ -314,6 +314,7 @@ function onClick(e){
       id=b.closest('[data-rid]').getAttribute('data-rid');
       if(S.recipes[id])tvOpen(id,b);
       break;
+    case'mPriceClr':(function(){var inp=b.closest('.cell')&&b.closest('.cell').querySelector('input[data-act="mPrice"]');if(!inp)return;inp.value='';inp.dispatchEvent(new Event('input',{bubbles:true}));inp.focus();})();return;
     case'mDl':
       id=b.closest('[data-rid]').getAttribute('data-rid');
       if(S.recipes[id]){

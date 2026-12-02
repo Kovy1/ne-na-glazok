@@ -95,13 +95,7 @@ p.cmsg.warn{color:var(--warn)}
 .mfold > summary.mfavg .num.inc{color:var(--warn)}
 .mfold > .hint{padding:0 4px}
 .mfold .mrow:first-of-type{border-top:0}
-@media (max-width:1369px){
-  .mfold > summary.mfavg{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"t t t" "c p mk" "mg pr fc";gap:8px;padding-right:12px}
-  .mfold > summary.mfavg > :nth-child(1){grid-area:t}.mfold > summary.mfavg > :nth-child(2){grid-area:c}.mfold > summary.mfavg > :nth-child(3){grid-area:p}
-  .mfold > summary.mfavg > :nth-child(4){grid-area:mk}.mfold > summary.mfavg > :nth-child(5){grid-area:mg}.mfold > summary.mfavg > :nth-child(6){grid-area:pr}
-  .mfold > summary.mfavg > :nth-child(7){grid-area:fc}.mfold > summary.mfavg > :nth-child(8){display:none}
-  .mfold > summary.mfavg .num{text-align:left}
-  .mfold > summary.mfavg .num::before{display:block;content:'ср. ' attr(data-label);margin:0 0 2px;font-weight:400}
+/* v99.1: сводка средних на узкой карточке — 23-menu-cq.css */
 }
 .mctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
 .gppanel{margin-top:14px}

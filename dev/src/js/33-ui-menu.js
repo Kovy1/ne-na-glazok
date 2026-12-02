@@ -278,7 +278,7 @@ function mRowHtml(it){
   return'<div class="mrow'+(m.complete?'':' inc')+(belowTarget(m)?' below':'')+'" data-rid="'+esc(id)+'">'
     +mn
     +'<span class="num" data-label="Себестоимость, ₽" data-s="Себест., ₽" data-out="cost">'+mCostCell(m)+'</span>'
-    +'<label class="cell" data-label="Цена продажи, ₽" data-s="Цена продажи, ₽"><input class="num" inputmode="decimal" autocomplete="off" aria-label="Цена продажи, ₽: '+esc(nm)+'" data-act="mPrice" data-edit data-fk="'+fk+'price" value="'+toInput(m.price)+'" placeholder="—"></label>'+(sellOwn(r,curRegion())!==null?'<small class="ptsell" title="У этой точки своя цена. Очистите поле, чтобы вернуть цену региона">цена точки</small>':'')
+    +'<label class="cell" data-label="Цена продажи, ₽" data-s="Цена продажи, ₽"><span class="mfld"><input class="num" inputmode="decimal" autocomplete="off" aria-label="Цена продажи, ₽: '+esc(nm)+'" data-act="mPrice" data-edit data-fk="'+fk+'price" value="'+toInput(m.price)+'" placeholder="—">'+((sellOwn(r,curRegion())!==null)?'<button type="button" class="mclr" data-act="mPriceClr" data-edit aria-label="Очистить цену точки: '+esc(nm)+'" title="Очистить: вернуть цену региона">×</button>':'')+'</span>'+((sellOwn(r,curRegion())!==null)?'<small class="ptsell" title="У этой точки своя цена. Очистите поле, чтобы вернуть цену региона">цена точки</small>':'')+'</label>'
     +'<label class="cell'+tt('mk')+'"'+tl('mk')+' data-label="Наценка, %" data-s="Наценка, %"><input class="num" inputmode="decimal" autocomplete="off" aria-label="Наценка, %: '+esc(nm)+'" data-act="mMk" data-edit data-fk="'+fk+'mk" value="'+pctStr(m.markup)+'" placeholder="—"'+dis+'></label>'
     +'<label class="cell'+tt('mg')+'"'+tl('mg')+' data-label="Маржинальность, %" data-s="Маржа, %"><input class="num" inputmode="decimal" autocomplete="off" aria-label="Маржинальность, %: '+esc(nm)+'" data-act="mMg" data-edit data-fk="'+fk+'mg" value="'+pctStr(m.margin)+'" placeholder="—"'+dis+'></label>'
     +'<span class="num'+tt('pf')+'"'+tl('pf')+' data-label="Доход после сырья, ₽" data-s="Доход, ₽" data-out="profit">'+(m.profit===null?'—':money(m.profit))+'</span>'
@@ -401,7 +401,7 @@ function mAvg(arr){
   return{n:arr.length,nc:co.length,np:pr.length,nf:w.length,nan:full.length-w.length,ic:ic,ifu:ifu,cost:av(co),price:av(pr),
     markup:sc>0?(sp-sc)/sc*100:null,margin:sp>0?(sp-sc)/sp*100:null,profit:w.length?(sp-sc)/w.length:null,fc:sp>0?sc/sp*100:null};
 }
-var M_AVG=[['cost','Себест., ₽'],['price','Цена, ₽'],['markup','Наценка, %'],['margin','Маржа, %'],['profit','Доход, ₽'],['fc','Сырьё, %']];
+var M_AVG=[['cost','себестоимость, ₽'],['price','цена, ₽'],['markup','наценка, %'],['margin','маржа, %'],['profit','доход, ₽'],['fc','сырьё в цене, %']];      /* подписи средних: «ср. » + подпись, на узкой карточке — над значением */
 function mAvgTxt(a,k){
   var v=a[k];if(v===null||v===undefined)return'—';
   return(k==='cost'||k==='price'||k==='profit')?money(v):pctStr(v)+' %';

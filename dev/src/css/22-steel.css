@@ -211,7 +211,7 @@
 .pbtns{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 
 /* ---------- этап 2: таблица меню ---------- */
-@media (min-width:1000px){
+@container mlist (min-width:960px){
   :root[data-theme="light"]:not([data-accent]) :is(.mrow:not(.mlite),.mfold>summary.mfavg){grid-template-columns:minmax(0,1.7fr) 112px 118px 96px 96px 104px 40px;gap:10px;padding:9px 12px}
   :root[data-theme="light"]:not([data-accent]) .mrow:not(.mlite)>[data-out="fc"],:root[data-theme="light"]:not([data-accent]) .mfold>summary.mfavg [data-avg="fc"],:root[data-theme="light"]:not([data-accent]) .mrow.mcols>span:nth-child(7){display:none}
   :root[data-theme="light"]:not([data-accent]) .mrow:not(.mlite) :is(.cell,.num)::before{display:none}
@@ -240,7 +240,7 @@
 .mpkb .mkb{font-size:11.5px;color:var(--ink-3)}
 .mlegd2{margin:10px 0 0;font-size:12.5px;color:var(--ink-3)}
 .mlegd2 summary{cursor:pointer}
-@media (max-width:999.98px){.mrow.mcols{display:none}.mpop{min-width:230px}}
+@media (max-width:999.98px){.mpop{min-width:230px}}
 :root[data-theme="light"]:not([data-accent]) .mrow:not(.mlite)>span.num{align-self:center}
 
 /* ---------- этап 2: обзор ---------- */

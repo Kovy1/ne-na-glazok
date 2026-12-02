@@ -41,17 +41,7 @@
 .crow .pn{min-width:0;overflow-wrap:anywhere}
 .crow .num{font:14px var(--font-num);text-align:right;font-variant-numeric:tabular-nums}
 .crow.nop .num{color:var(--bad)}
-@media (max-width:1369px){
-  .mrow.mhead{display:none}
-  .mrow{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"mn mn mn" "c p mk" "mg pr fc" "op op op";gap:8px;padding:14px 0}
-  .mrow > :nth-child(1){grid-area:mn}.mrow > :nth-child(2){grid-area:c}.mrow > :nth-child(3){grid-area:p}.mrow > :nth-child(4){grid-area:mk}
-  .mrow > :nth-child(5){grid-area:mg}.mrow > :nth-child(6){grid-area:pr}.mrow > :nth-child(7){grid-area:fc}.mrow > :nth-child(8){grid-area:op;justify-self:start}
-  .mrow.mlite{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"mn op"}
-  .mrow.mlite > :nth-child(2){grid-area:op;justify-self:end}
-  .mrow .num{text-align:left}
-  .mrow input.num{text-align:right}
-  .mrow .cell::before,.mrow .num::before{display:block;content:attr(data-label);font:11px var(--font-ui);color:var(--ink-2);margin-bottom:2px}
-}
+/* v99.1: раскладка карточек меню по ширине карточки — 23-menu-cq.css (container queries) */
 @media (max-width:640px){
   .crow.chead{display:none}
   .crow{grid-template-columns:22px repeat(3,minmax(0,1fr));gap:4px 8px;padding:10px 0;align-items:start}
