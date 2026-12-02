@@ -48,6 +48,9 @@ var CALC_STRUCT=['#456F8D','#6E95B1','#9DB5C8','#C9D7E2','#B9A29C'];
 /* E1: период цены под ценой в калькуляции (из истории загрузок 1С) */
 function calcPerHtml(x){
   if(!x.ing||NOPRICE)return'';
+  return calcPerHtml0(x)+prSrcHtml(x.ing);
+}
+function calcPerHtml0(x){
   var ser=(ING_PX&&ING_PX[x.ing])||[];if(!ser.length)return'';
   var L=ser[ser.length-1],same=function(p){return Math.abs(p.pr-x.price)<=Math.max(0.02,p.pr*0.002);};
   if(same(L))return'<br><small class="muted">'+esc(phLabel(L.b))+'</small>';

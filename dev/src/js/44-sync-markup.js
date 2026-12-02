@@ -1,4 +1,6 @@
 /* ---------- разметка ---------- */
+/* набранные, но ещё не применённые ФИО и код (при подключении): черновик, см. syF в 72-events */
+function syFd(k){var d=S.sy.fd;return d&&d[k]!==undefined?d[k]:S.sy.cfg[k];}
 function syField(k,label,type,val,ph){
   return'<label class="field"><span class="lbl">'+label+'</span><input id="sy-'+k+'" type="'+type+'" spellcheck="false" autocomplete="'+(type==='password'?'new-password':'off')+'" data-act="syF" data-k="'+k+'" data-fk="sy:'+k+'" value="'+esc(val)+'"'+(ph?' placeholder="'+esc(ph)+'"':'')+'></label>';
 }
@@ -29,8 +31,8 @@ function syConnHtml(){
     +(!linked&&NOPRICE?'<p class="hint cmsg warn" style="margin-top:0">'+(guestOn()?'Без входа доступно только меню с ценами продажи. Введите ФИО и код доступа, который вам выдали.':'Цены и финансы откроются после подключения.')+'</p>':'')
     +'<div class="sygrid">'
     +(baked?'':syField('url','Адрес скрипта (/exec) или ссылка на файл подключения','text',(!c.url&&!c.ptr&&S.sy.addr===undefined&&syPtrLink())?'':syAddrShown(),syPtrLink()?'Не нужен: адрес возьмётся из файла подключения':'https://script.google.com/macros/s/…/exec или ссылка на файл'))
-    +syField('name','Ваше ФИО (попадёт в журнал)','text',c.name,'Петров П.П.')
-    +syField('code','Код доступа','password',c.code,'Код, который вам выдали')+'</div>'
+    +syField('name','Ваше ФИО (попадёт в журнал)','text',syFd('name'),'Петров П.П.')
+    +syField('code','Код доступа','password',syFd('code'),'Код, который вам выдали')+'</div>'
     +(linked?'':'<p class="hint" id="syWho" style="margin:6px 0 0">Технолог завёл вам личный доступ? Введите ФИО так же, как он записал (например, Петров П.П.), и выданный код. Общий код подходит с любым ФИО. Для кода аудита ФИО не нужно: оставьте поле пустым.</p>')
     +((S.sy.first&&!linked)?'<div class="sygrid" id="syFirst">'+syNcField('nc1','Новый код')+syNcField('nc2','Повторите код')+'<div class="btns" style="grid-column:1/-1;margin:0"><button class="btn primary" data-act="syFirst"'+(busy?' disabled':'')+'>Сохранить код и войти</button></div></div>':'')
     +syPtrHtml(linked)

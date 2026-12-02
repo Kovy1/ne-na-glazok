@@ -115,6 +115,7 @@ function syPhSync(){
 
 /* ---------- подключение ---------- */
 function syReadFields(){
+  S.sy.fd={};
   ['name','code'].forEach(function(k){var el=$('#sy-'+k);if(el)S.sy.cfg[k]=k==='name'?el.value:el.value.trim();});
   var u=$('#sy-url');if(u)S.sy.addr=u.value.trim();
 }
@@ -193,7 +194,7 @@ function syMyCodeSave(first){
 }
 function syDisconnect(){
   S.sy.cfg={url:'',name:S.sy.cfg.name,code:'',auto:false,rev:0,role:'',mapUrl:'',ptr:S.sy.cfg.ptr,pfAuto:S.sy.cfg.pfAuto!==false,bkAuto:S.sy.cfg.bkAuto!==false,bkRev:S.sy.cfg.bkRev||0,bkWho:S.sy.cfg.bkWho||'',bkDirty:!!S.sy.cfg.bkDirty,bkDev:S.sy.cfg.bkDev||'',bkAt:S.sy.cfg.bkAt||0,pubAuto:S.sy.cfg.pubAuto===true,pubDocs:S.sy.cfg.pubDocs!==false};S.sy.bk=null;S.sy.pg=null;S.sy.pf=pfFresh();S.sy.addr=undefined;
-  S.sy.heal=0;S.sy.bs=0;S.sy.map={ing:{},rec:{}};S.sy.gone={};S.sy.del={};S.sy.phSeen={};S.sy.phv=undefined;S.sy.info=null;S.sy.plan=null;S.sy.pend=null;S.sy.log=null;S.sy.pub={};S.sy.msg={};S.sy.hold=null;S.sy.holdAsk=false;S.sy.first=false;S.sy.us={list:null,busy:false,open:false,f:{name:'',role:'editor',own:true},made:null,err:''};S.sy.files=null;S.sy.lay=null;S.sy.layKnown=false;S.sy.layForce=false;S.sy.layGm=null;S.sy.gmQ=null;
+  S.sy.fd={};S.sy.heal=0;S.sy.bs=0;S.sy.map={ing:{},rec:{}};S.sy.gone={};S.sy.del={};S.sy.phSeen={};S.sy.phv=undefined;S.sy.info=null;S.sy.plan=null;S.sy.pend=null;S.sy.log=null;S.sy.pub={};S.sy.msg={};S.sy.hold=null;S.sy.holdAsk=false;S.sy.first=false;S.sy.us={list:null,busy:false,open:false,f:{name:'',role:'editor',own:true},made:null,err:''};S.sy.files=null;S.sy.lay=null;S.sy.layKnown=false;S.sy.layForce=false;S.sy.layGm=null;S.sy.gmQ=null;
   syPersist();renderAll();flash('Отключено. Ваши данные остались в этом браузере');
 }
 

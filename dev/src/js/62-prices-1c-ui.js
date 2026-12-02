@@ -532,7 +532,7 @@ function prRowHtml(id,ix){
   }
   else if(PH_OH[id])man='<small class="warnt" title="В истории цен есть загрузки 1С, похожие по названию на это сырьё, но не связанные с ним: цена из них не применяется. Связь восстанавливается кнопкой «Восстановить связь» вверху">есть загрузки 1С, связь не найдена</small>';
   return'<div class="prow'+(pk===null?' nop':'')+'" data-iid="'+esc(id)+'">'
-    +'<span class="pn"><b>'+esc(i.name||'Без названия')+'</b>'+(q.priceSrc?'<small title="Откуда цена">'+esc(q.priceSrc)+'</small>':'')+'</span>'
+    +'<span class="pn"><b>'+esc(i.name||'Без названия')+'</b>'+(q.priceSrc?'<small title="Откуда цена">'+esc(q.priceSrc)+'</small>':'')+prSrcHtml(id)+'</span>'
     +'<label class="cell" data-label="Цена, ₽"><input class="num" inputmode="decimal" autocomplete="off" aria-label="Цена, ₽: '+esc(i.name)+'" data-act="pPrice" data-edit data-fk="'+fk+'price" value="'+toInput(q.price===undefined?null:q.price)+'" placeholder="0"></label>'
     +'<label class="cell" data-label="Цена за"><select aria-label="Цена за: '+esc(i.name)+'" data-act="pUnit" data-edit data-fk="'+fk+'unit"><option value="kg"'+(pack?'':' selected')+'>кг (литр)</option><option value="pack"'+(pack?' selected':'')+'>шт. (упак.)</option></select></label>'
     +(pack?'<label class="cell" data-label="Масса штуки, г"><input class="num" inputmode="decimal" autocomplete="off" aria-label="Масса упаковки, г: '+esc(i.name)+'" data-act="pPack" data-edit data-fk="'+fk+'pack" value="'+toInput(q.packG===undefined?null:q.packG)+'" placeholder="г"></label>':'<span class="cell nopack" aria-hidden="true"></span>')

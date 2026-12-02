@@ -422,7 +422,10 @@ function onInput(e){
     case'cUrl':cloudSet(t.getAttribute('data-k'),t.value.trim());S.cloudUrlNote=false;return;
     case'syNc':return;
     case'usF':S.sy.us.f[t.getAttribute('data-k')]=t.type==='checkbox'?t.checked:t.value;return;
-    case'syF':if(t.getAttribute('data-k')==='url'){S.sy.addr=t.value.trim();return;}S.sy.cfg[t.getAttribute('data-k')]=t.getAttribute('data-k')==='name'?t.value:t.value.trim();syPersist();return;
+    case'syF':
+      /* при подключении ФИО и код меняются только кнопкой «Подключиться» (syConnect читает поля): иначе фоновые запросы уходят с новым ФИО и старым кодом, сервер считает их неверными попытками входа этого человека и после 10 закрывает ему вход */
+      if((t.getAttribute('data-k')==='name'||t.getAttribute('data-k')==='code')&&syLinked()&&S.sy.cfg.code){(S.sy.fd||(S.sy.fd={}))[t.getAttribute('data-k')]=t.getAttribute('data-k')==='name'?t.value:t.value.trim();return;}
+      if(t.getAttribute('data-k')==='url'){S.sy.addr=t.value.trim();return;}S.sy.cfg[t.getAttribute('data-k')]=t.getAttribute('data-k')==='name'?t.value:t.value.trim();syPersist();return;
     case'syNote':S.sy.note=t.value;return;
     case'syCNote':S.sy.cnote=t.value;return;
     case'gmQ':GM.q=t.value;gmPaint();return;

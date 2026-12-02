@@ -158,7 +158,7 @@ function fcMatchHtml(){
 }
 /* ---------- шапка и список отчётов ---------- */
 function fcHeadHtml(){
-  var s=S.fc.sel,L=fcObjList(),views=[['res','Результат по имеющимся данным'],['data','1. Отчёты и сопоставление'],['an','2. Анализ'],['plan','3. План и контроль']];
+  var s=S.fc.sel,L=fcObjList(),views=[['res','Результат по имеющимся данным'],['data','1. Отчёты и сопоставление'],['rows','Строки прихода'],['an','2. Анализ'],['plan','3. План и контроль']];
   if(syLinked()&&fcMyId())views.push(['mine','4. Мои мероприятия']);
   return'<section class="card fchead"><h2>Фудкост и план действий</h2><p class="lead">Выберите объект и период, загрузите отчёты, проверьте распознавание и сопоставление, получите анализ, сформируйте план, назначьте ответственных и проверьте результат в следующем периоде.</p>'
     +'<div class="fgrid"><label class="field w280"><span class="lbl">Объект</span><select id="fcObj" data-act="fcObj" data-edit>'+L.map(function(o){return'<option value="'+esc(o.id)+'"'+(o.id===s.obj?' selected':'')+'>'+esc(o.name)+'</option>';}).join('')+'<option value="__new__">＋ Новый объект…</option></select></label>'
@@ -186,7 +186,7 @@ function fcTypesHtml(){
   var s=S.fc.sel,edit=fcCanEdit();
   return'<section class="card fctypes"><h3 class="h3">Отчёты за период</h3>'+(FC_FMT_CHECKED?'':'<p class="hint fcfmt" id="fcFmtNote"><b>Форматы проверены не все.</b> На реальных выгрузках 1С проверены «Ведомость по товарам на складах», «Результаты пересчета товаров» и «Закупки»; формы продаж с количеством, табличной части списаний и выпуска на реальных файлах ещё не проверены — только на образцах. После каждой загрузки сверяйте число строк и итоги с исходным файлом.</p>')+'<div class="trows">'+FC_TYPES_KEYS.map(function(type){
     var ops=fcOps(type,s.obj,s.from,s.to),bs=Object.keys(S.fc.batches).map(function(k){return S.fc.batches[k];}).filter(function(b){return b.type===type&&b.obj===s.obj&&fcOverlap(b.from,b.to,s.from,s.to);});
-    return'<div class="trow fctrow" data-t="'+type+'"><span class="tn">'+esc(FC_TYPES[type])+'<small class="c1sub">'+esc(FC_TYPE_HINT[type])+'</small><small class="c1sub fcneedc">Отчёт 1С: '+esc(FC_NEED[type].rep)+'. Обязательные колонки: '+esc(FC_COLS[type].filter(function(c){return c[2];}).map(function(c){return c[1];}).join(', '))+'.</small>'+(type==='revision'?fcRevBoundsHtml(ops):'')+'</span><span class="tsel">'+fcSlotStatHtml(type,ops,bs)+'</span><span class="tst"><button class="btn mini" data-act="fcPick" data-t="'+type+'" data-edit'+(edit&&s.obj?'':' disabled')+'>Загрузить файл</button></span></div>';
+    return'<div class="trow fctrow" data-t="'+type+'"><span class="tn">'+esc(FC_TYPES[type])+'<small class="c1sub">'+esc(FC_TYPE_HINT[type])+'</small><small class="c1sub fcneedc">Отчёт 1С: '+esc(FC_NEED[type].rep)+'. Обязательные колонки: '+esc(FC_COLS[type].filter(function(c){return c[2];}).map(function(c){return c[1];}).join(', '))+'.</small>'+(type==='revision'?fcRevBoundsHtml(ops):'')+(type==='receipts'?fcPhSlotHtml():'')+'</span><span class="tsel">'+fcSlotStatHtml(type,ops,bs)+'</span><span class="tst"><button class="btn mini" data-act="fcPick" data-t="'+type+'" data-edit'+(edit&&s.obj?'':' disabled')+'>Загрузить файл</button></span></div>';
   }).join('')+'</div>'+(s.obj?'':'<p class="w-warn">Сначала выберите или добавьте объект.</p>')+'</section>';
 }
 function fcBatchesHtml(){
@@ -210,6 +210,7 @@ function viewFc(){
   else if(S.fc.view==='an'&&typeof fcAnHtml==='function')h+=fcAnHtml();
   else if(S.fc.view==='plan'&&typeof fcPlanHtml==='function')h+=fcPlanHtml();
   else if(S.fc.view==='mine')h+=fcMineHtml();
+  else if(S.fc.view==='rows')h+=fcRowsHtml();
   else h+=(S.fc.resHint&&!S.fc.imp?'<div class="incbar" role="status" id="fcResHint"><b>Отчёт загружен.</b> Результат по уже загруженным данным готов — без ожидания остальных отчётов. <button type="button" class="btn mini primary" data-act="fcResGo">Открыть результат</button></div>':'')+fcTypesHtml()+fcReadingHtml()+fcImpHtml()+fcMatchHtml()+fcBatchesHtml()+fcBackupHtml();
   return h;
 }
@@ -217,6 +218,7 @@ function viewFc(){
 function fcClick(act,b){
   var s=S.fc,im=s.imp,i,e;
   if(typeof fcClick2==='function'&&fcClick2(act,b))return true;
+  if(fcPhClick(act,b))return true;
   if(fcRecClick(act,b))return true;
   if(fcResClick(act,b))return true;
   switch(act){
@@ -247,6 +249,7 @@ function fcClick(act,b){
 function fcChange(act,t){
   var s=S.fc,im=s.imp,e,v;
   if(typeof fcChange2==='function'&&fcChange2(act,t))return true;
+  if(fcPhChange(act,t))return true;
   if(fcRecChange(act,t))return true;
   switch(act){
     case'fcObj':

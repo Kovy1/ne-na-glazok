@@ -20,6 +20,7 @@ var FC_TNAME={receipts:'Поступления',moves:'Движение това
 /* строка исходного документа текстом */
 function fcSrcText(ref){
   if(!ref)return'';
+  if(ref[0]==='phr'){var v=FC_PH_BYID[ref[1]];return v?'Загрузка цен 1С '+v.blabel+(v.bfile?' («'+v.bfile+'»)':'')+', '+fcIsoRu(v.d)+', '+v.sup+', '+v.nm+', '+fmt(v.q,3)+' кг × '+money(v.pk)+' ₽/кг, документ: '+FC_NOFILE:'Загрузка цен 1С: строка не найдена';}
   if(ref[0]==='ph'){var p=String(ref[1]).split('|');return'История закупок 1С, период '+fcIsoRu(p[0])+' – '+fcIsoRu(p[1])+', строка закупки от '+fcIsoRu(p[3]||'');}
   var o=(S.fc.ops[ref[0]]||{})[ref[1]];
   if(!o)return FC_TNAME[ref[0]]+': строка удалена вместе с загрузкой';

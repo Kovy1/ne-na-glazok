@@ -37,7 +37,7 @@ function fcRecipeKg(rid,region){
   ok=c.complete&&!c.missing&&!c.unassigned&&!c.noPrice.length;
   return{kg:by,cost:c.sum/1000,ok:ok,why:ok?'':(c.noPrice.length?'нет цены у сырья: '+c.noPrice.slice(0,3).join(', '):'не весь состав привязан к базе'),output:r.output};
 }
-function fcSrc(type,o){return[type,o.id];}
+function fcSrc(type,o){return o&&o.ph?['phr',o.id]:[type,o.id];}
 function fcAdd(o,k,v){o[k]=(o[k]||0)+v;}
 function fcIngOf(res,id){
   var e=res.ings[id];
@@ -52,9 +52,13 @@ function fcCalc0(obj,from,to,cfgIn,regionIn){
   var cfg=cfgIn||fcCfg(),region=regionIn||curRegion(),res={algo:FC_ALGO,vat:fcVatNew(),obj:obj,objName:'',from:from,to:to,region:region,cfg:cfg,ings:{},dishes:{},limits:[],unmatched:{},dens:{},flags:[],have:{},metrics:[],ver:{}},
     types=FC_TYPES_KEYS,ops={},ix,id,e;
   types.forEach(function(t){ops[t]=fcOps(t,obj,from,to);res.have[t]=ops[t].length;});
+  /* этап 3: к отчёту «Поступления» добавляются строки загрузки цен 1С (без повторов), отклонённые строки не входят */
+  var RO=fcRecOps(obj,from,to);ops.receipts=RO.ops;res.have.receipts=RO.ops.length;res.phRec={n:RO.ph.length,merged:RO.merged.length,rej:RO.rej.length};
   res.ver.prices='текущие цены базы региона «'+regionName(region)+'»';res.ver.ttk='текущие версии ТТК (исторические версии не сохраняются)';
   function unm(kind,o,why){var k=kind+'|'+(o.code||normKey(o.nm));var u=res.unmatched[k]||(res.unmatched[k]={kind:kind,nm:o.nm,n:0,why:why});u.n++;}
-  function ingOf(o){var m=fcMatch('i',o.nm,o.code);if(m.how==='ignore')return'';if(!m.id){unm('i',o,m.how==='fuzzy'?'не подтверждено сопоставление':'не найдено в базе');return'';}return m.id;}
+  function ingOf(o){
+    if(o.ingL!==undefined){if(!o.ingL){unm('i',o,o.mix?'смешанная номенклатура: нужно решение в «Строках прихода»':'строка прихода без связи с сырьём');return'';}return o.ingL;}
+    var m=fcMatch('i',o.nm,o.code);if(m.how==='ignore')return'';if(!m.id){unm('i',o,m.how==='fuzzy'?'не подтверждено сопоставление':'не найдено в базе');return'';}return m.id;}
   function recOf(o){var m=fcMatch('r',o.nm,o.code);if(m.how==='ignore')return'';if(!m.id){unm('r',o,m.how==='fuzzy'?'не подтверждено сопоставление':'блюдо не найдено среди ТТК');return'';}return m.id;}
   function kgOf(id,o){
     var k=fcKg(id,o.u,o.q!=null?o.q:0,region),e2;
@@ -65,7 +69,7 @@ function fcCalc0(obj,from,to,cfgIn,regionIn){
   function noDens(id,o){return fcKg(id,o.u,0,region).need==='dens';}
   /* 1. поступления: поставщики, цена за кг */
   if(ops.receipts.length){
-    res.recSource='отчёт «Поступления»';
+    res.recSource=RO.ph.length?(RO.real?'отчёт «Поступления» и загрузка цен 1С':'загрузка цен 1С («Цены и динамика»)'):'отчёт «Поступления»';
     ops.receipts.forEach(function(o){
       id=ingOf(o);if(!id)return;
       if(o.q==null){                                        /* сумма есть, количества нет: цену за кг посчитать нельзя, сумму в числитель не берём */
