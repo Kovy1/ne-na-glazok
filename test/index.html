@@ -2231,7 +2231,7 @@ try{
 }catch(e){fail=1;}
 window.__realLS=real;window.KBZHU_TEST=1;
 if(fail){window.stop();document.documentElement.innerHTML='<body style="font:16px sans-serif;padding:24px"><h2>Тестовая версия остановлена</h2><p>Браузер не дал отделить тестовые данные от рабочих, поэтому ничего не запущено. Рабочие данные не тронуты.</p></body>';throw new Error('test-isolation');}
-})();window.KBZHU_TEST_PROD="";window.KBZHU_SEED={"ings":{},"recipes":{}};window.KBZHU_BUILD=202612020316;</script>
+})();window.KBZHU_TEST_PROD="";window.KBZHU_SEED={"ings":{},"recipes":{}};window.KBZHU_BUILD=202612020959;</script>
 <script>
 (function(){
 'use strict';
@@ -5135,12 +5135,17 @@ function layTouch(){
   S.sy.layForce=true;
   clearTimeout(layTimer);layTimer=setTimeout(function(){layTimer=null;layApply();},1200);
 }
-function syLayLoad(){
+/* сбой связи (не старый скрипт): ещё две попытки через 3 и 6 с, иначе меню до следующей сверки остаётся без папок */
+function syLayLoad(n){
+  n=n||0;
   return syGet({a:'lay'}).then(function(d){
     S.sy.lay=Array.isArray(d.cats)?d.cats:[];S.sy.layRev=d.rev||0;S.sy.layKnown=true;S.sy.layOld=false;
     S.sy.layArch=Array.isArray(d.arch)?d.arch:null;                /* null — скрипт старше версии 27: архив ему неизвестен */
     if(!gpBusy())S.sy.layGm=Array.isArray(d.gm)?d.gm:null;       /* пока технолог отмечает блюда, чужой старый ответ его отметки не затирает */
-  },function(e){if(e&&e.err==='a')S.sy.layOld=true;});
+  },function(e){
+    if(e&&e.err==='a'){S.sy.layOld=true;return;}
+    if(n<2&&!(e&&e.code==='gas'))return new Promise(function(r){setTimeout(r,3000*(n+1));}).then(function(){return syLayLoad(n+1);});
+  });
 }
 /* прочитать общие папки и сверить с локальными; если меню изменилось, перерисовать */
 function layRefresh(){var g0=JSON.stringify(S.sy.layGm);return syLayLoad().then(function(){var ch=layApply();if(ch||JSON.stringify(S.sy.layGm)!==g0)scheduleRender();});}
@@ -5322,6 +5327,8 @@ function layApply0(){
       if(now===rs){S.sy.layForce=false;if(c.layLs!==rs){c.layLs=rs;syPersist();}return false;}
       layPush(cats,now);return false;
     }
+    /* своих папок на устройстве нет (сменился пользователь, браузер очистил хранилище), а общие есть: берём общие, пустая раскладка не уходит всем */
+    if(!menuCats().length&&remote.length){var chm=layMirror(remote,false);c.layLs=rs;syPersist();return chm;}
     var ch=layFill(remote),cats2=layBuild(),now2=laySig(cats2);
     if(now2===rs){if(c.layLs!==rs){c.layLs=rs;syPersist();}return ch;}
     if(rs!==c.layLs&&!(c.layLs===undefined&&!remote.length)){   /* общие папки изменены с другого компьютера (или это первое подключение): берём их */
@@ -5335,6 +5342,7 @@ function layApply0(){
   if(c.laySh!==on||c.layLs!==rs){c.laySh=on;c.layLs=rs;syPersist();ch2=true;}
   return ch2;
 }
+try{window.kbzhuLay={S:S,cats:menuCats,refresh:layRefresh,apply:layApply};}catch(e){}      /* для проверок */
 function catById(id){var l=menuCats(),i;for(i=0;i<l.length;i++)if(l[i].id===id)return l[i];return null;}
 function catOf(r){return(r&&r.cat)?catById(r.cat):null;}
 function catNameTaken(nm,exceptId){var k=normKey(nm);return!!k&&menuCats().some(function(c){return c.id!==exceptId&&normKey(c.name)===k;});}
@@ -7179,22 +7187,22 @@ function mMoreHtml(it,nm){
   var gp=gpRowHtml(it),cat=(menuCats().length&&!layOn())?'<label class="mpf"><span>Папка</span><select class="mcat" data-act="mCat" data-edit data-fk="mcat:'+esc(id)+'" aria-label="Папка: '+esc(nm)+'">'+catOptionsHtml(r.cat)+'</select></label>':'';
   if(gp||cat)items+='<hr>'+(gp?'<div class="mpf">'+gp+'</div>':'')+cat;
   var kb=mKbHtml(id,r);
-  items+='<hr>'+(!ch&&canDl()?mi('mDl','dl',lim?'Скачать ОП-1 (.docx)':'Скачать .docx',''):'')
+  items+='<hr>'+(canDl()?mi('mDl','dl',syMgr()?'Скачать ОП-1 (.docx)':'Скачать .docx',ch?'ТТК с шапкой нужного юридического лица':''):'')
     +(uiRO()?'':mi('mArch','box','В архив','Убрать из меню: блюдо уйдёт в архив, его ТТК останется',true))
     +'<div class="mpkb">'+kb+'</div>';
   return'<details class="mmore"><summary class="btn mini ico" aria-label="Действия: '+esc(nm)+'" title="Действия">'+IC.more+'</summary><div class="mpop" role="menu">'+items+'</div></details>';
 }
-/* скачать карту прямо из меню, не открывая её: ТТК (.docx), у финансового — ОП-1; у шеф-повара свои файлы в облаке */
+/* скачать карту прямо из меню, не открывая её: ТТК (.docx), у финансового — ОП-1; шеф-повар скачивает ТТК так же, как технолог (с выбором юридического лица) */
 function mDlBtn(){
   var op;
-  if(syChef()||!canDl())return'';
-  op=syLimited();
+  if(!canDl())return'';
+  op=syMgr();
   return'<button class="btn mini ico" data-act="mDl" title="'+(op?'Скачать ОП-1 (.docx)':'Скачать ТТК (.docx)')+'" aria-label="'+(op?'Скачать ОП-1':'Скачать ТТК')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 11l5 5 5-5M5 21h14"/></svg></button>';
 }
 function mViewBtn(){return'<button class="btn mini" data-act="mView" title="Просмотр ТТК: состав, технология, КБЖУ, пересчёт на число порций">Просмотр</button>';}
 function mOpenBtn(){
   var bt,dl;
-  if(syChef())return'<span class="mact">'+mViewBtn()+'<button class="btn mini" data-act="mOpen" title="Найти ТТК этого блюда в облаке">ТТК</button></span>';
+  if(syChef())return'<span class="mact">'+mViewBtn()+'<button class="btn mini" data-act="mOpen" title="Найти ТТК этого блюда в облаке">ТТК</button>'+mDlBtn()+'</span>';
   bt=syLimited()?'<button class="btn mini" data-act="mOpen" title="Открыть калькуляционную карточку ОП-1 этого блюда">ОП-1</button>':'<button class="btn mini" data-act="mOpen" title="Открыть ТТК этого блюда">ТТК</button>';
   dl=mDlBtn();
   return'<span class="mact">'+mViewBtn()+bt+dl+'</span>';
@@ -13054,12 +13062,14 @@ function acSnap(){
     sy:{map:acClone(S.sy.map),gone:acClone(S.sy.gone),del:acClone(S.sy.del),ph:acClone(S.sy.phSeen||{}),dq:acClone(S.sy.dq||{}),pt:acClone(S.sy.pt||{}),rv:S.sy.rv,fr:S.sy.fr,hd:S.sy.hold,rev:c.rev,mapUrl:c.mapUrl},
     hdrs:hd,ls:ls,region:S.region,at:Date.now()};
 }
+try{window.kbzhuAc={clear:function(){return acClear();}};}catch(e){}      /* для проверок */
 function acClear(){
   var keep=S.cfg.regions;
   S.ings={};S.recipes={};S.cfg={};if(keep)S.cfg.regions=keep;
   S.active=null;S.newDraft=null;
   S.sy.map={ing:{},rec:{}};S.sy.gone={};S.sy.del={};S.sy.phSeen={};S.sy.dq={};S.sy.pt={};S.sy.rv=null;S.sy.fr=null;S.sy.hold=null;S.sy.bs=0;S.sy.bases={};S.sy.plan=null;S.sy.pub={};S.sy.pend=null;S.sy.log=null;S.sy.files=null;
   var c=S.sy.cfg;c.rev=0;c.mapUrl='';c.bkRev=0;c.bkWho='';c.bkAt=0;c.bkDirty=false;
+  delete c.layLs;delete c.laySh;      /* папки меню прежнего пользователя убраны: сверка с общими начинается заново, а не как будто папки удалил технолог */
   BK_LS.concat([AC_HDRS]).forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});
   phDirty={};
   var p=(S.phIdb&&phDb)?phIdbRun(phDb,function(os){return os.clear();})['catch'](function(){}):Promise.resolve();
@@ -16721,7 +16731,7 @@ function tvOpen(id,opener){
   TV.id=id;TV.n=1;TV.opener=opener||document.activeElement;
   var ov=document.createElement('div');
   ov.id='ttkView';ov.className='tvover';
-  var dl=(!syChef()&&canDl())?'<button class="btn primary" data-tv="dl">Скачать .docx</button>':(syChef()?'<button class="btn primary" data-tv="cloud">Файл в облаке</button>':'');
+  var dl=(canDl()?'<button class="btn primary" data-tv="dl">Скачать .docx</button>':'')+(syChef()?'<button class="btn" data-tv="cloud">Файл в облаке</button>':'');
   ov.innerHTML='<div class="tvbox" id="ttkViewBox" role="dialog" aria-modal="true" aria-labelledby="tvTitle">'
     +'<div class="tvbar"><div class="tvtt"><h2 id="tvTitle">'+esc(recBase(r))+'</h2><p class="tvsub">'+tvSubText(r)+'</p></div><button class="btn mini tvx" data-tv="close" aria-label="Закрыть">✕</button></div>'
     +'<div class="tvsum" id="tvSum"></div>'
@@ -22155,8 +22165,8 @@ function onClick(e){
       break;
     case'mDl':
       id=b.closest('[data-rid]').getAttribute('data-rid');
-      if(S.recipes[id]&&!syChef()){
-        try{if(syLimited())doDownloadOp1(S.recipes[id]);else doDownloadTtk(S.recipes[id]);}catch(e){flash('Не удалось собрать документ');}
+      if(S.recipes[id]){
+        try{if(syMgr())doDownloadOp1(S.recipes[id]);else doDownloadTtk(S.recipes[id]);}catch(e){flash('Не удалось собрать документ');}
       }break;
     case'aMode':abPrefs().m=b.getAttribute('data-m')==='raw'?'raw':'dish';abSavePrefs();S.aflt='all';renderAll();break;
     case'aFlt':S.aflt=b.getAttribute('data-f');abRefresh();break;

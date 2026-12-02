@@ -299,22 +299,22 @@ function mMoreHtml(it,nm){
   var gp=gpRowHtml(it),cat=(menuCats().length&&!layOn())?'<label class="mpf"><span>Папка</span><select class="mcat" data-act="mCat" data-edit data-fk="mcat:'+esc(id)+'" aria-label="Папка: '+esc(nm)+'">'+catOptionsHtml(r.cat)+'</select></label>':'';
   if(gp||cat)items+='<hr>'+(gp?'<div class="mpf">'+gp+'</div>':'')+cat;
   var kb=mKbHtml(id,r);
-  items+='<hr>'+(!ch&&canDl()?mi('mDl','dl',lim?'Скачать ОП-1 (.docx)':'Скачать .docx',''):'')
+  items+='<hr>'+(canDl()?mi('mDl','dl',syMgr()?'Скачать ОП-1 (.docx)':'Скачать .docx',ch?'ТТК с шапкой нужного юридического лица':''):'')
     +(uiRO()?'':mi('mArch','box','В архив','Убрать из меню: блюдо уйдёт в архив, его ТТК останется',true))
     +'<div class="mpkb">'+kb+'</div>';
   return'<details class="mmore"><summary class="btn mini ico" aria-label="Действия: '+esc(nm)+'" title="Действия">'+IC.more+'</summary><div class="mpop" role="menu">'+items+'</div></details>';
 }
-/* скачать карту прямо из меню, не открывая её: ТТК (.docx), у финансового — ОП-1; у шеф-повара свои файлы в облаке */
+/* скачать карту прямо из меню, не открывая её: ТТК (.docx), у финансового — ОП-1; шеф-повар скачивает ТТК так же, как технолог (с выбором юридического лица) */
 function mDlBtn(){
   var op;
-  if(syChef()||!canDl())return'';
-  op=syLimited();
+  if(!canDl())return'';
+  op=syMgr();
   return'<button class="btn mini ico" data-act="mDl" title="'+(op?'Скачать ОП-1 (.docx)':'Скачать ТТК (.docx)')+'" aria-label="'+(op?'Скачать ОП-1':'Скачать ТТК')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 11l5 5 5-5M5 21h14"/></svg></button>';
 }
 function mViewBtn(){return'<button class="btn mini" data-act="mView" title="Просмотр ТТК: состав, технология, КБЖУ, пересчёт на число порций">Просмотр</button>';}
 function mOpenBtn(){
   var bt,dl;
-  if(syChef())return'<span class="mact">'+mViewBtn()+'<button class="btn mini" data-act="mOpen" title="Найти ТТК этого блюда в облаке">ТТК</button></span>';
+  if(syChef())return'<span class="mact">'+mViewBtn()+'<button class="btn mini" data-act="mOpen" title="Найти ТТК этого блюда в облаке">ТТК</button>'+mDlBtn()+'</span>';
   bt=syLimited()?'<button class="btn mini" data-act="mOpen" title="Открыть калькуляционную карточку ОП-1 этого блюда">ОП-1</button>':'<button class="btn mini" data-act="mOpen" title="Открыть ТТК этого блюда">ТТК</button>';
   dl=mDlBtn();
   return'<span class="mact">'+mViewBtn()+bt+dl+'</span>';

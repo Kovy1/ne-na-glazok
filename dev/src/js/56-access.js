@@ -177,12 +177,14 @@ function acSnap(){
     sy:{map:acClone(S.sy.map),gone:acClone(S.sy.gone),del:acClone(S.sy.del),ph:acClone(S.sy.phSeen||{}),dq:acClone(S.sy.dq||{}),pt:acClone(S.sy.pt||{}),rv:S.sy.rv,fr:S.sy.fr,hd:S.sy.hold,rev:c.rev,mapUrl:c.mapUrl},
     hdrs:hd,ls:ls,region:S.region,at:Date.now()};
 }
+try{window.kbzhuAc={clear:function(){return acClear();}};}catch(e){}      /* для проверок */
 function acClear(){
   var keep=S.cfg.regions;
   S.ings={};S.recipes={};S.cfg={};if(keep)S.cfg.regions=keep;
   S.active=null;S.newDraft=null;
   S.sy.map={ing:{},rec:{}};S.sy.gone={};S.sy.del={};S.sy.phSeen={};S.sy.dq={};S.sy.pt={};S.sy.rv=null;S.sy.fr=null;S.sy.hold=null;S.sy.bs=0;S.sy.bases={};S.sy.plan=null;S.sy.pub={};S.sy.pend=null;S.sy.log=null;S.sy.files=null;
   var c=S.sy.cfg;c.rev=0;c.mapUrl='';c.bkRev=0;c.bkWho='';c.bkAt=0;c.bkDirty=false;
+  delete c.layLs;delete c.laySh;      /* папки меню прежнего пользователя убраны: сверка с общими начинается заново, а не как будто папки удалил технолог */
   BK_LS.concat([AC_HDRS]).forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});
   phDirty={};
   var p=(S.phIdb&&phDb)?phIdbRun(phDb,function(os){return os.clear();})['catch'](function(){}):Promise.resolve();

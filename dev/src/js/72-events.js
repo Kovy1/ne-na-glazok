@@ -316,8 +316,8 @@ function onClick(e){
       break;
     case'mDl':
       id=b.closest('[data-rid]').getAttribute('data-rid');
-      if(S.recipes[id]&&!syChef()){
-        try{if(syLimited())doDownloadOp1(S.recipes[id]);else doDownloadTtk(S.recipes[id]);}catch(e){flash('Не удалось собрать документ');}
+      if(S.recipes[id]){
+        try{if(syMgr())doDownloadOp1(S.recipes[id]);else doDownloadTtk(S.recipes[id]);}catch(e){flash('Не удалось собрать документ');}
       }break;
     case'aMode':abPrefs().m=b.getAttribute('data-m')==='raw'?'raw':'dish';abSavePrefs();S.aflt='all';renderAll();break;
     case'aFlt':S.aflt=b.getAttribute('data-f');abRefresh();break;

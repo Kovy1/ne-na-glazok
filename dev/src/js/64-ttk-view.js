@@ -78,7 +78,7 @@ function tvOpen(id,opener){
   TV.id=id;TV.n=1;TV.opener=opener||document.activeElement;
   var ov=document.createElement('div');
   ov.id='ttkView';ov.className='tvover';
-  var dl=(!syChef()&&canDl())?'<button class="btn primary" data-tv="dl">Скачать .docx</button>':(syChef()?'<button class="btn primary" data-tv="cloud">Файл в облаке</button>':'');
+  var dl=(canDl()?'<button class="btn primary" data-tv="dl">Скачать .docx</button>':'')+(syChef()?'<button class="btn" data-tv="cloud">Файл в облаке</button>':'');
   ov.innerHTML='<div class="tvbox" id="ttkViewBox" role="dialog" aria-modal="true" aria-labelledby="tvTitle">'
     +'<div class="tvbar"><div class="tvtt"><h2 id="tvTitle">'+esc(recBase(r))+'</h2><p class="tvsub">'+tvSubText(r)+'</p></div><button class="btn mini tvx" data-tv="close" aria-label="Закрыть">✕</button></div>'
     +'<div class="tvsum" id="tvSum"></div>'

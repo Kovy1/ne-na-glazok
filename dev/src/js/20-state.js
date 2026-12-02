@@ -119,12 +119,17 @@ function layTouch(){
   S.sy.layForce=true;
   clearTimeout(layTimer);layTimer=setTimeout(function(){layTimer=null;layApply();},1200);
 }
-function syLayLoad(){
+/* сбой связи (не старый скрипт): ещё две попытки через 3 и 6 с, иначе меню до следующей сверки остаётся без папок */
+function syLayLoad(n){
+  n=n||0;
   return syGet({a:'lay'}).then(function(d){
     S.sy.lay=Array.isArray(d.cats)?d.cats:[];S.sy.layRev=d.rev||0;S.sy.layKnown=true;S.sy.layOld=false;
     S.sy.layArch=Array.isArray(d.arch)?d.arch:null;                /* null — скрипт старше версии 27: архив ему неизвестен */
     if(!gpBusy())S.sy.layGm=Array.isArray(d.gm)?d.gm:null;       /* пока технолог отмечает блюда, чужой старый ответ его отметки не затирает */
-  },function(e){if(e&&e.err==='a')S.sy.layOld=true;});
+  },function(e){
+    if(e&&e.err==='a'){S.sy.layOld=true;return;}
+    if(n<2&&!(e&&e.code==='gas'))return new Promise(function(r){setTimeout(r,3000*(n+1));}).then(function(){return syLayLoad(n+1);});
+  });
 }
 /* прочитать общие папки и сверить с локальными; если меню изменилось, перерисовать */
 function layRefresh(){var g0=JSON.stringify(S.sy.layGm);return syLayLoad().then(function(){var ch=layApply();if(ch||JSON.stringify(S.sy.layGm)!==g0)scheduleRender();});}
@@ -306,6 +311,8 @@ function layApply0(){
       if(now===rs){S.sy.layForce=false;if(c.layLs!==rs){c.layLs=rs;syPersist();}return false;}
       layPush(cats,now);return false;
     }
+    /* своих папок на устройстве нет (сменился пользователь, браузер очистил хранилище), а общие есть: берём общие, пустая раскладка не уходит всем */
+    if(!menuCats().length&&remote.length){var chm=layMirror(remote,false);c.layLs=rs;syPersist();return chm;}
     var ch=layFill(remote),cats2=layBuild(),now2=laySig(cats2);
     if(now2===rs){if(c.layLs!==rs){c.layLs=rs;syPersist();}return ch;}
     if(rs!==c.layLs&&!(c.layLs===undefined&&!remote.length)){   /* общие папки изменены с другого компьютера (или это первое подключение): берём их */
@@ -319,6 +326,7 @@ function layApply0(){
   if(c.laySh!==on||c.layLs!==rs){c.laySh=on;c.layLs=rs;syPersist();ch2=true;}
   return ch2;
 }
+try{window.kbzhuLay={S:S,cats:menuCats,refresh:layRefresh,apply:layApply};}catch(e){}      /* для проверок */
 function catById(id){var l=menuCats(),i;for(i=0;i<l.length;i++)if(l[i].id===id)return l[i];return null;}
 function catOf(r){return(r&&r.cat)?catById(r.cat):null;}
 function catNameTaken(nm,exceptId){var k=normKey(nm);return!!k&&menuCats().some(function(c){return c.id!==exceptId&&normKey(c.name)===k;});}
