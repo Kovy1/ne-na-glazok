@@ -87,6 +87,11 @@ function syPullHtml(){
   }
   return h+'</section>';
 }
+/* «Исправить»: открыть позицию до отправки (ТТК — карта, сырьё — строка в базе сырья); правка остаётся в «Мои изменения» */
+function syFixBtn(x){
+  if(x.kind==='rec')return S.recipes[x.id]?'<button class="btn mini" data-act="dqOpen" data-rid="'+esc(x.id)+'" title="Открыть карту и поправить">Исправить</button>':'';
+  return S.ings[x.id]?'<button class="btn mini" data-act="dqIng" data-q="'+esc(S.ings[x.id].name)+'" title="Открыть в базе сырья и поправить">Исправить</button>':'';
+}
 function syMineHtml(){
   if(!syCanSend())return'<section class="card" id="syMine"><h2>Мои изменения</h2><p class="hint" style="margin-top:0">Код шеф-повара: правки в общую базу отправлять нельзя. Общее обновляется кнопкой «Получить обновления».</p></section>';
   var d=syDirtyUi(),sel=d.filter(function(x){return!S.sy.unsel[sySelKey(x)]&&!syIsSent(x);}),busy=S.sy.busy.send,held=Object.keys(syHeld()).length;
@@ -113,7 +118,8 @@ function syMineHtml(){
       +((x.state==='changed'&&!pub)?'':syDfHtml(diff))+'</label>'
       +'<div class="syst"><span class="tstat '+(sentX?'warn':(x.state==='new'?'ok':'warn'))+'">'+(sentX?'На проверке':(x.state==='new'?'Новое':'Изменено'))+'</span>'
       +(sentX?'':'<button class="btn mini primary" data-act="syOne" data-key="'+esc(key)+'"'+(busy?' disabled':'')+' title="'+(syAdmin()?'Опубликовать только эту позицию':'Отправить технологу только эту позицию')+'">'+(syAdmin()?'Опубликовать':'Отправить')+'</button>')
-      +(canTake?'<button class="btn mini" data-act="syTake" data-key="'+esc(key)+'" title="Отбросить ваши правки и взять то, что сейчас в общей базе">Вернуть общее</button>':'')+'</div></div>';
+      +(canTake?'<button class="btn mini" data-act="syTake" data-key="'+esc(key)+'" title="Отбросить ваши правки и взять то, что сейчас в общей базе">Вернуть общее</button>':'')
+      +syFixBtn(x)+'</div></div>';
   });
   h+='</div>'+(longList?'</details>':'');
   var nTake=syTakeKeys(sel).length;
