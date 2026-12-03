@@ -11,7 +11,7 @@ const D = fs.readFileSync(path.join(__dirname, 'fixtures/steel/demo.json'), 'utf
   await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   await page.goto('file://' + path.resolve(SRC));
   await page.evaluate(D => { localStorage.clear(); const d = JSON.parse(D); delete d.ings.g10.price; localStorage.setItem('kbzhu:v1', JSON.stringify(d)); localStorage.setItem('kbzhu:tab', 'menu'); }, D);
-  await page.reload(); await page.waitForSelector('.mrow');
+  await page.reload(); await page.waitForSelector('.mrow[data-rid]');
   const ok = await page.$('[data-rel="ok"]'); if (ok) await ok.click();
   await page.click('#tabPx'); await page.waitForSelector('.ptitle');
   assert.strictEqual(await page.textContent('.ptitle'), 'Цены и динамика');

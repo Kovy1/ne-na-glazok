@@ -22,7 +22,7 @@ const D = fs.readFileSync(path.join(__dirname, 'fixtures/steel/demo.json'), 'utf
   assert.strictEqual(await page.locator('.hlow tbody tr').count(), 3, 'три блюда с ценой');
   assert.ok(/Солянка/.test(await page.textContent('.hlow tbody tr:first-child')), 'первой — самая низкая маржа');
   // меню: «⋯» → калькуляция
-  await page.click('#tabMenu'); await page.waitForSelector('.mrow.mcols');
+  await page.click('#tabMenu'); await page.waitForSelector('.mrow[data-rid]');
   await page.click('.mrow[data-rid="r2"] .mmore summary');
   await page.click('.mrow[data-rid="r1"] .mmore summary');
   assert.strictEqual(await page.locator('details.mmore[open]').count(), 1, 'открыт один «⋯»');

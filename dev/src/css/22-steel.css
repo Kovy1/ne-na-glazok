@@ -211,10 +211,9 @@
 .pbtns{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 
 /* ---------- этап 2: таблица меню ---------- */
-@container mlist (min-width:960px){
+@container mlist (min-width:1200px){
   :root[data-theme="light"]:not([data-accent]) :is(.mrow:not(.mlite),.mfold>summary.mfavg){grid-template-columns:minmax(0,1.7fr) 112px 118px 96px 96px 104px 40px;gap:10px;padding:9px 12px}
   :root[data-theme="light"]:not([data-accent]) .mrow:not(.mlite)>[data-out="fc"],:root[data-theme="light"]:not([data-accent]) .mfold>summary.mfavg [data-avg="fc"],:root[data-theme="light"]:not([data-accent]) .mrow.mcols>span:nth-child(7){display:none}
-  :root[data-theme="light"]:not([data-accent]) .mrow:not(.mlite) :is(.cell,.num)::before{display:none}
 }
 :root[data-theme="light"]:not([data-accent]) .mrow.mcols{position:sticky;top:104px;z-index:5;background:var(--g-head);border:1px solid rgba(255,255,255,.9);border-bottom-color:rgba(32,48,60,.08);border-radius:13px;box-shadow:var(--e1);
   font:500 9.5px/1.2 var(--ui);letter-spacing:.12em;text-transform:uppercase;color:#475867;min-height:38px}

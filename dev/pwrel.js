@@ -70,10 +70,12 @@ const REL = (require('fs').readFileSync(SRC, 'utf8').match(/APP_REL=(\d+)/) || [
   const D1 = await mk('D1');
   await connect(D1, { name: 'Петров П.П.', code: c.code });
   const t1 = await waitShown(D1); console.log(t1.replace(/\s+/g, ' ').slice(0, 200));
-  assert.ok(new RegExp('Версия ' + REL).test(t1) && /карточки раскладываются по ширине карточки/.test(t1) && /Строки прихода/.test(t1) && !/обновите скрипт/.test(t1), 'редактору — его пункты, без действий технолога');
+  assert.ok(new RegExp('Версия ' + REL).test(t1) && /своя подпись на любой ширине/.test(t1) && /Строки прихода/.test(t1) && !/обновите скрипт/.test(t1), 'редактору — его пункты, без действий технолога');
   await D1.click('[data-rel="ok"]');
   await D1.waitForFunction(() => document.querySelector('#relBar').hidden);
-  const srv = post({ op: 'relget', code: c.code, by: 'Петров П.П.' }); assert.strictEqual(srv.v, +REL, 'на сервере записано: ' + JSON.stringify(srv));
+  /* запись «версия просмотрена» уходит асинхронно: ждём её на сервере до 5 с */
+  let srv; for (let i = 0; i < 50; i++) { srv = post({ op: 'relget', code: c.code, by: 'Петров П.П.' }); if (srv.v === +REL) break; await D1.waitForTimeout(100); }
+  assert.strictEqual(srv.v, +REL, 'на сервере записано: ' + JSON.stringify(srv));
   const D2 = await mk('D2');          // другое устройство, локальной отметки нет
   await connect(D2, { name: 'Петров П.П.', code: c.code });
   await D2.waitForTimeout(500);

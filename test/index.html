@@ -1597,7 +1597,7 @@ header.top .whoami{display:inline-flex;align-items:center;padding:0 14px;max-wid
 .mextra[open]>summary::before{content:"−"}
 .mextra .mxbody{padding:4px 0 12px;display:flex;flex-direction:column;gap:6px}
 :root[data-theme="light"]:not([data-accent]) .mextra{background:var(--glass);border:1px solid rgba(255,255,255,.72);box-shadow:var(--sh1)}
-@container mlist (min-width:960px){.mrow:not(.mlite),.mfold>summary.mfavg{grid-template-columns:minmax(0,1.3fr) 104px 104px 84px 84px 84px 76px 172px}}
+@container mlist (min-width:1200px){.mrow:not(.mlite),.mfold>summary.mfavg{grid-template-columns:minmax(0,1.3fr) 104px 104px 84px 84px 84px 76px 172px}}
 /* окно просмотра ТТК */
 .tvlock{overflow:hidden}
 .tvover{position:fixed;inset:0;z-index:90;background:rgba(47,62,70,.42);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px}
@@ -1681,7 +1681,7 @@ html.testmode .tabs{top:82px}
 .mleg{margin:0 0 8px;font-size:12.5px;line-height:1.45;color:var(--ink-2)}
 .mleg .lgk{font-weight:600;white-space:nowrap}
 .mleg .lg-r{color:var(--bad)}.mleg .lg-y{color:var(--warn)}
-@container mlist (min-width:960px){
+@container mlist (min-width:1200px){
   .mrow:not(.mlite) .cell::before,.mrow:not(.mlite) .num::before{display:block;content:attr(data-s);font:11px var(--font-ui);color:var(--ink-2);margin-bottom:2px;text-align:right;white-space:nowrap}
   .mrow:not(.mlite):not(.mhead) > .cell,.mrow:not(.mlite):not(.mhead) > .num{align-self:start}
 }
@@ -1966,10 +1966,9 @@ html.testmode .tabs{top:82px}
 .pbtns{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 
 /* ---------- этап 2: таблица меню ---------- */
-@container mlist (min-width:960px){
+@container mlist (min-width:1200px){
   :root[data-theme="light"]:not([data-accent]) :is(.mrow:not(.mlite),.mfold>summary.mfavg){grid-template-columns:minmax(0,1.7fr) 112px 118px 96px 96px 104px 40px;gap:10px;padding:9px 12px}
   :root[data-theme="light"]:not([data-accent]) .mrow:not(.mlite)>[data-out="fc"],:root[data-theme="light"]:not([data-accent]) .mfold>summary.mfavg [data-avg="fc"],:root[data-theme="light"]:not([data-accent]) .mrow.mcols>span:nth-child(7){display:none}
-  :root[data-theme="light"]:not([data-accent]) .mrow:not(.mlite) :is(.cell,.num)::before{display:none}
 }
 :root[data-theme="light"]:not([data-accent]) .mrow.mcols{position:sticky;top:104px;z-index:5;background:var(--g-head);border:1px solid rgba(255,255,255,.9);border-bottom-color:rgba(32,48,60,.08);border-radius:13px;box-shadow:var(--e1);
   font:500 9.5px/1.2 var(--ui);letter-spacing:.12em;text-transform:uppercase;color:#475867;min-height:38px}
@@ -2143,10 +2142,10 @@ html.testmode .tabs{top:82px}
 .fcact{margin:6px 0 0 20px}.fcact li{margin:4px 0}
 .fcrl{margin:6px 0 0 0;padding:0;list-style:none}.fcrl li{margin:8px 0;line-height:1.5}
 .fctab .bad{color:var(--bad)}
-/* v99.1: карточки «Меню и цены» раскладываются по ширине самой карточки (container queries), а не окна.
-   Контейнер — таблица меню (.mtable). Шире 960 px — прежняя таблица с подписями в шапке (правила 22-steel и 19-glass);
-   700–960 — название на всю ширину, показатели в 2 ряда, подпись над каждым полем; 480–700 и 380–480 — две колонки,
-   действия отдельной строкой; уже 380 — одна колонка. Расчёты не меняются. */
+/* v99.1/v100.1: карточки «Меню и цены» раскладываются по ширине самой карточки (container queries), а не окна.
+   Контейнер — таблица меню (.mtable). Подпись над каждым показателем внутри карточки — на любой ширине (шапка группы при прокрутке не видна).
+   От 1200 px — прежняя таблица (22-steel, 19-glass) с подписями у полей; 700–1199 — название на всю ширину, показатели в 4 колонки;
+   380–700 — две колонки, действия отдельной строкой; уже 380 — одна колонка. Расчёты не меняются. */
 .mtable{container:mlist / inline-size}
 .mrow .mfld{position:relative;display:block;min-width:0}
 .mrow .mfld input{width:100%;min-width:0;box-sizing:border-box}
@@ -2155,7 +2154,7 @@ html.testmode .tabs{top:82px}
 .mrow .mclr:hover,.mrow .mclr:focus-visible{background:rgba(94,135,165,.14);color:var(--ink)}
 .mrow .cell .ptsell{margin:3px 0 0;display:inline-block}
 .mrow .cell,.mrow .num{min-width:0}
-@container mlist (max-width:959.98px){
+@container mlist (max-width:1199.98px){
   .mtable .mrow.mcols,.mtable .mrow.mhead{display:none}
   .mtable .mrow:not(.mlite){grid-template-columns:repeat(4,minmax(0,1fr)) auto;grid-template-areas:"mn mn mn mn op" "c p mk mg ." "pr fc . . .";gap:10px 12px;padding:12px 0;align-items:start}
   :root[data-theme="light"]:not([data-accent]) .mtable .mrow:not(.mlite){padding:12px 14px}
@@ -2189,6 +2188,14 @@ html.testmode .tabs{top:82px}
 @container mlist (max-width:379.98px){
   .mtable .mrow:not(.mlite){grid-template-columns:minmax(0,1fr);grid-template-areas:"mn" "c" "p" "mk" "mg" "pr" "fc" "op"}
   .mtable .mfold>summary.mfavg{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "c" "p" "mk" "mg" "pr" "fc"}
+}
+@container mlist (min-width:1200px){
+  .mtable .mrow:not(.mlite):not(.mcols) .cell::before,.mtable .mrow:not(.mlite):not(.mcols) span.num::before{display:block;content:attr(data-label);font:400 11px/1.25 var(--font-ui,inherit);color:var(--ink-2);margin:0 0 3px;white-space:normal;text-align:left;letter-spacing:0;text-transform:none}
+  .mtable .mrow:not(.mlite):not(.mcols)>.cell,.mtable .mrow:not(.mlite):not(.mcols)>.num{align-self:start;min-width:0}
+  :root[data-theme="light"]:not([data-accent]) .mtable .mrow:not(.mlite):not(.mcols)>span.num{align-self:start;overflow-wrap:anywhere}
+  .mtable .mfold>summary.mfavg{align-items:start}
+  .mtable .mfold>summary.mfavg .num{min-width:0;white-space:normal;overflow-wrap:anywhere}
+  .mtable .mfold>summary.mfavg .num::before{display:block;content:'ср. ' attr(data-label);margin:0 0 2px;font:400 11px/1.25 var(--font-ui,inherit);color:var(--ink-2);text-align:left;white-space:normal}
 }
 </style>
 </head>
@@ -2276,7 +2283,7 @@ try{
 }catch(e){fail=1;}
 window.__realLS=real;window.KBZHU_TEST=1;
 if(fail){window.stop();document.documentElement.innerHTML='<body style="font:16px sans-serif;padding:24px"><h2>Тестовая версия остановлена</h2><p>Браузер не дал отделить тестовые данные от рабочих, поэтому ничего не запущено. Рабочие данные не тронуты.</p></body>';throw new Error('test-isolation');}
-})();window.KBZHU_TEST_PROD="";window.KBZHU_SEED={"ings":{},"recipes":{}};window.KBZHU_BUILD=202612021925;</script>
+})();window.KBZHU_TEST_PROD="";window.KBZHU_SEED={"ings":{},"recipes":{}};window.KBZHU_BUILD=202612030338;</script>
 <script>
 (function(){
 'use strict';
@@ -17524,7 +17531,7 @@ var REL_LOG=[
     {k:'new',r:['admin','editor','finance'],t:'Фудкост: закупки из «Цен и динамики» сами попадают в слот «Поступления» и в «Результат» — повторно загружать файл не нужно. Повторная загрузка того же отчёта итог не удваивает.'},
     {k:'new',r:['admin','editor','finance'],t:'Фудкост → «Строки прихода»: дата, поставщик, документ (или «нет в файле»), количество, цена, сумма, источник; аномалии цены помечаются без подмены сумм; сверка строк с сырьём — подтвердить, отклонить, выбрать другое, запомнить синоним; журнал решений.'},
     {k:'new',r:['admin','editor','finance'],t:'У цены сырья — значок «1С» или «вручную» и источник: загрузка, период, поставщик, дата строки, кто подтвердил (себестоимость, ОП-1, база сырья).'},
-    {k:'fix',t:'«Меню и цены»: карточки раскладываются по ширине карточки, а не окна — в разделённом окне подписи у всех чисел видны, строка средних не накладывается.'}
+    {k:'fix',t:'«Меню и цены»: у каждого числа в карточке своя подпись на любой ширине окна — и при прокрутке, когда шапки группы не видно. Карточки раскладываются по ширине карточки, а не окна: в разделённом окне ничего не выходит за край, строка средних не накладывается.'}
   ]},
   {v:99,d:'2026-12-02',items:[
     {k:'fix',t:'Меню снова разложено по папкам: папки больше не пропадают после смены пользователя на одном телефоне, после очистки браузера и при сбое связи во время их загрузки. Если на устройстве технолога не осталось своих папок, берутся общие, а пустая раскладка остальным не отправляется.'},

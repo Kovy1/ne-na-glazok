@@ -36,7 +36,7 @@ const SEED = (withSales) => {
   assert.ok(/ТТК без выхода порции/.test(t), 'внимание: без выхода');
   await P.screenshot({ path: 'out/home_desktop.png', fullPage: true });
   // кнопка внимания ведёт в меню
-  await P.click('.hmatt button >> nth=0'); await P.waitForSelector('.mrow, .card.empty'); assert.ok(await P.evaluate(() => /menu|Меню/.test(document.querySelector('.tab[aria-selected="true"]').textContent)));
+  await P.click('.hmatt button >> nth=0'); await P.waitForSelector('.mrow[data-rid], .card.empty'); assert.ok(await P.evaluate(() => /menu|Меню/.test(document.querySelector('.tab[aria-selected="true"]').textContent)));
   assert.deepStrictEqual(P.errs, []);
   // 2. без продаж
   P = await mk({ width: 390, height: 844 }, false);
