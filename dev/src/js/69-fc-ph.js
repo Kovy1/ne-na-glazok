@@ -65,6 +65,8 @@ function fcRowLink(v,st){
   st=st||fcRc().st[v.id]||{};
   if(st.s==='other'||st.s==='rej')return'';
   if(st.s==='ok')return S.ings[st.ing||v.ing]?(st.ing||v.ing):'';
+  var rz=nmResolve(v.nm,'');      /* этап 4: решение по позиции 1С («одно и то же», отдельное сырьё, отвязано) */
+  if(rz)return rz.ing&&S.ings[rz.ing]?rz.ing:'';
   if(!v.ph){var m=fcMatch('i',v.nm,v.code);return m.id||'';}
   var mp=S.fc.map[fcMapKey('i',v.nm,'')];
   if(mp==='-')return'';
@@ -145,6 +147,14 @@ function prSrc(id,g){
   }
   return o;
 }
+/* какие позиции 1С дали цену: при нескольких — отмечено, решено ли «Это одно и то же» (этап 4) */
+function prSrcPos(o){
+  var it=o.it,nm=(it.pn&&it.pn.length)?it.pn:[String(it.nm||'').replace(/\s\(\+\d+\)$/,'')],u=it.pu||[];
+  var t=nm.map(function(n,i){return n+(u[i]?' ('+nmUnit(u[i])+')':'');}).join('; ');
+  if(nm.length<2){var e=nmGet(nm[0]);return t+(e?' · '+(NM_ST[e.s]||e.s)+': '+e.by+', '+pfDate(e.at):'');}
+  var es=nm.map(function(n){return nmGet(n);}),ok=es.every(function(e){return e&&e.s==='same'&&e.ing===it.ing;});
+  return t+(ok?' · подтверждено «Это одно и то же»: '+es[0].by+', '+pfDate(es[0].at)+(es[0].why?' (причина: '+es[0].why+')':''):' · несколько разных позиций 1С: цена посчитана по ним вместе при прежней загрузке; нужно решение в «Цены → Смешанные номенклатуры»');
+}
 function prSrcHtml(id,g){
   var o=prSrc(id,g);if(!o)return'';
   var b1=o.kind==='1c'?'<span class="psb psb1c" title="Цена из загрузки 1С">1С</span>':'<span class="psb psbman" title="Цена введена вручную или не из загрузки 1С">'+(o.pin?'закреплена':'вручную')+'</span>';
@@ -155,6 +165,7 @@ function prSrcHtml(id,g){
     L.push(['Период',fcIsoRu(b.from)+' – '+fcIsoRu(b.to)+' · '+(PH_RULES[b.rule]||'')]);
     L.push(['Объект',o.objs.join(', ')]);
     L.push(['Поставщик',o.sups.join(', ')||'без поставщика']);
+    L.push(['Позиция 1С',prSrcPos(o)]);
     L.push(['Документ','документ не указан в отчёте (в загрузке цен '+FC_NOFILE+')']);
     if(o.last)L.push(['Дата строки','последняя закупка '+fcIsoRu(o.last.d)+': '+o.last.sup+', '+fmt(o.last.kg,3)+' кг × '+money(o.last.pk)+' ₽/кг (строк закупки: '+o.n+')']);
     L.push(['Подтверждение',o.conf?o.conf.by+', '+pfDate(o.conf.at)+' (подтверждено строк: '+o.nOk+')':'строки прихода не подтверждены (Фудкост → «Строки прихода»)']);
@@ -290,7 +301,7 @@ function fcRowsMixHtml(D,edit){
   return h+'</tbody></table></details>';
 }
 /* массовое подтверждение — только точные совпадения названия, не смешанные, без аномалий, с предпросмотром */
-function fcRowsBulkList(D){return D.list.filter(function(v){return!v.st&&!v.mix&&!v.an&&fcRowExact(v);});}
+function fcRowsBulkList(D){return D.list.filter(function(v){return!v.st&&!v.mix&&!v.an&&fcRowExact(v)&&!nmConflict(v.nm,S.ings[fcRowLink(v)].name).length;});}      /* этап 4: синоним с другим сортом, состоянием, жирностью — не массово */
 function fcRowsBulkHtml(D,edit){
   if(!edit)return'';
   var L=fcRowsBulkList(D),f=fcRf();if(!L.length)return'';

@@ -99,6 +99,7 @@ function c1Row(x){
   r.old=isNew?null:pricePerKg(S.ings[x.ing],curRegion());
   r.isNew=isNew;
   r.st=(isNew||x.sure||x.how==='manual')?'ok':'check';
+  if(r.st==='ok'&&!isNew&&c1MixMap()[x.ing])r.st='mix';      /* этап 4: разные позиции 1С на одно сырьё — без решения не загружаются */
   r.san=c1Sanity(cv.lines,r.pr,r.old);
   /* подозрительная цена не загружается, пока человек не подтвердит именно это значение или не исключит ошибочную строку */
   r.priceOk=x.okPr!=null&&r.pr!==null&&Math.abs(x.okPr-r.pr)<0.01;
@@ -124,10 +125,17 @@ function c1Start(parsed,fileName){
   if(!parsed.items.length||!parsed.lines){c1Reject(parsed.items.length?'В файле «'+fileName+'» нет строк закупок: '+parsed.items.length+' строк позиций без дат, цен и поставщиков. Такие строки как цены не загружаются.':'В файле «'+fileName+'» не нашлось позиций с закупками.',fileName);return;}
   S.c1Rej=null;
   var items=parsed.items.map(function(it,i){
+    /* этап 4: автоматически — только точное название, сохранённый синоним или решение человека; похожесть — только предложение */
+    var rz=nmResolve(it.name,it.unit);
+    if(rz&&rz.how==='conf')return{i:i,ing:rz.ing,how:'conf',score:1,guess:rz.ing,sure:true,remember:false,packUser:0,edit:false,add:false,skip:false,nmE:rz.e};
+    if(rz&&rz.how==='off')return{i:i,ing:'',how:'none',score:0,guess:'',sure:false,remember:false,packUser:0,edit:false,add:false,skip:false,nmE:rz.e};
     var mt=c1Match(it.name,S.ings),pick=mt.id,sure=false;
-    if(mt.how==='fuzzy'&&mt.score<0.6)pick='';
-    if(pick)sure=mt.how==='alias'||mt.how==='exact'||(mt.how==='fuzzy'&&mt.score>=0.8&&!mt.pct&&!mt.extra);
-    return{i:i,ing:pick,how:pick?mt.how:'none',score:mt.score,guess:mt.id,sure:sure,remember:sure&&mt.how==='fuzzy',packUser:0,edit:false,add:false,skip:false};
+    if(rz&&rz.how==='unit'){mt={id:rz.ing,how:'fuzzy',score:0};pick=rz.ing;}      /* решение было для другой единицы: только предложение */
+    if(mt.how==='fuzzy'&&mt.score<0.6&&!(rz&&rz.how==='unit'))pick='';
+    if(pick)sure=mt.how==='alias'||mt.how==='exact';
+    var cf=(pick&&mt.how==='alias')?nmConflict(it.name,S.ings[pick].name):[];
+    if(cf.length)sure=false;      /* синоним есть, но признаки различаются (сорт, состояние, жирность…): только с подтверждением */
+    return{i:i,ing:pick,how:pick?mt.how:'none',score:mt.score,guess:mt.id,sure:sure,remember:false,packUser:0,edit:false,add:false,skip:false,nmE:rz?rz.e:null,cf:cf};
   });
   var rule=lsGet('kbzhu:c1rule');
   S.c1={file:fileName,parsed:parsed,items:items,rule:PH_RULES[rule]?rule:'avg',open:null,objs:c1Objs(parsed),dropLegacy:true};
@@ -198,10 +206,27 @@ function pcSign(p){return p>0?'▲':(p<0?'▼':'=');}
 function pcCls(p){return p>=0.5?'up':(p<=-0.5?'dn':'eq');}
 function pcTxt(p){return p===null||p===undefined||!isFinite(p)?'':pcSign(Math.abs(p)<0.05?0:p)+' '+signed(p,1)+' %';}
 function c1StatHtml(st,x){
-  var m={ok:(x.add&&!x.ing)?['warn','Новое сырьё']:['ok',x.how==='alias'?'Запомнено':'Совпало'],check:['warn','Подтвердите'],price:['bad','Проверьте цену'],done:['ok','Загружено'],mass:['warn','Нужна масса'],dens:['warn','Нужна плотность'],none:['bad','Не найдено'],skip:['neutral','Не вносить'],empty:['neutral','Нет закупок']}[st];
+  var m={ok:(x.add&&!x.ing)?['warn','Новое сырьё']:['ok',x.how==='alias'?'Запомнено':(x.how==='conf'?'Подтверждено ранее':(x.how==='manual'?'Подтверждено':'Совпало'))],check:['warn','Требует решения'],mix:['bad','Требует решения'],price:['bad','Проверьте цену'],done:['ok','Загружено'],mass:['warn','Нужна масса'],dens:['warn','Нужна плотность'],none:['bad','Не найдено'],skip:['neutral','Не вносить'],empty:['neutral','Нет закупок']}[st];
   return'<span class="tstat '+m[0]+'">'+m[1]+'</span>';
 }
 /* несколько позиций 1С выбрали одно и то же сырьё: цена станет общей, а ошибка автоподбора незаметной */
+/* этап 4: группы, которые без решения не загружаются — несколько разных позиций 1С (название или единица) связаны с одним сырьём.
+   Учитываются только связи (точные, синонимы, подтверждённые), а не предложения по похожести. Одинаковые название и единица — не смешение */
+function c1MixMap(){
+  var t=S.c1,by={},out={};if(!t)return out;
+  t.items.forEach(function(x,i){
+    var it=t.parsed.items[i];
+    if(!x.ing||x.skip||x.add||!S.ings[x.ing]||!it.lines.length||!(x.sure||x.how==='manual'))return;
+    (by[x.ing]||(by[x.ing]=[])).push(i);
+  });
+  Object.keys(by).forEach(function(id){
+    var L=by[id],ks={};L.forEach(function(i){var it=t.parsed.items[i];ks[normKey(it.name)+'|'+it.unit]=1;});
+    if(Object.keys(ks).length<2)return;
+    if(L.every(function(i){var it=t.parsed.items[i],e=nmGet(it.name);return e&&e.s==='same'&&e.ing===id&&nmUnitOk(e,it.unit);}))return;
+    out[id]=L;
+  });
+  return out;
+}
 function c1Shared(){
   var t=S.c1,by={};
   if(!t)return{};
@@ -239,7 +264,10 @@ function c1RowHtml(i,r,optsHtml){
     sel=(((!x.ing)||r.st==='check')&&x.guess&&S.ings[x.guess]?'<span class="tsub">'+(x.ing?'Предложено: ':'Похоже: ')+'<b>'+esc(S.ings[x.guess].name)+'</b> <button class="btn mini" data-act="c1Take" data-edit data-i="'+i+'" title="Подтвердить это сырьё: цена загрузится и (если отмечено) название запомнится">Подтвердить</button></span>':'')
       +pickerHtml('c1Ing','c1i:'+i,x.add&&!x.ing?'':cur,'Сырьё из базы для «'+it.name+'»','Поиск по базе…','new|c1')+btns(true,true);
   }
-  if(x.ing&&!x.skip){
+  if(x.cf&&x.cf.length&&r.st==='check')sel+='<small class="warnt">синоним сохранён, но различается: '+esc(x.cf.join('; '))+'. Сам не связывается</small>';
+  if(x.nmE&&!x.ing&&!x.add&&!x.skip)sel+='<small class="muted">связь снята решением ('+esc(NM_ST[x.nmE.s]||x.nmE.s)+'), '+esc(x.nmE.by)+', '+esc(pfDate(x.nmE.at))+': выберите сырьё вручную</small>';
+  if(x.ing&&x.how==='conf'&&x.nmE)sel+='<small class="muted">решение: '+esc(NM_ST[x.nmE.s]||x.nmE.s)+', '+esc(x.nmE.by)+', '+esc(pfDate(x.nmE.at))+'</small>';
+  if(x.ing&&!x.skip&&r.st!=='mix'){
     var sh=c1Shared()[x.ing];
     if(sh)sel+='<small class="warnt c1sh">Это сырьё выбрано ещё у: '+sh.filter(function(j){return j!==i;}).slice(0,3).map(function(j){return esc(S.c1.parsed.items[j].name.replace(/\s+[-–]\s*(?:[-–]\s*)*$/,''));}).join('; ')+(sh.length>4?' и др.':'')+'. Цена станет общей: проверьте, что это одно и то же.</small>';
   }
@@ -277,7 +305,7 @@ function c1LinesHtml(i,x,it,r){
 function c1CardHtml(){
   var t=S.c1;if(!t)return'';
   var P=t.parsed,g=curRegion(),rows=t.items.map(c1Row);
-  var G={price:[],dens:[],mass:[],check:[],none:[],ok:[],empty:[],skip:[],'new':[],done:[]};
+  var G={price:[],dens:[],mass:[],check:[],mix:[],none:[],ok:[],empty:[],skip:[],'new':[],done:[]};
   rows.forEach(function(r,i){if(r.isNew&&r.st==='ok')G['new'].push(i);else G[r.st].push(i);});
   var ids=Object.keys(S.ings).sort(byName(S.ings));
   var optsHtml=ids.map(function(id){return'<option value="'+esc(id)+'">'+esc(S.ings[id].name||'Без названия')+'</option>';}).join('');
@@ -292,19 +320,21 @@ function c1CardHtml(){
     +'<p class="rgtag">Цены запишутся в регион «'+esc(regionName(g))+'»</p>'
     +'<dl class="kv"><div><dt>Период</dt><dd>'+(P.from?esc(c1DateRu(P.from)+' – '+c1DateRu(P.to)):'не найден')+'</dd></div><div><dt>Позиций</dt><dd>'+P.items.length+'</dd></div><div><dt>Закупок</dt><dd>'+nl+'</dd></div><div><dt>Поставщиков</dt><dd>'+Object.keys(sup).length+'</dd></div></dl>'
     +'<p class="hint" style="margin-top:10px">Файл «'+esc(t.file)+'»'+(P.wh?', склад «'+esc(P.wh)+'»':'')+'.</p>'
+    +nmCoverHtml(nmC1Cover(t,rows),'Покрытие выгрузки','Позиции без связи и требующие решения в базу и себестоимость не попадают; остальные загружаются: загрузка не блокируется.')
     +c1ObjsHtml(t)
     +'<div class="fgrid" style="margin-top:12px"><label class="field w280"><span class="lbl">Какую цену записать в базу</span><select data-act="c1Rule" data-edit data-fk="c1rule">'
     +Object.keys(PH_RULES).map(function(k){return'<option value="'+k+'"'+(k===t.rule?' selected':'')+'>'+PH_RULES[k]+'</option>';}).join('')+'</select></label>'
     +'<p class="hint" style="margin:0;align-self:end;flex:2 1 280px">'+C1_RULE_HINT[t.rule]+'</p></div>'
     +block('price','Проверьте цену: она сильно отличается от цены в базе или от других закупок. Сверьте с накладной, исключите ошибочную строку или подтвердите',G.price)
-    +block('dens','Нужна плотность: введите её или примите допущение «1 л = 1 кг» (цены этих позиций не загрузятся)',G.dens)+block('mass','Нужна масса штуки',G.mass)+block('check','Подтвердите соответствие: цены этих позиций не загрузятся, пока вы не подтвердите',G.check)+(G.none.length?'<div class="btns" style="margin:10px 0 4px"><button class="btn" data-act="c1NewAll" data-edit>＋ Добавить все ненайденные как новое сырьё · '+G.none.length+'</button></div>':'')
+    +block('dens','Нужна плотность: введите её или примите допущение «1 л = 1 кг» (цены этих позиций не загрузятся)',G.dens)+block('mass','Нужна масса штуки',G.mass)+c1MixHtml(rows,optsHtml)+block('check','Требуют решения: название похоже, но не совпадает полностью. Похожесть связи не создаёт: подтвердите, выберите другое сырьё или создайте новое',G.check)+(G.none.length?'<div class="btns" style="margin:10px 0 4px"><button class="btn" data-act="c1NewAll" data-edit>＋ Добавить все ненайденные как новое сырьё · '+G.none.length+'</button></div>'+c1NewAllPvHtml():'')
     +block('none','Не найдено в базе: выберите сырьё или добавьте как новое',G.none)+block('new','Будут добавлены как новое сырьё',G['new'])+block('ok','Совпали с базой',G.ok)+block('done','Уже загружено',G.done)+block('empty','Без закупок с ценой и количеством',G.empty)+block('skip','Не вносить: цены этих позиций не загрузятся',G.skip);
   var notes=[];
   if(!P.from)notes.push(['bad','В отчёте не найден период («Период: дд.мм.гггг - дд.мм.гггг»), загрузка невозможна. Сформируйте отчёт с указанием периода.']);
   if(P.total!==null)notes.push([P.ok?'good':'warn',P.ok?'Итог отчёта сошёлся с суммой по позициям: все строки распознаны.':'Итог отчёта ('+fmt(P.total,2)+') не сходится с суммой по позициям ('+fmt(P.sum,2)+'): часть строк могла не распознаться.']);
   P.issues.slice(0,4).forEach(function(s){if(!/^Итог отчёта/.test(s))notes.push(['warn',esc(s)]);});
   if(G.none.length)notes.push(['warn','Сырьё не выбрано в '+G.none.length+' позициях: их цены не загрузятся. Выберите сырьё из базы или добавьте как новое.']);
-  var shr=c1Shared(),shk=Object.keys(shr);
+  if(G.mix.length)notes.push(['bad','Несколько разных позиций 1С связаны с одним сырьём у '+G.mix.length+' поз.: без решения они не загрузятся и не усреднятся. Выберите «Это одно и то же», «Это разные позиции», «Отвязать» или создайте отдельное сырьё.']);
+  var shr=c1Shared(),shk=Object.keys(shr).filter(function(k){return!c1MixMap()[k];});
   if(shk.length)notes.push(['warn','Несколько позиций 1С отнесены к одному сырью ('+shk.length+'): '+shk.slice(0,3).map(function(k){return'«'+esc(S.ings[k].name)+'» ← '+shr[k].length+' поз.';}).join('; ')+(shk.length>3?' и др.':'')+'. Цена такого сырья будет общей; если позиции разные (например, красный и обычный лук), выберите для одной из них другое сырьё или «Новое».']);
   var nNew=rows.filter(function(r){return r.isNew;}).length;
   if(nNew)notes.push(['warn','Новое сырьё ('+nNew+') добавится в базу с нулевыми значениями КБЖУ и пометкой «Ориентир»; цена запишется в регион «'+esc(regionName(g))+'». Заполните КБЖУ на вкладке «КБЖУ и потери»: там же нормы потерь (х/о, варка и др.), они подставляются по справочнику, где название узнано, их стоит проверить.']);
@@ -313,7 +343,7 @@ function c1CardHtml(){
   if(nDa)notes.push(['warn','Принято допущение «1 л = 1 кг» у '+nDa+' позиций: цена за кг у них приблизительная, пометка сохранится в сырье и в расчётах себестоимости.']);
   if(G.price.length)notes.push(['bad','Подозрительная цена у '+G.price.length+' поз.: она не загрузится, пока вы не нажмёте «Цена верна», не исключите ошибочную закупку или не выберете «Не вносить». Так ошибка прихода (например, лук по 1000 ₽) не попадёт в себестоимость.']);
   if(G.mass.length)notes.push(['warn','У '+G.mass.length+' штучных позиций не указана масса штуки: без неё цену за килограмм не посчитать.']);
-  if(G.check.length)notes.push(['warn','Не подтверждено соответствие у '+G.check.length+' позиций: их цены не загрузятся. Подтвердите предложенное сырьё, выберите другое, создайте новое или нажмите «Не вносить».']);
+  if(G.check.length)notes.push(['warn','Требуют решения (похожее название) '+G.check.length+' позиций: их цены не загрузятся. Подтвердите предложенное сырьё, выберите другое, создайте новое или нажмите «Не вносить».']);
   notes.push(['good','К загрузке готово цен: '+ready+' из '+P.items.length+' (уверенные совпадения и подтверждённые вами). Цены региона «'+esc(regionName(g))+'» у этих позиций будут заменены, остальные не изменятся.']);
   if(P.from){
     var latest=0,pk0=phId(g,P.from,P.to);
@@ -329,14 +359,14 @@ function c1CardHtml(){
    В историю цен идут только уверенные совпадения и позиции, подтверждённые человеком; строки «Подтвердите» не загружаются */
 function c1Plan(dry){
   var t=S.c1,g=curRegion(),P=t.parsed,rows=t.items.map(c1Row),pkey=P.from?phId(g,P.from,P.to):'';
-  var pl={g:g,P:P,rows:rows,err:'',nNew:0,nConf:0,skipped:{price:0,check:0,none:0,mass:0,dens:0,empty:0,skip:0},built:[],changes:[],same:0,kept:0,mine:{},legacyDrop:'',ingOf:[],made:{},newName:{},rem:0};
+  var pl={g:g,P:P,rows:rows,err:'',nNew:0,nConf:0,skipped:{price:0,check:0,mix:0,none:0,mass:0,dens:0,empty:0,skip:0},built:[],changes:[],same:0,kept:0,mine:{},legacyDrop:'',ingOf:[],made:{},newName:{},rem:0};
   if(!pkey){pl.err='В отчёте не найден период';return pl;}
   rows.forEach(function(r){if(r.st==='ok')pl.nConf++;else if(pl.skipped[r.st]!==undefined)pl.skipped[r.st]++;});
   if(!pl.nConf){pl.err='Нечего загружать: нет подтверждённых позиций';return pl;}
   rows.forEach(function(r,i){
     var x=t.items[i];pl.ingOf[i]=x.ing;
     if(!r.isNew||r.st!=='ok')return;
-    var k=normKey(P.items[i].name);
+    var k=normKey(P.items[i].name)+'|'+P.items[i].unit;      /* этап 4: разные единицы — разное сырьё */
     if(!pl.made[k]){pl.made[k]=dry?('~'+k):addNewIng(P.items[i].name,'Добавлено из выгрузки 1С: значения КБЖУ не заполнены');pl.newName[pl.made[k]]=P.items[i].name;pl.nNew++;}
     pl.ingOf[i]=pl.made[k];
   });
@@ -405,7 +435,9 @@ function doC1Apply(){
     var x=t.items[i];
     if(!pl.picks[i])return;
     /* название запоминается только у подтверждённых позиций и только если отмечено «запомнить» */
-    if(r.st==='ok'&&x.remember&&x.how!=='alias'&&x.how!=='exact'){addAlias(pl.ingOf[i],P.items[i].name);rem++;}
+    if(r.st==='ok'&&x.remember&&x.how!=='alias'&&x.how!=='exact'&&x.how!=='conf'){addAlias(pl.ingOf[i],P.items[i].name);rem++;}
+    if(r.st==='ok'&&x.how==='manual'&&!r.isNew){var ne=nmGet(P.items[i].name);if(!ne||ne.ing!==pl.ingOf[i]||ne.s==='off'||ne.s==='sep')nmSet([{nm:P.items[i].name,u:P.items[i].unit}],'link',pl.ingOf[i],'подтверждено при загрузке цен','link');}
+    if(r.st==='ok'&&r.isNew){var ne2=nmGet(P.items[i].name);if(ne2&&ne2.ing!==pl.ingOf[i])nmSet([{nm:P.items[i].name,u:P.items[i].unit}],'own',pl.ingOf[i],'создано отдельное сырьё при загрузке цен','own');}      /* было «разные позиции» или «отвязано»: теперь своё сырьё */
     if(P.items[i].unit==='pc'&&x.packUser>0)c1MemoSet(P.items[i].name,x.packUser);
     if((r.st==='ok'||r.st==='done')&&S.ings[pl.ingOf[i]]&&(P.items[i].unit==='l'||P.items[i].unit==='ml')){
       var gi=S.ings[pl.ingOf[i]];
@@ -420,7 +452,7 @@ function doC1Apply(){
     if(failed)flash('История цен сохранена только у вас: в общую базу она не ушла'+((((S.sy.info&&S.sy.info.v)||0)<22)?'. Обновите скрипт общей базы до версии 22 (Личный кабинет)':''));
   });
   if(pl.legacyDrop)phDelete(pl.legacyDrop).then(function(ok){if(ok)renderAll();});
-  var nIng=Object.keys(pl.mine).length,open=pl.skipped.price+pl.skipped.check+pl.skipped.none+pl.skipped.mass+pl.skipped.dens;
+  var nIng=Object.keys(pl.mine).length,open=pl.skipped.price+pl.skipped.check+pl.skipped.mix+pl.skipped.none+pl.skipped.mass+pl.skipped.dens;
   /* загруженные позиции помечаем «Уже загружено»; неразобранные остаются в карточке: их можно подтвердить и загрузить позже */
   pl.rows.forEach(function(r,i){var x=t.items[i];if(r.st==='ok'){x.ing=pl.ingOf[i];x.done=true;if(r.isNew){x.add=false;x.how='manual';}}});
   if(open){t.confirm=false;t.open.done=false;}else S.c1=null;
@@ -432,7 +464,7 @@ function doC1Apply(){
 function c1ConfHtml(){
   var t=S.c1,pl=c1Plan(true),g=curRegion(),P=t.parsed;
   if(pl.err)return'<div class="c1conf" id="c1Conf"><p class="w-bad">'+esc(pl.err)+'</p><div class="btns"><button class="btn" data-act="c1Back">Назад к проверке</button></div></div>';
-  var sk=pl.skipped,nSk=sk.price+sk.check+sk.none+sk.mass+sk.dens+sk.empty+sk.skip;
+  var sk=pl.skipped,nSk=sk.price+sk.check+sk.mix+sk.none+sk.mass+sk.dens+sk.empty+sk.skip;
   var objs=pl.built.map(function(b){return esc(b.obj||'без указания объекта')+' ('+b.it.length+' поз.)';}).join('; ');
   var up=pl.changes.filter(function(c){return c.was!==null&&!c.same&&c.now>c.was;}).length,dn=pl.changes.filter(function(c){return c.was!==null&&!c.same&&c.now<c.was;}).length,nn=pl.changes.filter(function(c){return c.was===null;}).length;
   /* сверка всех позиций: сначала самые большие изменения, в конце без изменений; список целиком, без сокращения */
@@ -441,8 +473,8 @@ function c1ConfHtml(){
   var h='<div class="c1conf" id="c1Conf"><h3>Проверьте перед загрузкой</h3>'
     +'<dl class="kv"><div><dt>Регион</dt><dd>'+esc(regionName(g))+'</dd></div><div><dt>Объект</dt><dd>'+objs+'</dd></div><div><dt>Период</dt><dd>'+esc(c1DateRu(P.from)+' – '+c1DateRu(P.to))+'</dd></div>'
     +'<div><dt>Загрузится строк</dt><dd>'+pl.nConf+(pl.nNew?' (новое сырьё: '+pl.nNew+')':'')+'</dd></div>'
-    +'<div><dt>Не загрузится</dt><dd>'+nSk+(nSk?' ('+[sk.price?'цена не проверена '+sk.price:'',sk.check?'не подтверждено '+sk.check:'',sk.none?'не найдено '+sk.none:'',sk.mass?'нет массы штуки '+sk.mass:'',sk.skip?'не вносить '+sk.skip:'',sk.empty?'без закупок '+sk.empty:''].filter(Boolean).join(', ')+')':'')+'</dd></div></dl>';
-  if(nSk&&(sk.price||sk.check||sk.none||sk.mass||sk.dens))h+='<p class="hint">Неразобранные строки останутся в карточке: их можно подтвердить и загрузить позже.</p>';
+    +'<div><dt>Не загрузится</dt><dd>'+nSk+(nSk?' ('+[sk.price?'цена не проверена '+sk.price:'',sk.check?'не подтверждено '+sk.check:'',sk.mix?'смешанные, требуют решения '+sk.mix:'',sk.none?'не найдено '+sk.none:'',sk.mass?'нет массы штуки '+sk.mass:'',sk.skip?'не вносить '+sk.skip:'',sk.empty?'без закупок '+sk.empty:''].filter(Boolean).join(', ')+')':'')+'</dd></div></dl>';
+  if(nSk&&(sk.price||sk.check||sk.mix||sk.none||sk.mass||sk.dens))h+='<p class="hint">Неразобранные строки останутся в карточке: их можно подтвердить и загрузить позже.</p>';
   if(pl.nDens)h+='<p class="w-warn" style="margin:6px 0">Объём принят за массу (1 л = 1 кг, плотность не задана) у '+pl.nDens+' поз.: цена за кг у них приблизительная.</p>';
   h+='<p class="rgnote">Цены в базе: вырастут у <b>'+up+'</b> · снизятся у <b>'+dn+'</b> · новых <b>'+nn+'</b> · без изменений <b>'+pl.same+'</b>'+(pl.kept?' · не изменятся <b>'+pl.kept+'</b> (в базе цена за более поздний период'+(pl.pinned?' или закреплена вручную: '+pl.pinned:'')+')':'')+'</p><p class="hint">Правило: текущая цена сырья — из загрузки с самой поздней датой начала периода (при равном начале — с более поздним концом). Цену можно закрепить вручную в «Цены и динамика» → таблица цен.</p>';
   if(ch.length){
@@ -591,6 +623,7 @@ function pBuyHtml(){
   var shown=rows.filter(function(r){return!f||ok(r.obj)===f;}),kg=0,sm=0;
   shown.forEach(function(r){kg+=r.kg;sm+=r.kg*r.pk;});
   h='<section class="card pbuy" id="pBuyCard"><div class="pbuyhd"><h2>Закупки: '+esc(S.ings[id].name||'Без названия')+'</h2><button class="btn mini" data-act="pBuyX">Закрыть</button></div>';
+  h+=nmIngLinksHtml(id);
   if(!rows.length)return h+'<p class="muted">В загруженных выгрузках 1С закупок по этому сырью нет: цена введена вручную или взята из прайса.</p></section>';
   h+='<p class="hint">Какие строки выгрузок 1С отнесены к этому сырью: когда куплено, на какой объект (склад) и у кого. Если строка попала сюда по ошибке, найдите её по колонке «Позиция в 1С» и привяжите к нужному сырью при следующей загрузке.</p>';
   if(objs.length>1){
@@ -607,9 +640,10 @@ function pBuyHtml(){
   return h;
 }
 function pviewHtml(bs){
-  var v=S.pview==='an'?'an':(S.pview==='obj'?'obj':'tbl'),no=phObjects(pAllRaw()).length;
+  var v=S.pview==='an'?'an':(S.pview==='obj'?'obj':(S.pview==='nm'?'nm':'tbl')),no=phObjects(pAllRaw()).length,nmo=bs.length?nmCountOpen():0;
   return'<div class="segs" role="tablist" aria-label="Вид"><button class="seg" role="tab" data-act="pview" data-k="tbl" aria-selected="'+(v==='tbl')+'">Актуальные цены</button><button class="seg" role="tab" data-act="pview" data-k="an" aria-selected="'+(v==='an')+'">Анализ изменений'+(bs.length?' · '+bs.length:'')+'</button>'
-    +((no>=2||v==='obj')?'<button class="seg" role="tab" data-act="pview" data-k="obj" aria-selected="'+(v==='obj')+'">По объектам'+(no>=2?' · '+no:'')+'</button>':'')+'</div>';
+    +((no>=2||v==='obj')?'<button class="seg" role="tab" data-act="pview" data-k="obj" aria-selected="'+(v==='obj')+'">По объектам'+(no>=2?' · '+no:'')+'</button>':'')
+    +((bs.length||v==='nm')?'<button class="seg" role="tab" data-act="pview" data-k="nm" aria-selected="'+(v==='nm')+'">Смешанные номенклатуры'+(nmo?' · '+nmo:'')+'</button>':'')+'</div>';
 }
 function cloudPriceHtml(){
   return'<details class="pgroup cloud" id="cloudPrice"'+(S.cloudOpenP?' open':'')+'><summary>Прайс по ссылке (Google Таблица, CSV)</summary>'
@@ -632,6 +666,7 @@ function viewPrices(){
   h+=mxBoxHtml()+mxNoteHtml()+'<div class="pbar">'+pviewHtml(bs)+'</div>';
   if(S.pview==='an')return h+pAnHtml(bs)+regionsHtml();
   if(S.pview==='obj')return h+pObjHtml()+regionsHtml();
+  if(S.pview==='nm')return h+pBuyHtml()+nmViewHtml()+regionsHtml();
   h+='<div class="tools"><label class="field grow"><span class="lbl">Поиск по названию, источнику и позиции прайса</span><input id="psearch" data-act="pSearch" data-fk="psearch" autocomplete="off" value="'+esc(S.pq||'')+'" placeholder="Например: говядина"></label>'
     +'<div class="chips" id="pchips" style="align-self:flex-end">'+pchipsHtml(bs,ix)+'</div>'
     +'<label class="field" style="flex:0 0 190px;align-self:flex-end"><span class="lbl">Порядок</span><select data-act="pSort" data-fk="psort"><option value="name"'+((S.psort||'name')==='name'?' selected':'')+'>По названию</option><option value="chg"'+(S.psort==='chg'?' selected':'')+'>По изменению цены</option><option value="price"'+(S.psort==='price'?' selected':'')+'>По цене за кг</option></select></label></div>';

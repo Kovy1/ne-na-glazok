@@ -306,6 +306,7 @@ function normPh(d){
     var pv=nn(x.pv);if(pv>0)e.pv=round4(pv);
     if(x.da)e.da=1;      /* цена посчитана при допущении «1 л = 1 кг» */
     if(Array.isArray(x.pn)&&x.pn.length)e.pn=x.pn.slice(0,12).map(function(n){return String(n).slice(0,120);});
+    if(Array.isArray(x.pu)&&x.pu.length)e.pu=x.pu.slice(0,12).map(function(u){return C1_UNIT_NAME[u]?u:'';});      /* этап 4 (необязательное): единица 1С каждой позиции, как pn */
     (Array.isArray(x.ln)?x.ln:[]).slice(0,600).forEach(function(l){
       if(!Array.isArray(l)||!isIso(l[0]))return;
       var si=Math.floor(Number(l[1])),pk=nn(l[2]),kg=nn(l[3]);
@@ -332,9 +333,10 @@ function phBuild(items,picks,o){
     var cv=c1Conv(it,pk.packG||0,pk.dens||0);
     if(!cv.ok){skipped++;return;}
     var e=byIng[pk.ing];
-    if(!e){e=byIng[pk.ing]={ing:pk.ing,nm:it.name,n:0,ln:[],pn:[]};order.push(pk.ing);}
+    if(!e){e=byIng[pk.ing]={ing:pk.ing,nm:it.name,n:0,ln:[],pn:[],pu:[]};order.push(pk.ing);}
     e.n++;if(pk.dAsm)e.da=1;
-    var pi=e.pn.length<12?e.pn.push(String(it.name||'').slice(0,120))-1:-1;   /* какая позиция 1С дала строку закупки: чтобы проверить, куда её отнесло */
+    var pi=e.pn.length<12?e.pn.push(String(it.name||'').slice(0,120))-1:-1;
+    if(pi>=0)e.pu[pi]=C1_UNIT_NAME[it.unit]?it.unit:'';   /* какая позиция 1С дала строку закупки: чтобы проверить, куда её отнесло */
     cv.lines.forEach(function(l){
       var s=l.sup||'без поставщика';
       if(!Object.prototype.hasOwnProperty.call(supIx,s)){supIx[s]=sup.length;sup.push(s);}
@@ -345,6 +347,7 @@ function phBuild(items,picks,o){
     var e=byIng[id],lines=e.ln.map(function(x){return{d:x[0],pk:x[2],kg:x[3]};}),pr=c1Pick(lines,o.rule||'avg');
     var r={ing:id,nm:e.nm+(e.n>1?' (+'+(e.n-1)+')':''),pr:round4(pr),ln:e.ln};
     if(e.pn.length>1)r.pn=e.pn;
+    if(e.pu.length&&e.pu.some(Boolean))r.pu=e.pu;
     if(e.da)r.da=1;
     if(o.base&&o.base[id]>0)r.pv=round4(o.base[id]);
     return r;

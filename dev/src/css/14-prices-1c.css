@@ -179,3 +179,21 @@ td.sups b{font-weight:500}
 .spin summary{cursor:pointer}
 .spin ul{margin:4px 0 0;padding-left:18px}
 @media (max-width:700px){.sprow{grid-template-columns:minmax(0,1fr)}}
+/* этап 4: смешанные номенклатуры */
+.nmcov{margin:12px 0 4px}
+.nmcov .kv{margin-top:6px}
+.nmgrp{border:1px solid var(--line);border-radius:8px;padding:12px;margin:10px 0}
+.nmgrp.open{border-color:var(--bad)}
+.nmgh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.nmgh .h3{margin:0}
+.nmwhy{margin:6px 0;font-size:13px}
+.nmpos{border-top:1px solid var(--line);padding:8px 0;display:grid;gap:4px}
+.nmpn b{font-weight:600}
+.nmpn small,.nmps small,.nmpst small,.nmdf small{display:block;color:var(--ink-2);font-size:12px}
+.nmpd{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}
+.nmpst{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.nmask{border:1px solid var(--warn);background:var(--warn-soft);border-radius:8px;padding:10px 12px;margin:10px 0}
+.nmask p{margin:0 0 6px}
+.nmre{display:inline-flex;gap:6px;align-items:center;min-width:240px;flex:1 1 240px}
+.nmre .ipick{flex:1}
+.nmsub{margin:16px 0 6px}

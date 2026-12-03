@@ -867,6 +867,24 @@ td.sups b{font-weight:500}
 .spin summary{cursor:pointer}
 .spin ul{margin:4px 0 0;padding-left:18px}
 @media (max-width:700px){.sprow{grid-template-columns:minmax(0,1fr)}}
+/* этап 4: смешанные номенклатуры */
+.nmcov{margin:12px 0 4px}
+.nmcov .kv{margin-top:6px}
+.nmgrp{border:1px solid var(--line);border-radius:8px;padding:12px;margin:10px 0}
+.nmgrp.open{border-color:var(--bad)}
+.nmgh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.nmgh .h3{margin:0}
+.nmwhy{margin:6px 0;font-size:13px}
+.nmpos{border-top:1px solid var(--line);padding:8px 0;display:grid;gap:4px}
+.nmpn b{font-weight:600}
+.nmpn small,.nmps small,.nmpst small,.nmdf small{display:block;color:var(--ink-2);font-size:12px}
+.nmpd{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}
+.nmpst{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.nmask{border:1px solid var(--warn);background:var(--warn-soft);border-radius:8px;padding:10px 12px;margin:10px 0}
+.nmask p{margin:0 0 6px}
+.nmre{display:inline-flex;gap:6px;align-items:center;min-width:240px;flex:1 1 240px}
+.nmre .ipick{flex:1}
+.nmsub{margin:16px 0 6px}
 /*SKIN-START*/
 :root{--hero-a:#0b5a53; --hero-b:#118074; --r:14px;
   --sh1:0 1px 2px rgba(16,40,50,.05),0 10px 28px -14px rgba(16,40,50,.20);
@@ -2283,7 +2301,7 @@ try{
 }catch(e){fail=1;}
 window.__realLS=real;window.KBZHU_TEST=1;
 if(fail){window.stop();document.documentElement.innerHTML='<body style="font:16px sans-serif;padding:24px"><h2>Тестовая версия остановлена</h2><p>Браузер не дал отделить тестовые данные от рабочих, поэтому ничего не запущено. Рабочие данные не тронуты.</p></body>';throw new Error('test-isolation');}
-})();window.KBZHU_TEST_PROD="";window.KBZHU_SEED={"ings":{},"recipes":{}};window.KBZHU_BUILD=202612030338;</script>
+})();window.KBZHU_TEST_PROD="";window.KBZHU_SEED={"ings":{},"recipes":{}};window.KBZHU_BUILD=202612030654;</script>
 <script>
 (function(){
 'use strict';
@@ -4250,6 +4268,7 @@ function normPh(d){
     var pv=nn(x.pv);if(pv>0)e.pv=round4(pv);
     if(x.da)e.da=1;      /* цена посчитана при допущении «1 л = 1 кг» */
     if(Array.isArray(x.pn)&&x.pn.length)e.pn=x.pn.slice(0,12).map(function(n){return String(n).slice(0,120);});
+    if(Array.isArray(x.pu)&&x.pu.length)e.pu=x.pu.slice(0,12).map(function(u){return C1_UNIT_NAME[u]?u:'';});      /* этап 4 (необязательное): единица 1С каждой позиции, как pn */
     (Array.isArray(x.ln)?x.ln:[]).slice(0,600).forEach(function(l){
       if(!Array.isArray(l)||!isIso(l[0]))return;
       var si=Math.floor(Number(l[1])),pk=nn(l[2]),kg=nn(l[3]);
@@ -4276,9 +4295,10 @@ function phBuild(items,picks,o){
     var cv=c1Conv(it,pk.packG||0,pk.dens||0);
     if(!cv.ok){skipped++;return;}
     var e=byIng[pk.ing];
-    if(!e){e=byIng[pk.ing]={ing:pk.ing,nm:it.name,n:0,ln:[],pn:[]};order.push(pk.ing);}
+    if(!e){e=byIng[pk.ing]={ing:pk.ing,nm:it.name,n:0,ln:[],pn:[],pu:[]};order.push(pk.ing);}
     e.n++;if(pk.dAsm)e.da=1;
-    var pi=e.pn.length<12?e.pn.push(String(it.name||'').slice(0,120))-1:-1;   /* какая позиция 1С дала строку закупки: чтобы проверить, куда её отнесло */
+    var pi=e.pn.length<12?e.pn.push(String(it.name||'').slice(0,120))-1:-1;
+    if(pi>=0)e.pu[pi]=C1_UNIT_NAME[it.unit]?it.unit:'';   /* какая позиция 1С дала строку закупки: чтобы проверить, куда её отнесло */
     cv.lines.forEach(function(l){
       var s=l.sup||'без поставщика';
       if(!Object.prototype.hasOwnProperty.call(supIx,s)){supIx[s]=sup.length;sup.push(s);}
@@ -4289,6 +4309,7 @@ function phBuild(items,picks,o){
     var e=byIng[id],lines=e.ln.map(function(x){return{d:x[0],pk:x[2],kg:x[3]};}),pr=c1Pick(lines,o.rule||'avg');
     var r={ing:id,nm:e.nm+(e.n>1?' (+'+(e.n-1)+')':''),pr:round4(pr),ln:e.ln};
     if(e.pn.length>1)r.pn=e.pn;
+    if(e.pu.length&&e.pu.some(Boolean))r.pu=e.pu;
     if(e.da)r.da=1;
     if(o.base&&o.base[id]>0)r.pv=round4(o.base[id]);
     return r;
@@ -12746,7 +12767,7 @@ function usClick(act,b){
   return false;
 }
 /* единый номер выпуска: приложение (APP_REL) и скрипт общей базы (нужна версия не ниже SRV_NEED); обновление репозитория не обновляет скрипт */
-var APP_REL=100,SRV_NEED=28;
+var APP_REL=101,SRV_NEED=28;
 function syRelHtml(){
   var i=S.sy.info,v=i&&Number(i.v)||0;
   if(!syLinked()||!i||!syAdmin())return'';
@@ -14506,6 +14527,9 @@ function pickCommit(inp,v,q){
     else if(v==='__new__'){cx.ing='';cx.add=true;cx.skip=false;cx.how='new';cx.remember=false;}
     else{cx.ing=v;cx.add=false;cx.skip=false;cx.how=v?'manual':'none';cx.remember=!!v;}
     cx.edit=false;S.focusFk='c1i:'+cx.i;renderAll();
+  }else if(kind==='nmIng'){
+    if(!v||v===old||!S.ings[v]){pickClose(inp,true);return;}
+    nmRelink(String(inp.getAttribute('data-fk')||'').slice(4),v);
   }else if(kind==='ttkIng'){
     var ti=Number(inp.closest('.trow').getAttribute('data-i')),tx=S.ttk&&S.ttk.rows[ti];
     if(!tx){pickClose(inp,true);return;}
@@ -15447,6 +15471,7 @@ function c1Row(x){
   r.old=isNew?null:pricePerKg(S.ings[x.ing],curRegion());
   r.isNew=isNew;
   r.st=(isNew||x.sure||x.how==='manual')?'ok':'check';
+  if(r.st==='ok'&&!isNew&&c1MixMap()[x.ing])r.st='mix';      /* этап 4: разные позиции 1С на одно сырьё — без решения не загружаются */
   r.san=c1Sanity(cv.lines,r.pr,r.old);
   /* подозрительная цена не загружается, пока человек не подтвердит именно это значение или не исключит ошибочную строку */
   r.priceOk=x.okPr!=null&&r.pr!==null&&Math.abs(x.okPr-r.pr)<0.01;
@@ -15472,10 +15497,17 @@ function c1Start(parsed,fileName){
   if(!parsed.items.length||!parsed.lines){c1Reject(parsed.items.length?'В файле «'+fileName+'» нет строк закупок: '+parsed.items.length+' строк позиций без дат, цен и поставщиков. Такие строки как цены не загружаются.':'В файле «'+fileName+'» не нашлось позиций с закупками.',fileName);return;}
   S.c1Rej=null;
   var items=parsed.items.map(function(it,i){
+    /* этап 4: автоматически — только точное название, сохранённый синоним или решение человека; похожесть — только предложение */
+    var rz=nmResolve(it.name,it.unit);
+    if(rz&&rz.how==='conf')return{i:i,ing:rz.ing,how:'conf',score:1,guess:rz.ing,sure:true,remember:false,packUser:0,edit:false,add:false,skip:false,nmE:rz.e};
+    if(rz&&rz.how==='off')return{i:i,ing:'',how:'none',score:0,guess:'',sure:false,remember:false,packUser:0,edit:false,add:false,skip:false,nmE:rz.e};
     var mt=c1Match(it.name,S.ings),pick=mt.id,sure=false;
-    if(mt.how==='fuzzy'&&mt.score<0.6)pick='';
-    if(pick)sure=mt.how==='alias'||mt.how==='exact'||(mt.how==='fuzzy'&&mt.score>=0.8&&!mt.pct&&!mt.extra);
-    return{i:i,ing:pick,how:pick?mt.how:'none',score:mt.score,guess:mt.id,sure:sure,remember:sure&&mt.how==='fuzzy',packUser:0,edit:false,add:false,skip:false};
+    if(rz&&rz.how==='unit'){mt={id:rz.ing,how:'fuzzy',score:0};pick=rz.ing;}      /* решение было для другой единицы: только предложение */
+    if(mt.how==='fuzzy'&&mt.score<0.6&&!(rz&&rz.how==='unit'))pick='';
+    if(pick)sure=mt.how==='alias'||mt.how==='exact';
+    var cf=(pick&&mt.how==='alias')?nmConflict(it.name,S.ings[pick].name):[];
+    if(cf.length)sure=false;      /* синоним есть, но признаки различаются (сорт, состояние, жирность…): только с подтверждением */
+    return{i:i,ing:pick,how:pick?mt.how:'none',score:mt.score,guess:mt.id,sure:sure,remember:false,packUser:0,edit:false,add:false,skip:false,nmE:rz?rz.e:null,cf:cf};
   });
   var rule=lsGet('kbzhu:c1rule');
   S.c1={file:fileName,parsed:parsed,items:items,rule:PH_RULES[rule]?rule:'avg',open:null,objs:c1Objs(parsed),dropLegacy:true};
@@ -15546,10 +15578,27 @@ function pcSign(p){return p>0?'▲':(p<0?'▼':'=');}
 function pcCls(p){return p>=0.5?'up':(p<=-0.5?'dn':'eq');}
 function pcTxt(p){return p===null||p===undefined||!isFinite(p)?'':pcSign(Math.abs(p)<0.05?0:p)+' '+signed(p,1)+' %';}
 function c1StatHtml(st,x){
-  var m={ok:(x.add&&!x.ing)?['warn','Новое сырьё']:['ok',x.how==='alias'?'Запомнено':'Совпало'],check:['warn','Подтвердите'],price:['bad','Проверьте цену'],done:['ok','Загружено'],mass:['warn','Нужна масса'],dens:['warn','Нужна плотность'],none:['bad','Не найдено'],skip:['neutral','Не вносить'],empty:['neutral','Нет закупок']}[st];
+  var m={ok:(x.add&&!x.ing)?['warn','Новое сырьё']:['ok',x.how==='alias'?'Запомнено':(x.how==='conf'?'Подтверждено ранее':(x.how==='manual'?'Подтверждено':'Совпало'))],check:['warn','Требует решения'],mix:['bad','Требует решения'],price:['bad','Проверьте цену'],done:['ok','Загружено'],mass:['warn','Нужна масса'],dens:['warn','Нужна плотность'],none:['bad','Не найдено'],skip:['neutral','Не вносить'],empty:['neutral','Нет закупок']}[st];
   return'<span class="tstat '+m[0]+'">'+m[1]+'</span>';
 }
 /* несколько позиций 1С выбрали одно и то же сырьё: цена станет общей, а ошибка автоподбора незаметной */
+/* этап 4: группы, которые без решения не загружаются — несколько разных позиций 1С (название или единица) связаны с одним сырьём.
+   Учитываются только связи (точные, синонимы, подтверждённые), а не предложения по похожести. Одинаковые название и единица — не смешение */
+function c1MixMap(){
+  var t=S.c1,by={},out={};if(!t)return out;
+  t.items.forEach(function(x,i){
+    var it=t.parsed.items[i];
+    if(!x.ing||x.skip||x.add||!S.ings[x.ing]||!it.lines.length||!(x.sure||x.how==='manual'))return;
+    (by[x.ing]||(by[x.ing]=[])).push(i);
+  });
+  Object.keys(by).forEach(function(id){
+    var L=by[id],ks={};L.forEach(function(i){var it=t.parsed.items[i];ks[normKey(it.name)+'|'+it.unit]=1;});
+    if(Object.keys(ks).length<2)return;
+    if(L.every(function(i){var it=t.parsed.items[i],e=nmGet(it.name);return e&&e.s==='same'&&e.ing===id&&nmUnitOk(e,it.unit);}))return;
+    out[id]=L;
+  });
+  return out;
+}
 function c1Shared(){
   var t=S.c1,by={};
   if(!t)return{};
@@ -15587,7 +15636,10 @@ function c1RowHtml(i,r,optsHtml){
     sel=(((!x.ing)||r.st==='check')&&x.guess&&S.ings[x.guess]?'<span class="tsub">'+(x.ing?'Предложено: ':'Похоже: ')+'<b>'+esc(S.ings[x.guess].name)+'</b> <button class="btn mini" data-act="c1Take" data-edit data-i="'+i+'" title="Подтвердить это сырьё: цена загрузится и (если отмечено) название запомнится">Подтвердить</button></span>':'')
       +pickerHtml('c1Ing','c1i:'+i,x.add&&!x.ing?'':cur,'Сырьё из базы для «'+it.name+'»','Поиск по базе…','new|c1')+btns(true,true);
   }
-  if(x.ing&&!x.skip){
+  if(x.cf&&x.cf.length&&r.st==='check')sel+='<small class="warnt">синоним сохранён, но различается: '+esc(x.cf.join('; '))+'. Сам не связывается</small>';
+  if(x.nmE&&!x.ing&&!x.add&&!x.skip)sel+='<small class="muted">связь снята решением ('+esc(NM_ST[x.nmE.s]||x.nmE.s)+'), '+esc(x.nmE.by)+', '+esc(pfDate(x.nmE.at))+': выберите сырьё вручную</small>';
+  if(x.ing&&x.how==='conf'&&x.nmE)sel+='<small class="muted">решение: '+esc(NM_ST[x.nmE.s]||x.nmE.s)+', '+esc(x.nmE.by)+', '+esc(pfDate(x.nmE.at))+'</small>';
+  if(x.ing&&!x.skip&&r.st!=='mix'){
     var sh=c1Shared()[x.ing];
     if(sh)sel+='<small class="warnt c1sh">Это сырьё выбрано ещё у: '+sh.filter(function(j){return j!==i;}).slice(0,3).map(function(j){return esc(S.c1.parsed.items[j].name.replace(/\s+[-–]\s*(?:[-–]\s*)*$/,''));}).join('; ')+(sh.length>4?' и др.':'')+'. Цена станет общей: проверьте, что это одно и то же.</small>';
   }
@@ -15625,7 +15677,7 @@ function c1LinesHtml(i,x,it,r){
 function c1CardHtml(){
   var t=S.c1;if(!t)return'';
   var P=t.parsed,g=curRegion(),rows=t.items.map(c1Row);
-  var G={price:[],dens:[],mass:[],check:[],none:[],ok:[],empty:[],skip:[],'new':[],done:[]};
+  var G={price:[],dens:[],mass:[],check:[],mix:[],none:[],ok:[],empty:[],skip:[],'new':[],done:[]};
   rows.forEach(function(r,i){if(r.isNew&&r.st==='ok')G['new'].push(i);else G[r.st].push(i);});
   var ids=Object.keys(S.ings).sort(byName(S.ings));
   var optsHtml=ids.map(function(id){return'<option value="'+esc(id)+'">'+esc(S.ings[id].name||'Без названия')+'</option>';}).join('');
@@ -15640,19 +15692,21 @@ function c1CardHtml(){
     +'<p class="rgtag">Цены запишутся в регион «'+esc(regionName(g))+'»</p>'
     +'<dl class="kv"><div><dt>Период</dt><dd>'+(P.from?esc(c1DateRu(P.from)+' – '+c1DateRu(P.to)):'не найден')+'</dd></div><div><dt>Позиций</dt><dd>'+P.items.length+'</dd></div><div><dt>Закупок</dt><dd>'+nl+'</dd></div><div><dt>Поставщиков</dt><dd>'+Object.keys(sup).length+'</dd></div></dl>'
     +'<p class="hint" style="margin-top:10px">Файл «'+esc(t.file)+'»'+(P.wh?', склад «'+esc(P.wh)+'»':'')+'.</p>'
+    +nmCoverHtml(nmC1Cover(t,rows),'Покрытие выгрузки','Позиции без связи и требующие решения в базу и себестоимость не попадают; остальные загружаются: загрузка не блокируется.')
     +c1ObjsHtml(t)
     +'<div class="fgrid" style="margin-top:12px"><label class="field w280"><span class="lbl">Какую цену записать в базу</span><select data-act="c1Rule" data-edit data-fk="c1rule">'
     +Object.keys(PH_RULES).map(function(k){return'<option value="'+k+'"'+(k===t.rule?' selected':'')+'>'+PH_RULES[k]+'</option>';}).join('')+'</select></label>'
     +'<p class="hint" style="margin:0;align-self:end;flex:2 1 280px">'+C1_RULE_HINT[t.rule]+'</p></div>'
     +block('price','Проверьте цену: она сильно отличается от цены в базе или от других закупок. Сверьте с накладной, исключите ошибочную строку или подтвердите',G.price)
-    +block('dens','Нужна плотность: введите её или примите допущение «1 л = 1 кг» (цены этих позиций не загрузятся)',G.dens)+block('mass','Нужна масса штуки',G.mass)+block('check','Подтвердите соответствие: цены этих позиций не загрузятся, пока вы не подтвердите',G.check)+(G.none.length?'<div class="btns" style="margin:10px 0 4px"><button class="btn" data-act="c1NewAll" data-edit>＋ Добавить все ненайденные как новое сырьё · '+G.none.length+'</button></div>':'')
+    +block('dens','Нужна плотность: введите её или примите допущение «1 л = 1 кг» (цены этих позиций не загрузятся)',G.dens)+block('mass','Нужна масса штуки',G.mass)+c1MixHtml(rows,optsHtml)+block('check','Требуют решения: название похоже, но не совпадает полностью. Похожесть связи не создаёт: подтвердите, выберите другое сырьё или создайте новое',G.check)+(G.none.length?'<div class="btns" style="margin:10px 0 4px"><button class="btn" data-act="c1NewAll" data-edit>＋ Добавить все ненайденные как новое сырьё · '+G.none.length+'</button></div>'+c1NewAllPvHtml():'')
     +block('none','Не найдено в базе: выберите сырьё или добавьте как новое',G.none)+block('new','Будут добавлены как новое сырьё',G['new'])+block('ok','Совпали с базой',G.ok)+block('done','Уже загружено',G.done)+block('empty','Без закупок с ценой и количеством',G.empty)+block('skip','Не вносить: цены этих позиций не загрузятся',G.skip);
   var notes=[];
   if(!P.from)notes.push(['bad','В отчёте не найден период («Период: дд.мм.гггг - дд.мм.гггг»), загрузка невозможна. Сформируйте отчёт с указанием периода.']);
   if(P.total!==null)notes.push([P.ok?'good':'warn',P.ok?'Итог отчёта сошёлся с суммой по позициям: все строки распознаны.':'Итог отчёта ('+fmt(P.total,2)+') не сходится с суммой по позициям ('+fmt(P.sum,2)+'): часть строк могла не распознаться.']);
   P.issues.slice(0,4).forEach(function(s){if(!/^Итог отчёта/.test(s))notes.push(['warn',esc(s)]);});
   if(G.none.length)notes.push(['warn','Сырьё не выбрано в '+G.none.length+' позициях: их цены не загрузятся. Выберите сырьё из базы или добавьте как новое.']);
-  var shr=c1Shared(),shk=Object.keys(shr);
+  if(G.mix.length)notes.push(['bad','Несколько разных позиций 1С связаны с одним сырьём у '+G.mix.length+' поз.: без решения они не загрузятся и не усреднятся. Выберите «Это одно и то же», «Это разные позиции», «Отвязать» или создайте отдельное сырьё.']);
+  var shr=c1Shared(),shk=Object.keys(shr).filter(function(k){return!c1MixMap()[k];});
   if(shk.length)notes.push(['warn','Несколько позиций 1С отнесены к одному сырью ('+shk.length+'): '+shk.slice(0,3).map(function(k){return'«'+esc(S.ings[k].name)+'» ← '+shr[k].length+' поз.';}).join('; ')+(shk.length>3?' и др.':'')+'. Цена такого сырья будет общей; если позиции разные (например, красный и обычный лук), выберите для одной из них другое сырьё или «Новое».']);
   var nNew=rows.filter(function(r){return r.isNew;}).length;
   if(nNew)notes.push(['warn','Новое сырьё ('+nNew+') добавится в базу с нулевыми значениями КБЖУ и пометкой «Ориентир»; цена запишется в регион «'+esc(regionName(g))+'». Заполните КБЖУ на вкладке «КБЖУ и потери»: там же нормы потерь (х/о, варка и др.), они подставляются по справочнику, где название узнано, их стоит проверить.']);
@@ -15661,7 +15715,7 @@ function c1CardHtml(){
   if(nDa)notes.push(['warn','Принято допущение «1 л = 1 кг» у '+nDa+' позиций: цена за кг у них приблизительная, пометка сохранится в сырье и в расчётах себестоимости.']);
   if(G.price.length)notes.push(['bad','Подозрительная цена у '+G.price.length+' поз.: она не загрузится, пока вы не нажмёте «Цена верна», не исключите ошибочную закупку или не выберете «Не вносить». Так ошибка прихода (например, лук по 1000 ₽) не попадёт в себестоимость.']);
   if(G.mass.length)notes.push(['warn','У '+G.mass.length+' штучных позиций не указана масса штуки: без неё цену за килограмм не посчитать.']);
-  if(G.check.length)notes.push(['warn','Не подтверждено соответствие у '+G.check.length+' позиций: их цены не загрузятся. Подтвердите предложенное сырьё, выберите другое, создайте новое или нажмите «Не вносить».']);
+  if(G.check.length)notes.push(['warn','Требуют решения (похожее название) '+G.check.length+' позиций: их цены не загрузятся. Подтвердите предложенное сырьё, выберите другое, создайте новое или нажмите «Не вносить».']);
   notes.push(['good','К загрузке готово цен: '+ready+' из '+P.items.length+' (уверенные совпадения и подтверждённые вами). Цены региона «'+esc(regionName(g))+'» у этих позиций будут заменены, остальные не изменятся.']);
   if(P.from){
     var latest=0,pk0=phId(g,P.from,P.to);
@@ -15677,14 +15731,14 @@ function c1CardHtml(){
    В историю цен идут только уверенные совпадения и позиции, подтверждённые человеком; строки «Подтвердите» не загружаются */
 function c1Plan(dry){
   var t=S.c1,g=curRegion(),P=t.parsed,rows=t.items.map(c1Row),pkey=P.from?phId(g,P.from,P.to):'';
-  var pl={g:g,P:P,rows:rows,err:'',nNew:0,nConf:0,skipped:{price:0,check:0,none:0,mass:0,dens:0,empty:0,skip:0},built:[],changes:[],same:0,kept:0,mine:{},legacyDrop:'',ingOf:[],made:{},newName:{},rem:0};
+  var pl={g:g,P:P,rows:rows,err:'',nNew:0,nConf:0,skipped:{price:0,check:0,mix:0,none:0,mass:0,dens:0,empty:0,skip:0},built:[],changes:[],same:0,kept:0,mine:{},legacyDrop:'',ingOf:[],made:{},newName:{},rem:0};
   if(!pkey){pl.err='В отчёте не найден период';return pl;}
   rows.forEach(function(r){if(r.st==='ok')pl.nConf++;else if(pl.skipped[r.st]!==undefined)pl.skipped[r.st]++;});
   if(!pl.nConf){pl.err='Нечего загружать: нет подтверждённых позиций';return pl;}
   rows.forEach(function(r,i){
     var x=t.items[i];pl.ingOf[i]=x.ing;
     if(!r.isNew||r.st!=='ok')return;
-    var k=normKey(P.items[i].name);
+    var k=normKey(P.items[i].name)+'|'+P.items[i].unit;      /* этап 4: разные единицы — разное сырьё */
     if(!pl.made[k]){pl.made[k]=dry?('~'+k):addNewIng(P.items[i].name,'Добавлено из выгрузки 1С: значения КБЖУ не заполнены');pl.newName[pl.made[k]]=P.items[i].name;pl.nNew++;}
     pl.ingOf[i]=pl.made[k];
   });
@@ -15753,7 +15807,9 @@ function doC1Apply(){
     var x=t.items[i];
     if(!pl.picks[i])return;
     /* название запоминается только у подтверждённых позиций и только если отмечено «запомнить» */
-    if(r.st==='ok'&&x.remember&&x.how!=='alias'&&x.how!=='exact'){addAlias(pl.ingOf[i],P.items[i].name);rem++;}
+    if(r.st==='ok'&&x.remember&&x.how!=='alias'&&x.how!=='exact'&&x.how!=='conf'){addAlias(pl.ingOf[i],P.items[i].name);rem++;}
+    if(r.st==='ok'&&x.how==='manual'&&!r.isNew){var ne=nmGet(P.items[i].name);if(!ne||ne.ing!==pl.ingOf[i]||ne.s==='off'||ne.s==='sep')nmSet([{nm:P.items[i].name,u:P.items[i].unit}],'link',pl.ingOf[i],'подтверждено при загрузке цен','link');}
+    if(r.st==='ok'&&r.isNew){var ne2=nmGet(P.items[i].name);if(ne2&&ne2.ing!==pl.ingOf[i])nmSet([{nm:P.items[i].name,u:P.items[i].unit}],'own',pl.ingOf[i],'создано отдельное сырьё при загрузке цен','own');}      /* было «разные позиции» или «отвязано»: теперь своё сырьё */
     if(P.items[i].unit==='pc'&&x.packUser>0)c1MemoSet(P.items[i].name,x.packUser);
     if((r.st==='ok'||r.st==='done')&&S.ings[pl.ingOf[i]]&&(P.items[i].unit==='l'||P.items[i].unit==='ml')){
       var gi=S.ings[pl.ingOf[i]];
@@ -15768,7 +15824,7 @@ function doC1Apply(){
     if(failed)flash('История цен сохранена только у вас: в общую базу она не ушла'+((((S.sy.info&&S.sy.info.v)||0)<22)?'. Обновите скрипт общей базы до версии 22 (Личный кабинет)':''));
   });
   if(pl.legacyDrop)phDelete(pl.legacyDrop).then(function(ok){if(ok)renderAll();});
-  var nIng=Object.keys(pl.mine).length,open=pl.skipped.price+pl.skipped.check+pl.skipped.none+pl.skipped.mass+pl.skipped.dens;
+  var nIng=Object.keys(pl.mine).length,open=pl.skipped.price+pl.skipped.check+pl.skipped.mix+pl.skipped.none+pl.skipped.mass+pl.skipped.dens;
   /* загруженные позиции помечаем «Уже загружено»; неразобранные остаются в карточке: их можно подтвердить и загрузить позже */
   pl.rows.forEach(function(r,i){var x=t.items[i];if(r.st==='ok'){x.ing=pl.ingOf[i];x.done=true;if(r.isNew){x.add=false;x.how='manual';}}});
   if(open){t.confirm=false;t.open.done=false;}else S.c1=null;
@@ -15780,7 +15836,7 @@ function doC1Apply(){
 function c1ConfHtml(){
   var t=S.c1,pl=c1Plan(true),g=curRegion(),P=t.parsed;
   if(pl.err)return'<div class="c1conf" id="c1Conf"><p class="w-bad">'+esc(pl.err)+'</p><div class="btns"><button class="btn" data-act="c1Back">Назад к проверке</button></div></div>';
-  var sk=pl.skipped,nSk=sk.price+sk.check+sk.none+sk.mass+sk.dens+sk.empty+sk.skip;
+  var sk=pl.skipped,nSk=sk.price+sk.check+sk.mix+sk.none+sk.mass+sk.dens+sk.empty+sk.skip;
   var objs=pl.built.map(function(b){return esc(b.obj||'без указания объекта')+' ('+b.it.length+' поз.)';}).join('; ');
   var up=pl.changes.filter(function(c){return c.was!==null&&!c.same&&c.now>c.was;}).length,dn=pl.changes.filter(function(c){return c.was!==null&&!c.same&&c.now<c.was;}).length,nn=pl.changes.filter(function(c){return c.was===null;}).length;
   /* сверка всех позиций: сначала самые большие изменения, в конце без изменений; список целиком, без сокращения */
@@ -15789,8 +15845,8 @@ function c1ConfHtml(){
   var h='<div class="c1conf" id="c1Conf"><h3>Проверьте перед загрузкой</h3>'
     +'<dl class="kv"><div><dt>Регион</dt><dd>'+esc(regionName(g))+'</dd></div><div><dt>Объект</dt><dd>'+objs+'</dd></div><div><dt>Период</dt><dd>'+esc(c1DateRu(P.from)+' – '+c1DateRu(P.to))+'</dd></div>'
     +'<div><dt>Загрузится строк</dt><dd>'+pl.nConf+(pl.nNew?' (новое сырьё: '+pl.nNew+')':'')+'</dd></div>'
-    +'<div><dt>Не загрузится</dt><dd>'+nSk+(nSk?' ('+[sk.price?'цена не проверена '+sk.price:'',sk.check?'не подтверждено '+sk.check:'',sk.none?'не найдено '+sk.none:'',sk.mass?'нет массы штуки '+sk.mass:'',sk.skip?'не вносить '+sk.skip:'',sk.empty?'без закупок '+sk.empty:''].filter(Boolean).join(', ')+')':'')+'</dd></div></dl>';
-  if(nSk&&(sk.price||sk.check||sk.none||sk.mass||sk.dens))h+='<p class="hint">Неразобранные строки останутся в карточке: их можно подтвердить и загрузить позже.</p>';
+    +'<div><dt>Не загрузится</dt><dd>'+nSk+(nSk?' ('+[sk.price?'цена не проверена '+sk.price:'',sk.check?'не подтверждено '+sk.check:'',sk.mix?'смешанные, требуют решения '+sk.mix:'',sk.none?'не найдено '+sk.none:'',sk.mass?'нет массы штуки '+sk.mass:'',sk.skip?'не вносить '+sk.skip:'',sk.empty?'без закупок '+sk.empty:''].filter(Boolean).join(', ')+')':'')+'</dd></div></dl>';
+  if(nSk&&(sk.price||sk.check||sk.mix||sk.none||sk.mass||sk.dens))h+='<p class="hint">Неразобранные строки останутся в карточке: их можно подтвердить и загрузить позже.</p>';
   if(pl.nDens)h+='<p class="w-warn" style="margin:6px 0">Объём принят за массу (1 л = 1 кг, плотность не задана) у '+pl.nDens+' поз.: цена за кг у них приблизительная.</p>';
   h+='<p class="rgnote">Цены в базе: вырастут у <b>'+up+'</b> · снизятся у <b>'+dn+'</b> · новых <b>'+nn+'</b> · без изменений <b>'+pl.same+'</b>'+(pl.kept?' · не изменятся <b>'+pl.kept+'</b> (в базе цена за более поздний период'+(pl.pinned?' или закреплена вручную: '+pl.pinned:'')+')':'')+'</p><p class="hint">Правило: текущая цена сырья — из загрузки с самой поздней датой начала периода (при равном начале — с более поздним концом). Цену можно закрепить вручную в «Цены и динамика» → таблица цен.</p>';
   if(ch.length){
@@ -15939,6 +15995,7 @@ function pBuyHtml(){
   var shown=rows.filter(function(r){return!f||ok(r.obj)===f;}),kg=0,sm=0;
   shown.forEach(function(r){kg+=r.kg;sm+=r.kg*r.pk;});
   h='<section class="card pbuy" id="pBuyCard"><div class="pbuyhd"><h2>Закупки: '+esc(S.ings[id].name||'Без названия')+'</h2><button class="btn mini" data-act="pBuyX">Закрыть</button></div>';
+  h+=nmIngLinksHtml(id);
   if(!rows.length)return h+'<p class="muted">В загруженных выгрузках 1С закупок по этому сырью нет: цена введена вручную или взята из прайса.</p></section>';
   h+='<p class="hint">Какие строки выгрузок 1С отнесены к этому сырью: когда куплено, на какой объект (склад) и у кого. Если строка попала сюда по ошибке, найдите её по колонке «Позиция в 1С» и привяжите к нужному сырью при следующей загрузке.</p>';
   if(objs.length>1){
@@ -15955,9 +16012,10 @@ function pBuyHtml(){
   return h;
 }
 function pviewHtml(bs){
-  var v=S.pview==='an'?'an':(S.pview==='obj'?'obj':'tbl'),no=phObjects(pAllRaw()).length;
+  var v=S.pview==='an'?'an':(S.pview==='obj'?'obj':(S.pview==='nm'?'nm':'tbl')),no=phObjects(pAllRaw()).length,nmo=bs.length?nmCountOpen():0;
   return'<div class="segs" role="tablist" aria-label="Вид"><button class="seg" role="tab" data-act="pview" data-k="tbl" aria-selected="'+(v==='tbl')+'">Актуальные цены</button><button class="seg" role="tab" data-act="pview" data-k="an" aria-selected="'+(v==='an')+'">Анализ изменений'+(bs.length?' · '+bs.length:'')+'</button>'
-    +((no>=2||v==='obj')?'<button class="seg" role="tab" data-act="pview" data-k="obj" aria-selected="'+(v==='obj')+'">По объектам'+(no>=2?' · '+no:'')+'</button>':'')+'</div>';
+    +((no>=2||v==='obj')?'<button class="seg" role="tab" data-act="pview" data-k="obj" aria-selected="'+(v==='obj')+'">По объектам'+(no>=2?' · '+no:'')+'</button>':'')
+    +((bs.length||v==='nm')?'<button class="seg" role="tab" data-act="pview" data-k="nm" aria-selected="'+(v==='nm')+'">Смешанные номенклатуры'+(nmo?' · '+nmo:'')+'</button>':'')+'</div>';
 }
 function cloudPriceHtml(){
   return'<details class="pgroup cloud" id="cloudPrice"'+(S.cloudOpenP?' open':'')+'><summary>Прайс по ссылке (Google Таблица, CSV)</summary>'
@@ -15980,6 +16038,7 @@ function viewPrices(){
   h+=mxBoxHtml()+mxNoteHtml()+'<div class="pbar">'+pviewHtml(bs)+'</div>';
   if(S.pview==='an')return h+pAnHtml(bs)+regionsHtml();
   if(S.pview==='obj')return h+pObjHtml()+regionsHtml();
+  if(S.pview==='nm')return h+pBuyHtml()+nmViewHtml()+regionsHtml();
   h+='<div class="tools"><label class="field grow"><span class="lbl">Поиск по названию, источнику и позиции прайса</span><input id="psearch" data-act="pSearch" data-fk="psearch" autocomplete="off" value="'+esc(S.pq||'')+'" placeholder="Например: говядина"></label>'
     +'<div class="chips" id="pchips" style="align-self:flex-end">'+pchipsHtml(bs,ix)+'</div>'
     +'<label class="field" style="flex:0 0 190px;align-self:flex-end"><span class="lbl">Порядок</span><select data-act="pSort" data-fk="psort"><option value="name"'+((S.psort||'name')==='name'?' selected':'')+'>По названию</option><option value="chg"'+(S.psort==='chg'?' selected':'')+'>По изменению цены</option><option value="price"'+(S.psort==='price'?' selected':'')+'>По цене за кг</option></select></label></div>';
@@ -16484,6 +16543,441 @@ function phOrphHint(){
   return m;
 }
 try{window.kbzhuPhl={orph:phOrphStat,relink:phRelink,apply:phLinkApply,pick:function(k,v){phl().sel[k]=v;}};}catch(e){}      /* для проверок */
+/* ---------- Этап 4: номенклатуры 1С — связь с сырьём только точная или решённая человеком ----------
+   Автоматически позиция 1С связывается с сырьём только по точному полному названию, сохранённому синониму или ранее подтверждённой связи.
+   Похожесть названия, общее слово, цена, поставщик или номер строки связи не создают: такие позиции идут в «Требуют решения».
+   Несколько разных позиций 1С (название или единица) на одно сырьё без решения не загружаются и не усредняются.
+   Решения («Это одно и то же», «Это разные позиции», «Создать отдельное сырьё», «Отвязать», подтверждение) и их журнал
+   хранятся в localStorage kbzhu:nmlk, только на этом устройстве. Сохранённые загрузки цен и общая база решениями не переписываются:
+   история не пересчитывается задним числом, цены не усредняются. */
+var NM_LS='kbzhu:nmlk';
+var NM_ST={same:'«Это одно и то же»',link:'связь подтверждена',own:'отдельное сырьё',sep:'«Это разные позиции»: без связи',off:'отвязано: без связи'};
+var NM_ACT={same:'Это одно и то же',link:'Связь подтверждена',own:'Создано отдельное сырьё',sep:'Это разные позиции',off:'Отвязано',later:'Не сейчас',massNew:'Массово: новое сырьё',relink:'Перепривязано',undo:'Решение снято'};
+function nmDb(){
+  var raw=lsGet(NM_LS)||'';
+  if(nmDb.v&&nmDb.raw===raw)return nmDb.v;
+  var d;try{d=JSON.parse(raw||'{}')||{};}catch(e){d={};}
+  if(!d.l||typeof d.l!=='object')d.l={};
+  if(!Array.isArray(d.log))d.log=[];
+  nmDb.raw=raw;nmDb.v=d;return d;
+}
+function nmSave(){var d=nmDb();if(d.log.length>2000)d.log.length=2000;var s=JSON.stringify(d);if(lsSet(NM_LS,s)){nmDb.raw=s;}else flash('Решение не сохранилось: память браузера заполнена');}
+function nmWho(){var w='';try{w=fcWho();}catch(e){}return w||'пользователь этого устройства';}
+function nmUnit(u){return C1_UNIT_NAME[u]||(u||'');}
+function nmUnitOk(e,u){return!e.u||!u||e.u.split(',').indexOf(u)>-1;}
+function nmGet(nm){return nmDb().l[normKey(nm)]||null;}
+/* решение по названию 1С: {ing, how:'conf'|'unit'|'off', e} или null — решения нет */
+function nmResolve(nm,u){
+  var e=nmGet(nm);if(!e)return null;
+  if(e.s==='off'||e.s==='sep')return{ing:'',how:'off',e:e};
+  if(!e.ing||!S.ings[e.ing])return null;
+  if(!nmUnitOk(e,u))return{ing:e.ing,how:'unit',e:e};      /* решение принято для другой единицы: связь не переносится */
+  return{ing:e.ing,how:'conf',e:e};
+}
+/* записать решение для списка позиций [{nm,u}] и строку журнала; s='' — снять решение */
+function nmSet(list,s,ing,why,act,extra){
+  var d=nmDb(),at=Date.now(),by=nmWho(),names=list.map(function(x){return String(x.nm||'').slice(0,200);});
+  var seen={};
+  list.forEach(function(x){
+    var k=normKey(x.nm);if(!k)return;
+    if(!s){delete d.l[k];return;}
+    if(seen[k]){var e0=d.l[k];if(e0.u&&x.u&&e0.u.split(',').indexOf(x.u)<0)e0.u+=','+x.u;else if(!x.u)e0.u='';return;}      /* одно название в разных единицах: решение на все эти единицы */
+    seen[k]=1;
+    d.l[k]={s:s,ing:ing||'',nm:String(x.nm).slice(0,200),u:x.u||'',by:by,at:at,why:String(why||'').slice(0,300),grp:names.slice(0,12)};
+  });
+  var lg={at:at,by:by,act:act||s,names:names.slice(0,40),n:list.length,ing:ing||'',ingNm:(ing&&S.ings[ing])?S.ings[ing].name:'',why:String(why||'').slice(0,300)};
+  if(extra)Object.keys(extra).forEach(function(k){lg[k]=extra[k];});
+  d.log.unshift(lg);
+  nmSave();
+}
+function nmLog(act,extra){nmSet([],'',null,extra&&extra.why,act,extra);}
+
+/* ---- признаки, которые делают товар другим ---- */
+function nmLow(s){return String(s||'').toLowerCase().replace(/ё/g,'е');}
+var NM_B='(?:^|[\\s(,.;"«-])';
+function nmRe(src){return new RegExp(NM_B+'(?:'+src+')');}
+var NM_A=[
+  ['proc','обработка (очищенный / неочищенный)',function(s){return nmRe('н\\/очищ|неочищ|не очищ').test(s)?'неочищенный':(nmRe('очищ').test(s)?'очищенный':'');}],
+  ['state','состояние (свежий / замороженный)',function(s){
+    if(nmRe('с\\/м(?![а-я])|зам(?![а-я])|заморож|свежеморож|мороже').test(s))return'замороженный';
+    if(nmRe('охл(?![а-я])|охлажд').test(s))return'охлаждённый';
+    if(nmRe('сол(?![а-я])|солен|слабосол|сл\\/с(?![а-я])|марин|кваш').test(s))return'солёный / маринованный';
+    if(nmRe('конс(?![а-я])|консерв').test(s))return'консервированный';
+    if(nmRe('копч|в\\/к(?![а-я])|с\\/к(?![а-я])').test(s))return'копчёный';
+    if(nmRe('сух(?![а-я])|сушен|вялен').test(s))return'сушёный';
+    if(nmRe('свеж').test(s))return'свежий';
+    return'';}],
+  ['pack','вес / фасовка',function(s){return nmRe('вес(?![а-я])|весов').test(s)?'вес':(nmRe('фас(?![а-я])|фасов').test(s)?'фасовка':'');}],
+  ['fat','жирность',function(s){var p=c1Pcts(s);return p.length?p.map(function(x){return fmt(x,x%1?1:0);}).join(' / ')+' %':'';}],
+  ['grade','сорт / сортность',function(s){
+    var r=[],m;
+    if(nmRe('в\\/с(?![а-я])|высш[а-я]*\\s+сорт').test(s))r.push('высший сорт');
+    m=new RegExp(NM_B+'([1-3])\\s*(?:-?й\\s*)?сорт').exec(s);if(m)r.push(m[1]+' сорт');
+    m=new RegExp(NM_B+'(красн|зелен|желт|оранжев|фиолетов|бел|черн|розов)(?:ый|ая|ое|ые|ой|ий)(?![а-я])').exec(s);if(m)r.push(m[1]+'ый');
+    return r.join(', ');}],
+  ['tare','упаковка',function(s){
+    var re=/(?:^|[\s(,.;"«-])(ж\/б|ст\/б|ст\/бан|пл\/бут|пл\/ведро|пл\/бан|пл\/ст|пл\/уп|в\/у|пэт|пач|пак|кор|дой-?пак|ведро|бут|бан|туба|лоток|п\/п|ящ)(?![а-я])/g,m,o={};
+    while((m=re.exec(s)))o[m[1]]=1;
+    return Object.keys(o).sort().join(', ');}],
+  ['mass','масса упаковки',function(s){var g=c1Mass(s);return g>0?fmt(g,g%1?1:0)+' г':'';}]
+];
+function nmAttrs(nm,u){var s=nmLow(nm),o={};NM_A.forEach(function(a){o[a[0]]=a[2](s);});o.unit=u?nmUnit(u):'';return o;}
+function nmLabel(k){if(k==='unit')return'единица измерения';for(var i=0;i<NM_A.length;i++)if(NM_A[i][0]===k)return NM_A[i][1];return k;}
+/* совпавшие и различающиеся признаки двух названий */
+function nmDiff(a,b){
+  var same=[],diff=[];
+  NM_A.map(function(x){return x[0];}).concat(['unit']).forEach(function(k){
+    var va=a[k]||'',vb=b[k]||'';
+    if(!va&&!vb)return;
+    if(va===vb)same.push(nmLabel(k)+': '+va);
+    else diff.push(nmLabel(k)+': '+(va||'не указано')+' ≠ '+(vb||'не указано'));
+  });
+  return{same:same,diff:diff};
+}
+/* признаки, указанные в обоих названиях и разные (зелёный ≠ красный, свежий ≠ солёный): синоним с такими различиями не связывает сам */
+function nmConflict(a,b){
+  var A=nmAttrs(a,''),B=nmAttrs(b,''),out=[];
+  NM_A.forEach(function(x){var k=x[0];if(A[k]&&B[k]&&A[k]!==B[k])out.push(x[1]+': '+A[k]+' ≠ '+B[k]);});
+  return out;
+}
+/* почему группа смешанная: разные названия, единицы, фасовка, жирность, сорта и т. д. */
+function nmWhyMix(ps){
+  var out=[],nk={},uk={};
+  ps.forEach(function(p){nk[normKey(p.nm)]=1;if(p.u)uk[p.u]=1;});
+  if(Object.keys(nk).length>1)out.push('разные названия');
+  if(Object.keys(uk).length>1)out.push('разные единицы: '+Object.keys(uk).map(nmUnit).join(', '));
+  NM_A.forEach(function(a){
+    var v={};ps.forEach(function(p){v[(p.attrs||nmAttrs(p.nm,p.u))[a[0]]||'не указано']=1;});
+    var ks=Object.keys(v);if(ks.length>1)out.push(a[1]+': '+ks.join(' / '));
+  });
+  return out;
+}
+
+/* ---- позиции 1С в сохранённой истории цен региона ---- */
+function nmPosName(it,l){
+  var pn=it.pn||[];
+  if(pn.length>1)return(l[4]!==undefined&&pn[l[4]]!==undefined)?pn[l[4]]:null;
+  return pn.length===1?pn[0]:String(it.nm||'').replace(/\s\(\+\d+\)$/,'');
+}
+function nmPosUnit(it,l){var pu=it.pu||[];if(pu.length>1)return(l[4]!==undefined&&pu[l[4]])?pu[l[4]]:'';return pu.length===1?pu[0]:'';}
+function nmPos(g){
+  var bs=phList(S.cfg,g),sig=g+'|'+bs.map(function(b){return phId(b.region,b.from,b.to,b.obj)+':'+(b.at||0)+':'+b.it.length;}).join(',');
+  if(nmPos.c&&nmPos.c.sig===sig)return nmPos.c.v;
+  var by={},order=[];
+  bs.forEach(function(b){
+    b.it.forEach(function(it){
+      it.ln.forEach(function(l){
+        var nm=nmPosName(it,l),unk=nm===null;
+        if(unk)nm=String(it.nm||'').replace(/\s\(\+\d+\)$/,'');
+        var u=nmPosUnit(it,l),k=it.ing+'\u0001'+normKey(nm)+(unk?'\u0001?':'');
+        var p=by[k];
+        if(!p){p=by[k]={ing:it.ing,nm:nm,k:normKey(nm),unk:unk,u:u,ln:[],sup:{},objs:{},at:b.at||0,file:b.file||'',bl:phLabel(b),kg:0,rub:0,d1:'',d2:'',pmin:null,pmax:null};order.push(k);}
+        if(u&&!p.u)p.u=u;
+        var sup=(l[1]>=0&&b.sup[l[1]])||'без поставщика',s=l[2]*l[3];
+        p.ln.push({d:l[0],sup:sup,pk:l[2],kg:l[3],s:s,obj:phObjOf(b),bl:phLabel(b),bid:phId(b.region,b.from,b.to,b.obj)});
+        p.sup[sup]=1;p.objs[phObjOf(b)||'без объекта']=1;p.kg+=l[3];p.rub+=s;
+        if(!p.d1||l[0]<p.d1)p.d1=l[0];if(!p.d2||l[0]>p.d2)p.d2=l[0];
+        if(p.pmin===null||l[2]<p.pmin)p.pmin=l[2];if(p.pmax===null||l[2]>p.pmax)p.pmax=l[2];
+        if((b.at||0)&&(b.at<p.at||!p.at)){p.at=b.at;p.file=b.file||'';p.bl=phLabel(b);}
+      });
+    });
+  });
+  var v=order.map(function(k){var p=by[k];p.at0=p.at;p.attrs=nmAttrs(p.nm,p.u);return p;});
+  nmPos.c={sig:sig,v:v};
+  return v;
+}
+/* текущая связь позиции истории: решение человека, точное название или синоним, иначе связь из загрузки без подтверждения */
+function nmPosLink(p){
+  var r=nmResolve(p.nm,p.u),ing=S.ings[p.ing];
+  if(r&&r.how==='off')return{ing:'',how:'off',e:r.e};
+  if(r)return{ing:r.ing,how:'conf',e:r.e};
+  if(ing&&normKey(ing.name)===p.k)return{ing:p.ing,how:'exact'};
+  if(ing&&((ing.aliases||[]).indexOf(p.k)>-1||(ing.aliases||[]).indexOf(normKey(c1Clean(p.nm)))>-1))return nmConflict(p.nm,ing.name).length?{ing:p.ing,how:'hist',cf:nmConflict(p.nm,ing.name)}:{ing:p.ing,how:'alias'};
+  return{ing:p.ing,how:'hist'};
+}
+/* группы: сырьё, к которому в истории отнесено несколько разных позиций 1С */
+function nmGroups(g){
+  var P=nmPos(g||curRegion()),by={},ord=[];
+  P.forEach(function(p){if(!S.ings[p.ing])return;if(!by[p.ing]){by[p.ing]=[];ord.push(p.ing);}by[p.ing].push(p);});
+  return ord.filter(function(id){
+    var ks={};by[id].forEach(function(p){ks[p.k+'|'+(p.u||'')]=1;});return Object.keys(ks).length>1;
+  }).map(function(id){
+    var ps=by[id];ps.forEach(function(p){p.lk=nmPosLink(p);});
+    var still=ps.filter(function(p){return p.lk.ing===id;});
+    var same=still.length>1&&still.every(function(p){return p.lk.how==='conf'&&p.lk.e.s==='same';});
+    var st=still.length<=1?'split':(same?'same':'open');
+    var rub=0,n=0;ps.forEach(function(p){rub+=p.rub;n+=p.ln.length;});
+    return{ing:id,ps:ps,st:st,why:nmWhyMix(ps),rub:rub,n:n};
+  }).sort(function(a,b){return(a.st==='open'?0:1)-(b.st==='open'?0:1)||b.rub-a.rub;});
+}
+/* ранее созданные связи без подтверждения: название 1С не совпадает с названием сырья (по похожести при прежних загрузках) */
+function nmAutoLinks(g){
+  var mixed={};nmGroups(g).forEach(function(gr){if(gr.st==='open')mixed[gr.ing]=1;});
+  return nmPos(g||curRegion()).filter(function(p){
+    if(!S.ings[p.ing]||mixed[p.ing])return false;
+    var lk=nmPosLink(p);p.lk=lk;
+    return lk.how==='hist'||lk.how==='alias';
+  });
+}
+/* покрытие: связано / требует решения / без связи — по позициям и рублям */
+function nmCoverAdd(C,cat,key,rub){var c=C[cat];if(!c.k[key]){c.k[key]=1;c.pos++;}c.rub+=rub;}
+function nmCoverNew(){return{ok:{pos:0,rub:0,k:{}},need:{pos:0,rub:0,k:{}},none:{pos:0,rub:0,k:{}}};}
+function nmCoverHtml(C,title,note){
+  var all=C.ok.rub+C.need.rub+C.none.rub,pc=function(v){return all>0?' · '+fmt(v/all*100,1)+' %':'';};
+  return'<div class="nmcov" id="nmCov"><h3 class="h3">'+esc(title)+'</h3><dl class="kv">'
+    +'<div><dt>Связано</dt><dd><b>'+C.ok.pos+'</b> поз. · <b>'+money(C.ok.rub)+'</b> ₽'+pc(C.ok.rub)+'</dd></div>'
+    +'<div><dt>Требует решения</dt><dd><b>'+C.need.pos+'</b> поз. · <b>'+money(C.need.rub)+'</b> ₽'+pc(C.need.rub)+'</dd></div>'
+    +'<div><dt>Без связи</dt><dd><b>'+C.none.pos+'</b> поз. · <b>'+money(C.none.rub)+'</b> ₽'+pc(C.none.rub)+'</dd></div></dl>'
+    +'<p class="hint">'+note+'</p></div>';
+}
+/* покрытие загружаемой выгрузки 1С по статусам строк */
+function nmC1Cover(t,rows){
+  var C=nmCoverNew();
+  rows.forEach(function(r,i){
+    var it=t.parsed.items[i],rub=0;it.lines.forEach(function(l){rub+=(l.p||0)*(l.q||0);});
+    if(!it.lines.length)return;
+    var cat=(r.st==='check'||r.st==='mix')?'need':((r.st==='none'||r.st==='skip'||r.st==='empty')?'none':'ok');
+    nmCoverAdd(C,cat,i,rub);
+  });
+  return C;
+}
+/* покрытие истории за последний период региона */
+function nmHistCover(g){
+  var bs=phList(S.cfg,g),C=nmCoverNew();if(!bs.length)return null;
+  var last=bs[bs.length-1],key=phKey(last),mixed={};
+  nmGroups(g).forEach(function(gr){if(gr.st==='open')mixed[gr.ing]=1;});
+  bs.filter(function(b){return phKey(b)===key;}).forEach(function(b){
+    b.it.forEach(function(it){
+      it.ln.forEach(function(l){
+        var nm=nmPosName(it,l);if(nm===null)nm=it.nm;
+        var lk=nmPosLink({ing:it.ing,nm:nm,k:normKey(nm),u:nmPosUnit(it,l)}),cat;
+        if(!lk.ing)cat='none';else if(mixed[it.ing]&&lk.ing===it.ing&&!(lk.how==='conf'&&lk.e.s==='same'))cat='need';else if(lk.how==='hist')cat='need';else cat='ok';
+        nmCoverAdd(C,cat,it.ing+'|'+normKey(nm),l[2]*l[3]);
+      });
+    });
+  });
+  C.label=phLabel(last);
+  return C;
+}
+
+/* ---- экран «Смешанные номенклатуры» (Цены → вид «Смешанные номенклатуры») ---- */
+function nmS(){return S.nm||(S.nm={ask:'',why:'',alias:false,log:false});}
+function nmCountOpen(){try{return nmGroups(curRegion()).filter(function(g){return g.st==='open';}).length;}catch(e){return 0;}}
+function nmPosRowHtml(p,gid,canAct){
+  var lk=p.lk||nmPosLink(p),st;
+  if(lk.how==='off')st='<span class="tstat neutral">'+esc(NM_ST[lk.e.s])+'</span>';
+  else if(lk.how==='conf')st='<span class="tstat ok">'+esc(NM_ST[lk.e.s]||'подтверждено')+(lk.ing!==p.ing&&S.ings[lk.ing]?': «'+esc(S.ings[lk.ing].name)+'»':'')+'</span>';
+  else if(lk.how==='exact')st='<span class="tstat ok">точное название</span>';
+  else if(lk.how==='alias')st='<span class="tstat warn">сохранённый синоним</span>';
+  else st='<span class="tstat warn">из загрузки, не подтверждено</span>';
+  var who=lk.e?'решение: '+lk.e.by+', '+pfDate(lk.e.at)+(lk.e.why?' · причина: '+lk.e.why:''):'связь создана загрузкой цен «'+(p.file||'файл не указан')+'» '+(p.at0?pfDate(p.at0):'')+' ('+p.bl+'); кто загрузил — в загрузке не записано';
+  var sups=Object.keys(p.sup);
+  return'<div class="nmpos" data-k="'+esc(p.k)+'">'
+    +'<div class="nmpn"><b>'+esc(p.nm)+'</b>'+(p.unk?' <small class="warnt">какая из позиций дала строки, в старой загрузке не сохранено</small>':'')
+    +'<small>'+(p.u?'единица в 1С: '+esc(nmUnit(p.u)):'единица в 1С: нет в файле (в загрузке цен хранится пересчёт в кг)')+'</small></div>'
+    +'<div class="nmpd"><span>строк: <b>'+p.ln.length+'</b></span><span>'+esc(fcIsoRu(p.d1))+(p.d2!==p.d1?' – '+esc(fcIsoRu(p.d2)):'')+'</span><span>'+fmt(p.kg,2)+' кг</span><span>'+money(p.pmin)+(p.pmax!==p.pmin?'–'+money(p.pmax):'')+' ₽/кг</span><span><b>'+money(p.rub)+'</b> ₽</span></div>'
+    +'<div class="nmps"><small>Поставщики: '+esc(sups.slice(0,4).join(', '))+(sups.length>4?' и ещё '+(sups.length-4):'')+'</small></div>'
+    +'<div class="nmpst">'+st+'<small class="muted">'+esc(who)+'</small></div>'
+    +(canAct?'<div class="btns nmpb"><button class="btn mini" data-act="nmOwn" data-edit data-g="'+esc(gid)+'" data-k="'+esc(p.k)+'" title="Добавить в базу сырьё с названием из 1С и связать позицию с ним">Создать отдельное сырьё</button>'
+      +(lk.ing?'<button class="btn mini" data-act="nmOffOne" data-edit data-g="'+esc(gid)+'" data-k="'+esc(p.k)+'">Отвязать</button>':'<button class="btn mini" data-act="nmUndo" data-edit data-k="'+esc(p.k)+'">Вернуть связь из загрузки</button>')
+      +'<span class="nmre"><small>Связать с:</small>'+pickerHtml('nmIng','nmg:'+p.k,'','Сырьё для «'+p.nm+'»','Поиск по базе…','')+'</span></div>':'')
+    +'</div>';
+}
+function nmAskHtml(gr){
+  var A=nmS(),ing=S.ings[gr.ing],act=gr.ps.filter(function(p){return p.lk.ing===gr.ing||!p.lk.ing;});
+  return'<div class="nmask" id="nmAsk" role="group" aria-label="Подтверждение"><p><b>Подтвердите:</b> позиции 1С '+act.map(function(p){return'«'+esc(p.nm)+'»';}).join(', ')+' — одно и то же сырьё «'+esc(ing.name)+'».</p>'
+    +(gr.why.length?'<p class="warnt">Различия: '+esc(gr.why.join('; '))+'.</p>':'')
+    +'<p class="hint">Цены и история не пересчитываются и не усредняются задним числом: связь получит отметку «Это одно и то же» с вашим именем, временем и причиной. В следующих загрузках эти позиции будут относиться к «'+esc(ing.name)+'».</p>'
+    +'<label class="field"><span class="lbl">Причина (обязательно)</span><textarea rows="2" maxlength="300" data-act="nmWhy" data-fk="nmwhy" aria-label="Причина решения">'+esc(A.why||'')+'</textarea></label>'
+    +'<div class="btns" style="margin-top:8px"><button class="btn primary" data-act="nmSameGo" data-edit data-g="'+esc(gr.ing)+'">Подтвердить: это одно и то же</button><button class="btn" data-act="nmAskX">Отмена</button></div></div>';
+}
+function nmGroupHtml(gr){
+  var A=nmS(),ing=S.ings[gr.ing],edit=!uiRO(),stt={open:['bad','Требует решения'],same:['ok','Подтверждено: одно и то же'],split:['neutral','Разделено']}[gr.st];
+  var h='<section class="card nmgrp'+(gr.st==='open'?' open':'')+'" data-g="'+esc(gr.ing)+'"><div class="nmgh"><h3 class="h3">«'+esc(ing.name)+'» ← '+gr.ps.length+' поз. 1С</h3><span class="tstat '+stt[0]+'">'+stt[1]+'</span></div>'
+    +'<p class="nmwhy"><b>Почему смешанная:</b> '+esc(gr.why.join('; ')||'разные позиции 1С')+'.</p>'
+    +'<p class="hint">Строк: '+gr.n+' · '+money(gr.rub)+' ₽. '+(gr.st==='open'?'Текущая связь с сырьём «'+esc(ing.name)+'» создана загрузкой цен; пока решения нет, эти строки не попадают в расчёт фудкоста по сырью, а в новых загрузках позиции не склеиваются.':'Решение принято (статус и автор — у каждой позиции). Сохранённые загрузки и цены в базе задним числом не пересчитываются.')+'</p>'
+    +gr.ps.map(function(p){return nmPosRowHtml(p,gr.ing,edit);}).join('');
+  if(A.ask===gr.ing)h+=nmAskHtml(gr);
+  else if(edit)h+='<div class="btns nmgb"><button class="btn" data-act="nmSame" data-edit data-g="'+esc(gr.ing)+'">Это одно и то же…</button><button class="btn" data-act="nmSep" data-edit data-g="'+esc(gr.ing)+'">Это разные позиции</button><button class="btn" data-act="nmOffAll" data-edit data-g="'+esc(gr.ing)+'">Отвязать</button>'
+    +(gr.st==='open'?'<button class="btn" data-act="nmLater" data-edit data-g="'+esc(gr.ing)+'">Не сейчас</button>':'')+'<button class="btn mini" data-act="pBuy" data-id="'+esc(gr.ing)+'">Связи с 1С</button></div>';
+  return h+'</section>';
+}
+function nmAutoHtml(g){
+  var A=nmS(),L=nmAutoLinks(g),sim=L.filter(function(p){return p.lk.how==='hist';}),al=L.filter(function(p){return p.lk.how==='alias';}),show=A.alias?L:sim,edit=!uiRO();
+  var h='<section class="card nmauto" id="nmAuto"><h2>Ранее созданные связи без подтверждения · '+sim.length+'</h2>'
+    +'<p class="hint">Связи из прежних загрузок, где название 1С не совпадает с названием сырья: их могли создать автоматически по похожести. Ничего не удаляется само: проверьте и подтвердите, отвяжите или перепривяжите вручную.</p>'
+    +(al.length?'<label class="trem"><input type="checkbox" data-act="nmAlias"'+(A.alias?' checked':'')+'> показать и связи по сохранённым синонимам · '+al.length+' (синоним мог быть сохранён при загрузке автоматически)</label>':'');
+  if(!show.length)return h+'<p class="muted">Таких связей нет.</p></section>';
+  h+=show.map(function(p){
+    var ing=S.ings[p.ing],df=nmDiff(p.attrs,nmAttrs(ing.name,''));
+    return'<div class="nmpos nmal" data-k="'+esc(p.k)+'"><div class="nmpn"><b>'+esc(p.nm)+'</b> → <b>'+esc(ing.name)+'</b><small>'+(p.lk.how==='alias'?'по сохранённому синониму':(p.lk.cf?'синоним сохранён, но признаки различаются: '+esc(p.lk.cf.join('; ')):'синоним не сохранён: связь создана при загрузке'))+' · создана '+(p.at0?esc(pfDate(p.at0)):'—')+', загрузка «'+esc(p.file||'файл не указан')+'» ('+esc(p.bl)+') · строк: '+p.ln.length+' · '+money(p.rub)+' ₽</small></div>'
+      +'<div class="nmdf"><small><b>Совпадает:</b> '+esc(df.same.join('; ')||'—')+'</small><small><b>Различается:</b> '+esc(df.diff.join('; ')||'по признакам различий нет, отличаются слова названия')+'</small></div>'
+      +(edit?'<div class="btns nmpb"><button class="btn mini" data-act="nmOk" data-edit data-k="'+esc(p.k)+'" data-g="'+esc(p.ing)+'">Подтвердить связь</button><button class="btn mini" data-act="nmOffOne" data-edit data-g="'+esc(p.ing)+'" data-k="'+esc(p.k)+'">Отвязать</button>'
+        +'<span class="nmre"><small>Перепривязать:</small>'+pickerHtml('nmIng','nmr:'+p.k,'','Другое сырьё для «'+p.nm+'»','Поиск по базе…','')+'</span></div>':'')+'</div>';
+  }).join('');
+  return h+'</section>';
+}
+function nmLogHtml(){
+  var d=nmDb(),L=d.log.slice(0,60);
+  if(!d.log.length)return'';
+  return'<details class="pgroup nmlog" id="nmLog"'+(nmS().log?' open':'')+'><summary>Журнал решений · '+d.log.length+'</summary><ul class="fcsrc">'
+    +L.map(function(x){return'<li>'+esc(pfDate(x.at))+' · '+esc(x.by)+' · <b>'+esc(NM_ACT[x.act]||x.act)+'</b>'+(x.names&&x.names.length?': '+esc(x.names.slice(0,6).join('; '))+(x.names.length>6?' и др.':''):'')+(x.ingNm?' → «'+esc(x.ingNm)+'»':'')+(x.n2?' · строк: '+x.n2:'')+(x.rub?' · '+esc(money(x.rub))+' ₽':'')+(x.why?' · причина: '+esc(x.why):'')+'</li>';}).join('')+'</ul></details>';
+}
+function nmViewHtml(){
+  var g=curRegion(),G=nmGroups(g),open=G.filter(function(x){return x.st==='open';}),done=G.filter(function(x){return x.st!=='open';}),C=nmHistCover(g);
+  var h='<section class="card nmhead" id="nmView"><h2>Смешанные номенклатуры</h2><p class="hint">Сырьё, к которому в загрузках цен 1С отнесено несколько разных позиций (название, единица, фасовка, жирность, сорт). Без вашего решения такие позиции не склеиваются и их цены не усредняются. Решения хранятся на этом устройстве; общая база и сохранённые загрузки не меняются.</p>';
+  h+=C?nmCoverHtml(C,'Покрытие закупок за '+C.label,'Позиция без связи в себестоимость и фудкост не попадает; расчёт не блокируется — остальное считается, покрытие показано здесь.'):'<p class="muted">Загрузок цен 1С в регионе «'+esc(regionName(g))+'» пока нет.</p>';
+  h+='</section>';
+  h+=open.length?'<h3 class="h3 nmsub">Требуют решения · '+open.length+'</h3>'+open.map(nmGroupHtml).join(''):'<p class="muted nmsub">Смешанных номенклатур, требующих решения, нет.</p>';
+  if(done.length)h+='<details class="pgroup"><summary>Решённые · '+done.length+'</summary>'+done.map(nmGroupHtml).join('')+'</details>';
+  return h+nmAutoHtml(g)+nmLogHtml();
+}
+/* «Связи с 1С» в карточке сырья (карточка «Закупки» в «Ценах»): все названия, единицы, история цен, статус, автор решения */
+function nmIngLinksHtml(id){
+  var g=curRegion(),ps=nmPos(g).filter(function(p){return p.ing===id;}),d=nmDb(),own=[];
+  Object.keys(d.l).forEach(function(k){var e=d.l[k];if(e.ing===id&&!ps.some(function(p){return p.k===k;}))own.push(e);});
+  if(!ps.length&&!own.length)return'';
+  var h='<details class="pgroup nmlinks" id="nmLinks" open><summary>Связи с 1С · '+(ps.length+own.length)+'</summary><div class="nmlist">';
+  h+=ps.map(function(p){
+    p.lk=nmPosLink(p);var lk=p.lk,stt=lk.how==='off'?NM_ST[lk.e.s]:(lk.how==='conf'?NM_ST[lk.e.s]+(lk.ing!==id&&S.ings[lk.ing]?' → «'+S.ings[lk.ing].name+'»':''):(lk.how==='exact'?'точное название':(lk.how==='alias'?'сохранённый синоним':'из загрузки, не подтверждено')));
+    var bl={};p.ln.forEach(function(l){var e=bl[l.bl]||(bl[l.bl]={kg:0,s:0});e.kg+=l.kg;e.s+=l.s;});
+    return'<div class="nmpos"><div class="nmpn"><b>'+esc(p.nm)+'</b><small>единица: '+(p.u?esc(nmUnit(p.u)):'нет в файле')+' · статус: '+esc(stt)+(lk.e?' · '+esc(lk.e.by)+', '+esc(pfDate(lk.e.at))+(lk.e.why?' · причина: '+esc(lk.e.why):''):' · автор: в загрузке не записан')+'</small></div>'
+      +'<div class="nmpd">'+Object.keys(bl).map(function(k){var e=bl[k];return'<span>'+esc(k)+': <b>'+money(e.kg>0?e.s/e.kg:0)+'</b> ₽/кг, '+fmt(e.kg,2)+' кг</span>';}).join('')+'</div></div>';
+  }).join('');
+  h+=own.map(function(e){return'<div class="nmpos"><div class="nmpn"><b>'+esc(e.nm)+'</b><small>единица: '+(e.u?esc(nmUnit(e.u)):'—')+' · статус: '+esc(NM_ST[e.s]||e.s)+' · '+esc(e.by)+', '+esc(pfDate(e.at))+(e.why?' · причина: '+esc(e.why):'')+' · закупок в истории нет</small></div></div>';}).join('');
+  return h+'</div></details>';
+}
+function nmGroupOf(id){var G=nmGroups(curRegion());for(var i=0;i<G.length;i++)if(G[i].ing===id)return G[i];return null;}
+function nmPosOf(k,ing){var P=nmPos(curRegion());for(var i=0;i<P.length;i++)if(P[i].k===k&&(!ing||P[i].ing===ing))return P[i];return null;}
+function nmOwnCreate(p){
+  var id=addNewIng(p.nm,'Добавлено из выгрузки 1С (решение «Создать отдельное сырьё»): значения КБЖУ не заполнены');
+  /* цена — по строкам этой позиции из последней загрузки, где она есть (правило загрузки), остальное сырьё не меняется */
+  var lastBl=null;p.ln.forEach(function(l){if(!lastBl||l.bid>lastBl)lastBl=l.bid;});
+  var ls=p.ln.filter(function(l){return l.bid===lastBl;}),b=S.cfg[lastBl],pr=c1Pick(ls.map(function(l){return{d:l.d,pk:l.pk,kg:l.kg};}),(b&&b.rule)||'avg');
+  if(pr>0){var rec=recFor(S.ings[id],curRegion(),true);phSetPrice(rec,pr,0,false);rec.priceSrc=('1С '+(b?phLabel(b):'')+': '+p.nm).slice(0,200);}
+  queueSave('ingredients',id);
+  return id;
+}
+function nmClick(act,b){
+  if(c1MixClick(act,b))return true;
+  var A=nmS(),gid=b.getAttribute('data-g'),k=b.getAttribute('data-k'),gr,p,list;
+  switch(act){
+    case'nmSame':A.ask=gid;A.why='';renderAll();setTimeout(function(){var t=$('#nmAsk textarea');if(t)t.focus();},0);return true;
+    case'nmAskX':A.ask='';A.why='';renderAll();return true;
+    case'nmSameGo':
+      gr=nmGroupOf(gid);if(!gr)return true;
+      if(!String(A.why||'').trim()){flash('Укажите причину: без неё связь не подтверждается');var tx=$('#nmAsk textarea');if(tx)tx.focus();return true;}
+      list=gr.ps.filter(function(p){return p.lk.ing===gr.ing||!p.lk.ing;});
+      nmSet(list.map(function(p){return{nm:p.nm,u:p.u};}),'same',gr.ing,A.why.trim(),'same',{n2:list.reduce(function(a,p){return a+p.ln.length;},0),rub:list.reduce(function(a,p){return a+p.rub;},0)});
+      A.ask='';A.why='';renderAll();flash('Подтверждено: одно и то же — «'+S.ings[gr.ing].name+'». Цены и история не пересчитаны');return true;
+    case'nmSep':
+      gr=nmGroupOf(gid);if(!gr)return true;
+      list=gr.ps.filter(function(p){return p.lk.ing===gr.ing;});
+      nmSet(list.map(function(p){return{nm:p.nm,u:p.u};}),'sep','', 'разные позиции','sep',{ing:gr.ing,ingNm:S.ings[gr.ing].name});
+      renderAll();flash('Позиции оставлены раздельно: связь с «'+S.ings[gr.ing].name+'» снята, их цены в расчёт не попадают, пока вы не свяжете каждую со своим сырьём');return true;
+    case'nmOffAll':
+      gr=nmGroupOf(gid);if(!gr)return true;
+      list=gr.ps.filter(function(p){return p.lk.ing;});
+      nmSet(list.map(function(p){return{nm:p.nm,u:p.u};}),'off','','','off',{ing:gr.ing,ingNm:S.ings[gr.ing].name});
+      renderAll();flash('Отвязано позиций: '+list.length+'. Строки без связи');return true;
+    case'nmLater':gr=nmGroupOf(gid);if(gr)nmLog('later',{names:gr.ps.map(function(p){return p.nm;}),ing:gr.ing,ingNm:S.ings[gr.ing].name});renderAll();flash('Группа осталась в списке «Требуют решения»');return true;
+    case'nmOffOne':
+      p=nmPosOf(k,gid);if(!p)return true;
+      nmSet([{nm:p.nm,u:p.u}],'off','','','off',{ing:p.ing,ingNm:S.ings[p.ing]?S.ings[p.ing].name:''});renderAll();flash('Отвязано: «'+p.nm+'»');return true;
+    case'nmUndo':p=nmPosOf(k);if(!p)return true;nmSet([{nm:p.nm,u:p.u}],'','','','undo');renderAll();flash('Решение снято: «'+p.nm+'»');return true;
+    case'nmOk':p=nmPosOf(k,gid);if(!p)return true;nmSet([{nm:p.nm,u:p.u}],'link',p.ing,'подтверждено в списке ранее созданных связей','link');renderAll();flash('Связь подтверждена: «'+p.nm+'» → «'+S.ings[p.ing].name+'»');return true;
+    case'nmOwn':
+      p=nmPosOf(k,gid);if(!p)return true;
+      arm(b,'Создать «'+p.nm.slice(0,30)+'»?',function(){
+        var id=nmOwnCreate(p);
+        nmSet([{nm:p.nm,u:p.u}],'own',id,'отдельное сырьё с названием из 1С','own');
+        renderAll();flash('Создано сырьё «'+p.nm+'»: позиция 1С связана с ним. Заполните КБЖУ');
+      });return true;
+    case'nmLogT':A.log=!A.log;return true;
+  }
+  return false;
+}
+function nmChange(act,t){
+  if(act==='nmAlias'){nmS().alias=t.checked;renderAll();return true;}
+  return false;
+}
+function nmInput(act,t){
+  if(act==='nmWhy'){nmS().why=t.value;return true;}
+  return false;
+}
+
+/* ---- загрузка выгрузки 1С: группы «несколько позиций на одно сырьё» и массовое «новое сырьё» ---- */
+function c1MixHtml(rows,optsHtml){
+  var t=S.c1,M=c1MixMap(),ids=Object.keys(M),A=nmS(),n=0;if(!t||!ids.length)return'';
+  ids.forEach(function(id){n+=M[id].length;});
+  var head='<div class="trow thead c1row"><span>В выгрузке 1С</span><span class="r">Цена за кг</span><span>Сырьё в базе</span><span>Статус</span></div>';
+  var h='<details class="pgroup" id="c1g-mix" open><summary>Требуют решения: несколько разных позиций 1С на одно сырьё — без решения не загружаются и не усредняются · '+n+'</summary>';
+  ids.forEach(function(id){
+    var L=M[id],ps=L.map(function(i){var it=t.parsed.items[i];return{nm:it.name,u:it.unit,attrs:nmAttrs(it.name,it.unit)};}),why=nmWhyMix(ps),rub=0;
+    L.forEach(function(i){t.parsed.items[i].lines.forEach(function(l){rub+=(l.p||0)*(l.q||0);});});
+    h+='<div class="nmgrp c1mix open" data-g="'+esc(id)+'"><div class="nmgh"><b>«'+esc(S.ings[id].name)+'» ← '+L.length+' поз. 1С · '+money(rub)+' ₽</b><span class="tstat bad">Требует решения</span></div>'
+      +'<p class="nmwhy"><b>Почему смешанная:</b> '+esc(why.join('; ')||'разные позиции 1С')+'.</p><div class="trows">'+head+L.map(function(i){return c1RowHtml(i,rows[i],optsHtml);}).join('')+'</div>';
+    if(A.c1ask===id){
+      h+='<div class="nmask" id="nmAsk"><p><b>Подтвердите:</b> '+ps.map(function(p){return'«'+esc(p.nm)+'» ('+esc(nmUnit(p.u))+')';}).join(', ')+' — одно и то же сырьё «'+esc(S.ings[id].name)+'».</p>'
+        +(why.length?'<p class="warnt">Различия: '+esc(why.join('; '))+'.</p>':'')
+        +'<p class="hint">Связь получит отметку «Это одно и то же» с вашим именем, временем и причиной; каждая строка закупки сохранит своё название 1С. Прежние загрузки и цены не пересчитываются.</p>'
+        +'<label class="field"><span class="lbl">Причина (обязательно)</span><textarea rows="2" maxlength="300" data-act="nmWhy" data-fk="nmwhy" aria-label="Причина решения">'+esc(A.why||'')+'</textarea></label>'
+        +'<div class="btns" style="margin-top:8px"><button class="btn primary" data-act="c1MixSameGo" data-edit data-g="'+esc(id)+'">Подтвердить: это одно и то же</button><button class="btn" data-act="nmAskX">Отмена</button></div></div>';
+    }else h+='<div class="btns nmgb"><button class="btn" data-act="c1MixSame" data-edit data-g="'+esc(id)+'">Это одно и то же…</button><button class="btn" data-act="c1MixSep" data-edit data-g="'+esc(id)+'" title="Связь с этим сырьём снимается у всех позиций группы: выберите каждой своё сырьё или создайте новое">Это разные позиции</button><button class="btn" data-act="c1MixOff" data-edit data-g="'+esc(id)+'">Отвязать</button><button class="btn" data-act="c1MixLater" data-edit data-g="'+esc(id)+'">Не сейчас</button></div>'
+      +'<p class="hint">«Создать отдельное сырьё» — кнопка «＋ Новое сырьё» у нужной позиции: сырьё получит название из 1С.</p>';
+    h+='</div>';
+  });
+  return h+'</details>';
+}
+/* массовое действие: только позиции без связи; одинаковые название и единица — одно новое сырьё, разные — разные. Предпросмотр, подтверждение, журнал */
+function c1NewAllList(){
+  var t=S.c1,L=[];if(!t)return L;
+  t.items.forEach(function(x,i){if(!x.ing&&!x.skip&&!x.add&&t.parsed.items[i].lines.length)L.push(i);});
+  return L;
+}
+function c1NewAllPvHtml(){
+  var t=S.c1;if(!t||!t.newAllPv)return'';
+  var L=c1NewAllList(),ks={},nl=0,rub=0;
+  L.forEach(function(i){var it=t.parsed.items[i];ks[normKey(it.name)+'|'+it.unit]=1;nl+=it.lines.length;it.lines.forEach(function(l){rub+=(l.p||0)*(l.q||0);});});
+  return'<div class="nmask" id="c1NewAllPv"><p><b>Предпросмотр:</b> новое сырьё для <b>'+L.length+'</b> позиций 1С (строк закупки: <b>'+nl+'</b>, на <b>'+money(rub)+'</b> ₽) — будет создано сырья: <b>'+Object.keys(ks).length+'</b>.</p>'
+    +'<p class="hint">Каждая позиция получает своё сырьё с названием из 1С; одним сырьём становятся только позиции с полностью совпадающими названием, единицей и упаковкой. Ничего не связывается с имеющимся сырьём. Действие запишется в журнал решений.</p>'
+    +'<div class="btns"><button class="btn primary" data-act="c1NewAllGo" data-edit>Подтвердить: добавить '+L.length+'</button><button class="btn" data-act="c1NewAllX">Отмена</button></div></div>';
+}
+function c1MixItems(id){var M=c1MixMap();return(M[id]||[]).map(function(i){return S.c1.items[i];});}
+function c1MixPos(id){var M=c1MixMap();return(M[id]||[]).map(function(i){var it=S.c1.parsed.items[i];return{nm:it.name,u:it.unit};});}
+function c1MixRub(id){var rub=0,n=0,M=c1MixMap();(M[id]||[]).forEach(function(i){S.c1.parsed.items[i].lines.forEach(function(l){rub+=(l.p||0)*(l.q||0);n++;});});return{rub:rub,n2:n};}
+function c1MixClick(act,b){
+  var A=nmS(),id=b.getAttribute('data-g'),L,P,x;
+  if(!S.c1)return false;
+  switch(act){
+    case'c1MixSame':A.c1ask=id;A.why='';renderAll();setTimeout(function(){var t=$('#nmAsk textarea');if(t)t.focus();},0);return true;
+    case'c1MixSameGo':
+      if(!String(A.why||'').trim()){flash('Укажите причину: без неё связь не подтверждается');var tx=$('#nmAsk textarea');if(tx)tx.focus();return true;}
+      P=c1MixPos(id);if(!P.length)return true;
+      nmSet(P,'same',id,A.why.trim(),'same',c1MixRub(id));
+      A.c1ask='';A.why='';renderAll();flash('Подтверждено: одно и то же — «'+S.ings[id].name+'»');return true;
+    case'c1MixSep':case'c1MixOff':
+      P=c1MixPos(id);L=c1MixItems(id);if(!P.length)return true;
+      nmSet(P,act==='c1MixSep'?'sep':'off','',act==='c1MixSep'?'разные позиции':'','',Object.assign({ing:id,ingNm:S.ings[id].name},c1MixRub(id)));
+      L.forEach(function(x){x.ing='';x.how='none';x.sure=false;x.remember=false;x.done=false;x.nmE=nmGet(S.c1.parsed.items[x.i].name);});
+      renderAll();flash(act==='c1MixSep'?'Оставлены раздельно: выберите каждой позиции своё сырьё или «＋ Новое сырьё»':'Отвязано позиций: '+P.length);return true;
+    case'c1MixLater':P=c1MixPos(id);nmLog('later',Object.assign({names:P.map(function(p){return p.nm;}),ing:id,ingNm:S.ings[id].name},c1MixRub(id)));flash('Группа осталась в «Требуют решения»: её цены не загрузятся');renderAll();return true;
+    case'c1NewAll':S.c1.newAllPv=true;renderAll();(function(){var c=$('#c1NewAllPv');if(c&&c.scrollIntoView)c.scrollIntoView({block:'center'});})();return true;
+    case'c1NewAllX':S.c1.newAllPv=false;renderAll();return true;
+    case'c1NewAllGo':
+      L=c1NewAllList();var nl=0,rub=0,nm=[];
+      L.forEach(function(i){x=S.c1.items[i];var it=S.c1.parsed.items[i];x.add=true;x.how='new';x.remember=false;x.edit=false;x.done=false;nl+=it.lines.length;nm.push(it.name);it.lines.forEach(function(l){rub+=(l.p||0)*(l.q||0);});});
+      nmLog('massNew',{names:nm.slice(0,40),n:L.length,n2:nl,rub:rub});
+      S.c1.newAllPv=false;renderAll();flash('Отмечено как новое сырьё: '+L.length+' поз. Записано в журнал');return true;
+  }
+  return false;
+}
+function nmRelink(k,v){
+  var p=nmPosOf(k);if(!p||!v||!S.ings[v])return;
+  nmSet([{nm:p.nm,u:p.u}],'link',v,'перепривязано вручную','relink');
+  renderAll();flash('«'+p.nm+'» → «'+S.ings[v].name+'»');
+}
+try{window.kbzhuNm={db:nmDb,groups:nmGroups,pos:nmPos,auto:nmAutoLinks,resolve:nmResolve,set:nmSet,attrs:nmAttrs,diff:nmDiff,cover:nmHistCover,why:nmWhyMix,c1cover:function(){return nmC1Cover(S.c1,S.c1.items.map(c1Row));},c1mix:c1MixMap};}catch(e){}      /* для проверок */
 /* ----- загрузка цен продажи блюд из файла (прейскурант: наименование блюда, единица, стоимость) -----
    В файле может быть больше блюд, чем заведено в приложении: найденные блюда обновляются после просмотра «было → стало»,
    ненайденные и неоднозначные показываются списком и ничем не заменяются. Цены пишутся в регион, выбранный вверху. */
@@ -17527,6 +18021,12 @@ testBar();
 var REL_FIRST=91;         /* с какого выпуска ведётся журнал для объявлений: прежнюю историю прежним пользователям не показываем */
 /* k: new — новое, fix — исправлено, act — нужно сделать; r — роли, которым это важно (нет — всем) */
 var REL_LOG=[
+  {v:101,d:'2026-12-03',items:[
+    {k:'fix',r:['admin','editor','finance'],t:'Загрузка цен 1С больше не склеивает разные товары: сама связывает только точное название, сохранённый синоним или подтверждённую вами связь. Похожее название — в «Требуют решения»; синоним с другим сортом, состоянием или жирностью (зелёный ≠ красный, свежий ≠ солёный) сам не связывает.'},
+    {k:'new',r:['admin','editor','finance'],t:'«Цены» → «Смешанные номенклатуры»: где к одному сырью отнесено несколько позиций 1С, почему они разные (название, единица, фасовка, жирность, сорт), и решения: «Это одно и то же» (с причиной), «Это разные позиции», «Создать отдельное сырьё», «Отвязать», «Не сейчас». Цены и история задним числом не пересчитываются.'},
+    {k:'new',r:['admin','editor','finance'],t:'Ранее созданные связи без подтверждения — отдельным списком: что связано, совпавшие и различающиеся признаки, дата. Отвязать и перепривязать вручную; само ничего не удаляется. В карточке «Закупки» сырья — «Связи с 1С».'},
+    {k:'new',r:['admin','editor','finance'],t:'Покрытие: сколько позиций и рублей связано, требует решения и без связи. Позиция без связи в себестоимость не попадает, остальное считается.'}
+  ]},
   {v:100,d:'2026-12-02',items:[
     {k:'new',r:['admin','editor','finance'],t:'Фудкост: закупки из «Цен и динамики» сами попадают в слот «Поступления» и в «Результат» — повторно загружать файл не нужно. Повторная загрузка того же отчёта итог не удваивает.'},
     {k:'new',r:['admin','editor','finance'],t:'Фудкост → «Строки прихода»: дата, поставщик, документ (или «нет в файле»), количество, цена, сумма, источник; аномалии цены помечаются без подмены сумм; сверка строк с сырьём — подтвердить, отклонить, выбрать другое, запомнить синоним; журнал решений.'},
@@ -18117,6 +18617,8 @@ function fcRowLink(v,st){
   st=st||fcRc().st[v.id]||{};
   if(st.s==='other'||st.s==='rej')return'';
   if(st.s==='ok')return S.ings[st.ing||v.ing]?(st.ing||v.ing):'';
+  var rz=nmResolve(v.nm,'');      /* этап 4: решение по позиции 1С («одно и то же», отдельное сырьё, отвязано) */
+  if(rz)return rz.ing&&S.ings[rz.ing]?rz.ing:'';
   if(!v.ph){var m=fcMatch('i',v.nm,v.code);return m.id||'';}
   var mp=S.fc.map[fcMapKey('i',v.nm,'')];
   if(mp==='-')return'';
@@ -18197,6 +18699,14 @@ function prSrc(id,g){
   }
   return o;
 }
+/* какие позиции 1С дали цену: при нескольких — отмечено, решено ли «Это одно и то же» (этап 4) */
+function prSrcPos(o){
+  var it=o.it,nm=(it.pn&&it.pn.length)?it.pn:[String(it.nm||'').replace(/\s\(\+\d+\)$/,'')],u=it.pu||[];
+  var t=nm.map(function(n,i){return n+(u[i]?' ('+nmUnit(u[i])+')':'');}).join('; ');
+  if(nm.length<2){var e=nmGet(nm[0]);return t+(e?' · '+(NM_ST[e.s]||e.s)+': '+e.by+', '+pfDate(e.at):'');}
+  var es=nm.map(function(n){return nmGet(n);}),ok=es.every(function(e){return e&&e.s==='same'&&e.ing===it.ing;});
+  return t+(ok?' · подтверждено «Это одно и то же»: '+es[0].by+', '+pfDate(es[0].at)+(es[0].why?' (причина: '+es[0].why+')':''):' · несколько разных позиций 1С: цена посчитана по ним вместе при прежней загрузке; нужно решение в «Цены → Смешанные номенклатуры»');
+}
 function prSrcHtml(id,g){
   var o=prSrc(id,g);if(!o)return'';
   var b1=o.kind==='1c'?'<span class="psb psb1c" title="Цена из загрузки 1С">1С</span>':'<span class="psb psbman" title="Цена введена вручную или не из загрузки 1С">'+(o.pin?'закреплена':'вручную')+'</span>';
@@ -18207,6 +18717,7 @@ function prSrcHtml(id,g){
     L.push(['Период',fcIsoRu(b.from)+' – '+fcIsoRu(b.to)+' · '+(PH_RULES[b.rule]||'')]);
     L.push(['Объект',o.objs.join(', ')]);
     L.push(['Поставщик',o.sups.join(', ')||'без поставщика']);
+    L.push(['Позиция 1С',prSrcPos(o)]);
     L.push(['Документ','документ не указан в отчёте (в загрузке цен '+FC_NOFILE+')']);
     if(o.last)L.push(['Дата строки','последняя закупка '+fcIsoRu(o.last.d)+': '+o.last.sup+', '+fmt(o.last.kg,3)+' кг × '+money(o.last.pk)+' ₽/кг (строк закупки: '+o.n+')']);
     L.push(['Подтверждение',o.conf?o.conf.by+', '+pfDate(o.conf.at)+' (подтверждено строк: '+o.nOk+')':'строки прихода не подтверждены (Фудкост → «Строки прихода»)']);
@@ -18342,7 +18853,7 @@ function fcRowsMixHtml(D,edit){
   return h+'</tbody></table></details>';
 }
 /* массовое подтверждение — только точные совпадения названия, не смешанные, без аномалий, с предпросмотром */
-function fcRowsBulkList(D){return D.list.filter(function(v){return!v.st&&!v.mix&&!v.an&&fcRowExact(v);});}
+function fcRowsBulkList(D){return D.list.filter(function(v){return!v.st&&!v.mix&&!v.an&&fcRowExact(v)&&!nmConflict(v.nm,S.ings[fcRowLink(v)].name).length;});}      /* этап 4: синоним с другим сортом, состоянием, жирностью — не массово */
 function fcRowsBulkHtml(D,edit){
   if(!edit)return'';
   var L=fcRowsBulkList(D),f=fcRf();if(!L.length)return'';
@@ -21281,9 +21792,10 @@ function fcBackupHtml(){
 function c1Item(el){var row=el.closest('[data-i]'),x=S.c1&&row?S.c1.items[Number(row.getAttribute('data-i'))]:null;if(x)x.done=false;return x;}   /* любая правка строки снимает «Уже загружено» */
 function p1cClick(act,b){
   var x,id,i;
+  if(nmClick(act,b))return true;      /* этап 4: смешанные номенклатуры */
   switch(act){
     case'bsub':S.bsub=b.getAttribute('data-k')==='price'?'price':'kbzhu';lsSet('kbzhu:bsub',S.bsub);renderAll();return true;
-    case'pview':x=b.getAttribute('data-k');S.pview=x==='an'?'an':(x==='obj'?'obj':'tbl');lsSet('kbzhu:pview',S.pview);renderAll();return true;
+    case'pview':x=b.getAttribute('data-k');S.pview=x==='an'?'an':(x==='obj'?'obj':(x==='nm'?'nm':'tbl'));lsSet('kbzhu:pview',S.pview);renderAll();return true;
     case'pObjAll':S.pob=S.pob||{};S.pob.all=true;renderAll();return true;
     case'pObjCsv':
       (function(){
@@ -21343,6 +21855,7 @@ function p1cClick(act,b){
 }
 function p1cChange(act,t){
   var x;
+  if(nmChange(act,t))return true;
   switch(act){
     case'c1Ing':x=c1Item(t);if(x){
       x.skip=false;
@@ -21366,6 +21879,7 @@ function p1cChange(act,t){
   return false;
 }
 function p1cInput(act,t){
+  if(nmInput(act,t))return true;
   if(act==='c1Obj'){
     var o=S.c1&&S.c1.objs[Number(t.getAttribute('data-i'))];
     if(o){o.name=phObjName(t.value);var dy=$('#c1ObjDyn');if(dy)dy.innerHTML=c1ObjDynHtml(S.c1);}
@@ -23151,7 +23665,7 @@ function startLocal(){
 function init(){
   S.region=lsGet('kbzhu:region')||MAIN;
   try{S.mclosed=JSON.parse(lsGet('kbzhu:mclosed')||'{}')||{};}catch(e0){S.mclosed={};}
-  S.bsub=lsGet('kbzhu:bsub')==='price'?'price':'kbzhu';S.pview=({an:'an',obj:'obj'})[lsGet('kbzhu:pview')]||'tbl';
+  S.bsub=lsGet('kbzhu:bsub')==='price'?'price':'kbzhu';S.pview=({an:'an',obj:'obj',nm:'nm'})[lsGet('kbzhu:pview')]||'tbl';
   var st=lsGet('kbzhu:tab');if(st==='ttk')st='calc';S.tab=(st&&['home','menu','abc','calc','cloud','op1','base','sync','fc'].indexOf(st)>-1)?st:'home';
   renderStatus();
   var c=window.claude;

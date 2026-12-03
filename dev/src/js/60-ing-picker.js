@@ -151,6 +151,9 @@ function pickCommit(inp,v,q){
     else if(v==='__new__'){cx.ing='';cx.add=true;cx.skip=false;cx.how='new';cx.remember=false;}
     else{cx.ing=v;cx.add=false;cx.skip=false;cx.how=v?'manual':'none';cx.remember=!!v;}
     cx.edit=false;S.focusFk='c1i:'+cx.i;renderAll();
+  }else if(kind==='nmIng'){
+    if(!v||v===old||!S.ings[v]){pickClose(inp,true);return;}
+    nmRelink(String(inp.getAttribute('data-fk')||'').slice(4),v);
   }else if(kind==='ttkIng'){
     var ti=Number(inp.closest('.trow').getAttribute('data-i')),tx=S.ttk&&S.ttk.rows[ti];
     if(!tx){pickClose(inp,true);return;}

@@ -57,6 +57,7 @@ js/61-card-tabs.js
 js/61-ing-base.js
 js/62-prices-1c-ui.js
 js/62-ph-link.js
+js/62-nm-links.js
 js/63-sell-import.js
 js/64-ttk-view.js
 js/65-home.js

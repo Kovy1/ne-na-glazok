@@ -2,9 +2,10 @@
 function c1Item(el){var row=el.closest('[data-i]'),x=S.c1&&row?S.c1.items[Number(row.getAttribute('data-i'))]:null;if(x)x.done=false;return x;}   /* любая правка строки снимает «Уже загружено» */
 function p1cClick(act,b){
   var x,id,i;
+  if(nmClick(act,b))return true;      /* этап 4: смешанные номенклатуры */
   switch(act){
     case'bsub':S.bsub=b.getAttribute('data-k')==='price'?'price':'kbzhu';lsSet('kbzhu:bsub',S.bsub);renderAll();return true;
-    case'pview':x=b.getAttribute('data-k');S.pview=x==='an'?'an':(x==='obj'?'obj':'tbl');lsSet('kbzhu:pview',S.pview);renderAll();return true;
+    case'pview':x=b.getAttribute('data-k');S.pview=x==='an'?'an':(x==='obj'?'obj':(x==='nm'?'nm':'tbl'));lsSet('kbzhu:pview',S.pview);renderAll();return true;
     case'pObjAll':S.pob=S.pob||{};S.pob.all=true;renderAll();return true;
     case'pObjCsv':
       (function(){
@@ -64,6 +65,7 @@ function p1cClick(act,b){
 }
 function p1cChange(act,t){
   var x;
+  if(nmChange(act,t))return true;
   switch(act){
     case'c1Ing':x=c1Item(t);if(x){
       x.skip=false;
@@ -87,6 +89,7 @@ function p1cChange(act,t){
   return false;
 }
 function p1cInput(act,t){
+  if(nmInput(act,t))return true;
   if(act==='c1Obj'){
     var o=S.c1&&S.c1.objs[Number(t.getAttribute('data-i'))];
     if(o){o.name=phObjName(t.value);var dy=$('#c1ObjDyn');if(dy)dy.innerHTML=c1ObjDynHtml(S.c1);}
