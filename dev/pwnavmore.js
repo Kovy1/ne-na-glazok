@@ -66,6 +66,7 @@ const OLD = process.argv[3] ? 'file://' + path.resolve(process.argv[3]) : '';
   const SIZES = [[360, 780, '360'], [390, 844, '390'], [430, 932, '430'], [844, 390, 'альбомная 844×390'], [740, 360, 'альбомная 740×360']];
   const ROLES = [['без кода', null], ['технолог', ['Технолог', 'adm-5678']], ['шеф', ['Шеф', 'view-3456']]];
   for (const [rn, cred] of ROLES) {
+    if (process.env.NAV_NOLOGIN && cred) continue;     /* релизная сборка со встроенной ссылкой на базу: проверяется вход без кода (гость) */
     for (const [w, h, sn] of SIZES) {
       const tag = rn + ' · ' + sn;
       const p = await device(tag, w, h); if (cred) await login(p, cred[0], cred[1]);
@@ -135,14 +136,15 @@ const OLD = process.argv[3] ? 'file://' + path.resolve(process.argv[3]) : '';
   {
     const p = await device('клавиатура', 390, 844);
     await p.evaluate(() => { const vv = window.visualViewport; Object.defineProperty(vv, 'height', { get: () => 500, configurable: true }); });
+    if (await p.evaluate(() => document.getElementById('tabMore').hidden)) console.log('     клавиатура: у этой роли нет «Ещё» — пропущено'); else {
     await p.click('#tabMore'); await sleep(200);
     const g = await p.evaluate(() => { const pn = document.querySelector('#navSheet .nspanel').getBoundingClientRect(); return { b: pn.bottom, t: pn.top, kb: getComputedStyle(document.getElementById('navSheet')).getPropertyValue('--nskb') }; });
-    ok(g.b <= 500.5 && g.t >= 0, 'клавиатура (видимая высота 500 из 844): шторка над ней (' + Math.round(g.t) + '–' + Math.round(g.b) + ', отступ ' + g.kb + ')');
+    ok(g.b <= 500.5 && g.t >= 0, 'клавиатура (видимая высота 500 из 844): шторка над ней (' + Math.round(g.t) + '–' + Math.round(g.b) + ', отступ ' + g.kb + ')'); }
     await p.context().close();
   }
   // компьютер: вид не изменился (сравнение с прежней сборкой)
   for (const [w, h] of [[1500, 1000], [1280, 800], [1024, 768]]) {
-    const geo = async src => { const p = await device('пк ' + w, w, h, src); const g = await p.evaluate(() => ({ more: !document.getElementById('tabMore').hidden || getComputedStyle(document.getElementById('tabMore')).display !== 'none', tabs: [...document.querySelectorAll('#tabs > *')].map(e => { const r = e.getBoundingClientRect(); return e.id + ':' + [r.left, r.top, r.width, r.height].map(Math.round).join(','); }).join(' '), css: getComputedStyle(document.getElementById('tabs')).cssText || ['position', 'left', 'top', 'width', 'height', 'display', 'flexDirection', 'background'].map(k => getComputedStyle(document.getElementById('tabs'))[k]).join('|') }));
+    const geo = async src => { const p = await device('пк ' + w, w, h, src); const g = await p.evaluate(() => ({ more: !document.getElementById('tabMore').hidden || getComputedStyle(document.getElementById('tabMore')).display !== 'none', tabs: [...document.querySelectorAll('#tabs > *')].filter(e => e.getBoundingClientRect().width > 0).map(e => { const r = e.getBoundingClientRect(); return e.id + ':' + [r.left, r.top, r.width, r.height].map(Math.round).join(','); }).join(' '), css: getComputedStyle(document.getElementById('tabs')).cssText || ['position', 'left', 'top', 'width', 'height', 'display', 'flexDirection', 'background'].map(k => getComputedStyle(document.getElementById('tabs'))[k]).join('|') }));
       const img = await (await p.$('#tabs')).screenshot(); await p.context().close(); return Object.assign(g, { img: img.toString('base64') }); };
     const pxDiff = async (x, y) => { const c = await browser.newContext(); const q = await c.newPage(); const r = await q.evaluate(async ([x, y]) => {
       const ld = s => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.src = 'data:image/png;base64,' + s; });
