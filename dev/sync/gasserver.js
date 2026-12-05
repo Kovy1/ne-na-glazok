@@ -9,7 +9,9 @@ function startGas(opts = {}) {
     const go = out => { const id = String(++n); store[id] = out; res.writeHead(302, { Location: '/echo?id=' + id }); res.end(); };
     if (mode === 'down') { req.destroy(); return; }
     if (mode === 'login' && req.method === 'GET') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end('<!doctype html><html><body>Sign in</body></html>'); }
-    if (req.method === 'GET') { const parameter = {}; u.searchParams.forEach((v, k) => parameter[k] = v); return setTimeout(() => go(gas.get(parameter)), opts.delay || 0); }
+    if (req.method === 'GET') { const parameter = {}; u.searchParams.forEach((v, k) => parameter[k] = v);
+      if (mode === 'noresult' && parameter.a === 'result') parameter.rid = 'lost-' + parameter.rid;      // запись прошла, а итог «потерялся»: a=result не находит его
+      return setTimeout(() => go(gas.get(parameter)), opts.delay || 0); }
     const chunks = []; req.on('data', c => chunks.push(c)); req.on('end', () => { const body = Buffer.concat(chunks).toString('utf8'); setTimeout(() => { go(gas.post(body)); }, opts.delay || 0); });
   });
   return new Promise(r => server.listen(0, '127.0.0.1', () => r({ url: 'http://127.0.0.1:' + server.address().port + '/exec', gas, setMode(m) { mode = m; }, close() { server.close(); } })));

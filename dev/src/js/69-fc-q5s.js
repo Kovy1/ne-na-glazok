@@ -140,33 +140,65 @@ function q5Pull(k){
     throw e;
   });
 }
+/* 102.2: пакет ждёт подтверждения не дольше ~13 секунд; итог по ид события: accepted/dup — отправлено (из очереди уходит после q5pull),
+   rej — не принято с причиной; нет итога — «не отправлено» с причиной и номером запроса, повтор отправит те же ид (без дублей) */
+var Q5_WAIT=14;
 function q5Push(k){
   var D=q5sDb();if(!D.out.length||D.srv==='old')return Promise.resolve(0);
-  var all=D.out.slice(),chunks=[],sent=0;for(var i=0;i<all.length;i+=100)chunks.push(all.slice(i,i+100));
+  var all=D.out.filter(function(e){return!e.ack;}),chunks=[],sent=0;for(var i=0;i<all.length;i+=50)chunks.push(all.slice(i,i+50));
+  if(!all.length)return Promise.resolve(0);
   var step=function(j){
     if(j>=chunks.length||q5sDb.k!==k)return Promise.resolve(sent);
-    return syPost('q5put',{ev:chunks[j].map(q5Wire)},syCode(),40).then(function(r){
+    var t0=Date.now();
+    return syPost('q5put',{ev:chunks[j].map(q5Wire)},syCode(),Q5_WAIT).then(function(r){
       if(q5sDb.k!==k)return sent;
-      var D=q5sDb(),rj={};(r.rej||[]).forEach(function(x){rj[x.id]=x.msg;});
-      if(Object.keys(rj).length){D.out=D.out.filter(function(e){if(rj[e.id]){D.rej.push({e:e,msg:rj[e.id],at:Date.now()});return false;}return true;});q5sSave();}
+      var D=q5sDb(),rj={},ok={};(r.rej||[]).forEach(function(x){rj[x.id]=x.msg;});(r.acc||[]).concat(r.dup||[]).forEach(function(id){ok[id]=1;});
+      D.out=D.out.filter(function(e){if(rj[e.id]){D.rej.push({e:e,msg:rj[e.id],at:Date.now()});return false;}if(ok[e.id])e.ack=Date.now();return true;});
+      D.perr=null;D.plog=(D.plog||[]).concat([{at:Date.now(),rid:r.rid||'',ok:1,acc:(r.acc||[]).length,dup:(r.dup||[]).length,rej:(r.rej||[]).length,ms:Date.now()-t0}]).slice(-10);q5sSave();
       sent+=(r.acc||[]).length+(r.dup||[]).length;
       return step(j+1);
+    },function(e){
+      if(q5sDb.k!==k)throw e;
+      var D=q5sDb(),why=q5Why(e);
+      D.perr={code:e&&e.code||'',err:e&&e.err||'',msg:why,rid:e&&e.rid||'',at:Date.now(),n:chunks[j].length};
+      D.plog=(D.plog||[]).concat([{at:Date.now(),rid:D.perr.rid,ok:0,msg:why,ms:Date.now()-t0}]).slice(-10);q5sSave();
+      try{console.warn('Не на глазок: запись решений не подтверждена — запрос '+D.perr.rid+': '+why);}catch(x){}
+      throw e;
     });
   };
   return step(0);
+}
+/* причина по-человечески: что именно не вышло */
+function q5Why(e){
+  e=e||{};var s=Q5_WAIT;
+  if(e.code==='blocked')return'запрос не ушёл из браузера: нет связи или его закрывает браузер (расширение, режим экономии трафика)';
+  if(e.code==='wait')return e.seen?'скрипт общей базы получил запрос, но не подтвердил запись за '+s+' с (таблица могла быть занята другим сохранением)':'скрипт общей базы не ответил за '+s+' с: запрос до него не дошёл или он не успел начать';
+  if(e.code==='gas')return(e.err==='busy'?'таблица общей базы занята другим сохранением':(e.err==='json'?'запрос дошёл до скрипта повреждённым':String(e.msg||e.err||'ошибка скрипта')))+(e.err?' ['+e.err+']':'');
+  if(e.code==='testprod')return'тестовая версия не пишет в рабочую базу';
+  return'нет ответа от общей базы'+(e.code?' ['+e.code+']':'');
 }
 function q5ErrCode(e){if(e&&e.code==='gas')return e.err==='a'||e.err==='op'?'old':'gas:'+(e.msg||e.err||'');if(e&&e.code==='testprod')return'testprod';return'net';}
 function q5Sync(){
   try{if(!(S.mode==='local'&&syLinked()))return Promise.resolve(0);}catch(e){return Promise.resolve(0);}
   if(q5Sync.p){q5Sync.again=1;return q5Sync.p;}
-  var k=(q5sDb(),q5sDb.k),got=0,e0=q5sDb().err||'';
-  q5Sync.t=Date.now();
-  q5Sync.p=q5Pull(k).then(function(n){got+=n;return q5Push(k);}).then(function(n){return n?q5Pull(k).then(function(m){got+=m;}):0;})
-    .then(function(){if(q5sDb.k!==k)return;var D=q5sDb();D.err='';D.at=Date.now();q5sSave();},function(e){if(q5sDb.k!==k)return;var D=q5sDb();D.err=q5ErrCode(e);q5sSave();})
-    .then(function(){q5Sync.p=null;var e1=q5sDb().err||'';if(got||e0!==e1||q5sDb().out.length)q5Redraw();if(q5Sync.again){q5Sync.again=0;setTimeout(q5Sync,50);}return got;});
+  var k=(q5sDb(),q5sDb.k),got=0,e0=q5sDb().err||'',pe=null,ple=null;
+  q5Sync.t=Date.now();q5Redraw.soft();
+  /* 102.2: получение и отправка независимы: сбой получения не останавливает отправку; после отправки (и после сбоя отправки) —
+     сразу q5pull: записанное, но не подтверждённое находится по ид и уходит из очереди */
+  q5Sync.p=q5Pull(k).then(function(n){got+=n;},function(e){ple=e;})
+    .then(function(){return q5Push(k).then(null,function(e){pe=e;return 1;});})
+    .then(function(n){return(n||pe)?q5Pull(k).then(function(m){got+=m;ple=null;},function(e){ple=ple||e;}):0;})
+    .then(function(){
+      if(q5sDb.k!==k)return;var D=q5sDb();
+      if(pe&&!D.out.filter(function(e){return!e.ack;}).length)D.perr=null;      /* итог не пришёл, но запись нашлась в общей базе */
+      D.err=ple?q5ErrCode(ple):(pe&&D.perr?'push':'');if(!ple)D.at=Date.now();D.pull=ple?q5Why(ple):'';q5sSave();
+    })
+    .then(function(){q5Sync.p=null;var e1=q5sDb().err||'';if(got||e0!==e1||q5sDb().out.length||pe)q5Redraw();else q5Redraw.soft();if(q5Sync.again){q5Sync.again=0;setTimeout(q5Sync,50);}return got;});
   return q5Sync.p;
 }
 function q5SyncSoon(){if(!q5Sync.t||Date.now()-q5Sync.t>8000)setTimeout(q5Sync,0);}
+/* строка состояния обновляется на месте (без перерисовки экрана): «отправляется…» не висит */
+function q5RedrawSoft(){try{var el=document.getElementById('q5Sy');if(el)el.outerHTML=q5StatusHtml();}catch(e){}}
 function q5Redraw(){
   q5Inval();
   if(typeof document==='undefined'||typeof renderAll!=='function')return;
@@ -174,24 +206,33 @@ function q5Redraw(){
   if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=='checkbox'){if(!q5Redraw.t)q5Redraw.t=setTimeout(function(){q5Redraw.t=0;q5Redraw();},3000);return;}
   try{renderAll();}catch(e){}
 }
+q5Redraw.soft=function(){setTimeout(q5RedrawSoft,0);};
 function q5Need(){try{return phList(S.cfg,curRegion()).length>0||!!(S.fc&&S.fc.ld&&Object.keys(S.fc.batches).length);}catch(e){return false;}}
 setInterval(function(){try{if(document.hidden||!(S.mode==='local'&&syLinked()))return;if(q5sDb().out.length||q5Need())q5Sync();}catch(e){}},30000);
 setTimeout(function(){try{if(S.mode==='local'&&syLinked()&&(q5Need()||q5sDb().out.length))q5Sync();}catch(e){}},2500);
 
 /* ---- строка состояния, очередь, конфликты ---- */
 function q5PendOf(k){var F=q5Fold(),L=F.P[k];return L&&L.length?L[L.length-1]:null;}
+function q5Waiting(){return q5sDb().out.filter(function(e){return!e.ack;}).length;}
 function q5Ago(ms){return ms?pfDate(ms):'—';}
 function q5StatusHtml(){
   if(S.mode!=='local')return'';
   var D=q5sDb(),lk=false;try{lk=syLinked();}catch(e){}
   if(!lk)return'<p class="q5sy q5loc" id="q5Sy"><b>Не синхронизировано:</b> общая база не подключена — решения хранятся только на этом устройстве.</p>';
   if(D.srv==='old')return'<p class="q5sy q5warn" id="q5Sy"><b>Не синхронизировано:</b> скрипт общей базы старой версии (нужна версия 32) — решения хранятся только на этом устройстве. Технологу: «Личный кабинет» → «Настройка скрипта», вставьте новый скрипт и разверните новой версией.'+(D.out.length?' Ожидают отправки: '+D.out.length+'.':'')+'</p>';
-  var F=q5Fold(),p=D.out.length,cf=F.cf.length,rj=D.rej.length,h='<div class="q5sy'+(p||cf||rj?' q5warn':'')+'" id="q5Sy"><span>';
-  if(p)h+='<b>Ожидает отправки: '+p+'</b> '+plural(p,['решение','решения','решений'])+(D.err==='net'?' — нет связи с общей базой, отправится само, когда связь появится':(D.err&&D.err!=='old'?' — '+esc(D.err.replace(/^gas:/,'')):' — отправляется…'))+'. В расчёт не входит, пока не сохранено в общей базе.';
+  var F=q5Fold(),p=q5Waiting(),pa=D.out.length-p,cf=F.cf.length,rj=D.rej.length,busy=!!q5Sync.p,pe=D.perr,h='<div class="q5sy'+(p||cf||rj||pe||D.pull?' q5warn':'')+'" id="q5Sy"'+(pe?' data-err="1"':'')+'><span>';
+  /* 102.2: три состояния очереди — отправляется (идёт запрос), не отправлено (с причиной и номером запроса), ожидает отправки */
+  if(p&&busy)h+='<b>Отправляется: '+p+'</b> '+plural(p,['решение','решения','решений'])+'… В расчёт не входит, пока не сохранено в общей базе.';
+  else if(p&&pe)h+='<b class="warnt">Не отправлено: '+p+'</b> '+plural(p,['решение','решения','решений'])+' — '+esc(pe.msg)+(pe.rid?' (запрос '+esc(pe.rid)+', '+esc(q5Ago(pe.at))+')':'')+'. В расчёт не входит; повтор отправит те же решения без дублей.';
+  else if(p)h+='<b>Ожидает отправки: '+p+'</b> '+plural(p,['решение','решения','решений'])+(D.err==='net'?' — нет связи с общей базой, отправится само, когда связь появится':'')+'. В расчёт не входит, пока не сохранено в общей базе.';
+  else if(pa)h+='Записано в общую базу: '+pa+', обновляется…';
   else h+=D.srv==='ok'?'Все решения в общей базе'+(D.at?' · проверено '+q5Ago(D.at):''):'Связь с общей базой проверяется…';
+  if(D.pull&&!(p&&pe))h+=' · <span class="warnt">Получить решения из общей базы не удалось: '+esc(D.pull)+'</span>';
   if(cf)h+=' · <b class="warnt">Конфликт: '+cf+'</b>';
   if(rj)h+=' · <b class="warnt">Не принято общей базой: '+rj+'</b>';
-  h+='</span> <button class="btn mini" data-act="q5Sync">Синхронизировать</button>';
+  h+='</span> <button class="btn mini'+(pe?' primary':'')+'" data-act="q5Sync"'+(busy?' disabled':'')+'>'+(pe?'Повторить':'Синхронизировать')+'</button> <button class="btn mini" data-act="q5Diag" title="Проверить, принимает ли общая база решения: лист, записи, занятость таблицы (ничего не записывает)">Проверить связь</button>';
+  if(D.diag)h+='<span class="q5diag">'+esc(D.diag)+'</span>';
+  if(D.plog&&D.plog.length)h+='<details class="pgroup"><summary>Последние отправки</summary><ul class="fcsrc">'+D.plog.slice().reverse().map(function(x){return'<li>'+esc(q5Ago(x.at))+' · запрос '+esc(x.rid||'—')+' · '+(x.ok?'принято '+x.acc+(x.dup?', уже было '+x.dup:'')+(x.rej?', не принято '+x.rej:''):'не отправлено: '+esc(x.msg))+' · '+Math.round((x.ms||0)/100)/10+' с</li>';}).join('')+'</ul></details>';
   if(rj)h+='<details class="pgroup"><summary>Не принято общей базой</summary><ul class="fcsrc">'+D.rej.slice(-30).map(function(r){return'<li>'+esc(q5KeyLabel(r.e.k,r.e))+': '+esc(r.msg)+' ('+esc(pfDate(r.at))+')</li>';}).join('')+'</ul></details>';
   return h+'</div>';
 }

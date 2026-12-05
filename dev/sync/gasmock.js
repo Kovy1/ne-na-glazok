@@ -123,7 +123,7 @@ function createGas(opts = {}) {
     Session: { getScriptTimeZone: () => 'Europe/Moscow' },
     UrlFetchApp: { fetch(url, params) { fetchLog.push({ url, params }); if (!opts.fetch) throw new Error('Exception: Address unavailable: ' + url); const r = opts.fetch(url, params, fetchLog); return { getResponseCode: () => r.code, getContentText: () => r.body }; } },
     ContentService: { MimeType: { JAVASCRIPT: 'JS', JSON: 'JSON' }, createTextOutput(t) { return { text: t, mime: 'TEXT', setMimeType(m) { this.mime = m; return this; } }; } },
-    LockService: { getScriptLock() { return { waitLock() { if (opts.lockBusy) throw new Error('timeout'); if (lockHeld) throw new Error('timeout'); lockHeld = true; }, releaseLock() { lockHeld = false; } }; } },
+    LockService: { getScriptLock() { return { tryLock() { if (opts.lockBusy || lockHeld) return false; lockHeld = true; return true; }, waitLock() { if (opts.lockBusy) throw new Error('timeout'); if (lockHeld) throw new Error('timeout'); lockHeld = true; }, releaseLock() { lockHeld = false; } }; } },
     CacheService: { getScriptCache() { return { get: k => (k in cache ? cache[k] : null), put(k, v) { if (String(v).length > 100000) throw new Error('Слишком большое значение'); cache[k] = v; }, remove(k) { delete cache[k]; },
       getAll(ks) { const o = {}; ks.forEach(k => { if (k in cache) o[k] = cache[k]; }); return o; },
       putAll(o) { Object.keys(o).forEach(k => { if (String(o[k]).length > 100000) throw new Error('Слишком большое значение'); cache[k] = o[k]; }); },
