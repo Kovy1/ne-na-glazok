@@ -108,8 +108,8 @@ const errs = [];
 
   // 5б. файл подключения в памяти не читается (на телефоне Google закрыт сетью или таблица недоступна), а адрес скрипта вшит: подключение идёт по нему
   const F = await mk('fallback', { bakedUrl: gs.url });
-  await F.evaluate(() => localStorage.setItem('kbzhu:sync', JSON.stringify({ cfg: { url: '', ptr: 'https://docs.google.com/spreadsheets/d/neizvestnyyfajl123456/edit', name: '', code: '', auto: true, rev: 0, role: '' }, map: { ing: {}, rec: {} } })));
-  await F.reload(); await F.waitForSelector('#syConn');
+  await F.evaluate(() => { localStorage.setItem('kbzhu:sync', JSON.stringify({ cfg: { url: '', ptr: 'https://docs.google.com/spreadsheets/d/neizvestnyyfajl123456/edit', name: '', code: '', auto: true, rev: 0, role: '' }, map: { ing: {}, rec: {} } })); localStorage.setItem('kbzhu:tab', 'sync'); });      // открыть сразу «Вход»: без этого после перезагрузки иногда открывалась другая вкладка
+  await F.reload(); await F.waitForSelector('#syConn', { timeout: 60000 });
   await connect(F, { addr: '', name: 'Телефон', code: 'ed-1234' });
   console.log('5б msg:', await msg(F));
   assert.ok(/Подключено: редактор/.test(await msg(F)), await msg(F));
