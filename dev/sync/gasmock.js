@@ -161,6 +161,7 @@ function createGas(opts = {}) {
     get(params) { return vm.runInContext('doGet', ctx)({ parameter: params }); },
     post(body) { return vm.runInContext('doPost', ctx)({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } }); },
     parseOut,
+    sheetNames() { return Object.keys(sheets); },
     rows(name) { const s = sheets[name]; return s ? s._sh.rows.slice(1).filter(r => r.length && r.some(v => v !== '' && v !== undefined)) : []; }
   };
 }

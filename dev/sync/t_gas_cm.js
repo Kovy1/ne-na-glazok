@@ -71,4 +71,12 @@ assert.strictEqual(rows.length, 10);
 assert.strictEqual(g.rows('Вложения обсуждений').length, 1);
 assert.deepStrictEqual(ids(G(au, 8)), ['c-fi-000001', 'c-fi-000002'], 'чтение после номера 8');
 assert.strictEqual(get(A.code, A.name, { a: 'ping' }).cmv, 10);
+// 33.1: редактор закрывает своё замечание только после ответа другого человека; чужое — нет; тер. управляющий — нет
+assert.strictEqual(P(ed, [C('c-ed-000101', 'n', { obj: 'row:ph1:7', vis: 'price', reg: 'main', d: { txt: 'Проверьте единицу' } })]).acc.length, 1);
+assert.match(P(ed, [C('c-ed-000102', 'close', { th: 'c-ed-000101' })]).rej[0].msg, /после ответа/, 'без ответа своё не закрыть');
+assert.strictEqual(P(A, [C('c-ad-000101', 'r', { th: 'c-ed-000101', d: { txt: 'Исправлено' } })]).acc.length, 1);
+assert.match(P(fin, [C('c-fi-000101', 'close', { th: 'c-ed-000101' })]).rej[0].msg, /технолог/, 'тер. управляющий не закрывает');
+assert.strictEqual(P(ed, [C('c-ed-000103', 'close', { th: 'c-ed-000101' })]).acc.length, 1, 'редактор закрыл своё после ответа');
+assert.match(P(ed, [C('c-ed-000104', 'close', { th: 'c-au-000003' })]).rej[0].msg, /технолог/, 'чужое замечание редактор не закрывает');
+assert.strictEqual(get(A.code, A.name, { a: 'ping' }).cmrev, 1);
 console.log('t_gas_cm: OK');

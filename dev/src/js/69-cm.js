@@ -8,6 +8,9 @@ var CM_ST={open:'открыто',need:'нужен ответ',done:'решено
 var CM_RN={admin:'Технолог',editor:'Редактор',finance:'Тер. управляющий',viewer:'Шеф-повар',audit:'Аудит'};
 var CM_MEN={admin:'технолог',editor:'редактор',finance:'управляющий',viewer:'шеф',audit:'аудит'};
 var CM={open:false,obj:null,list:'',reply:'',type:'q',txt:'',need:false,files:[],busy:false},CM_REG={},CM_BLOB={};
+var CM_VISR={pub:{admin:1,editor:1,finance:1,viewer:1,audit:1},draft:{admin:1,editor:1,audit:1},price:{admin:1,editor:1,finance:1,audit:1},rev:{admin:1,editor:1,finance:1,audit:1}};
+function cmVisOk(vis){var r=S.sy.cfg.role;return!!(CM_VISR[vis]&&CM_VISR[vis][r]);}
+var CM_TIP='Комментарии не меняют данные';
 function cmOn(){try{return S.mode==='local'&&syLinked()&&cmDb().srv!=='old';}catch(e){return false;}}
 function cmMe(){var c=S.sy.cfg;return{uid:String(c.uid||('s:'+c.role)),name:String(c.name||'').trim(),role:c.role};}
 function cmDb(){
@@ -82,27 +85,34 @@ function cmObjRec(id){
 function cmObjDraft(dr,r){return cmReg({key:'pend:'+dr.batch+':'+dr.sid,vis:'draft',reg:(r&&r.reg)||'',lbl:(dr.name||(r&&recBase(r))||'ТТК')+' · на проверке',per:'',ver:'не утверждено · предложение '+(dr.by||'')});}
 function cmObjRow(id,nm,objName,per,ver){return cmReg({key:'row:'+id,vis:'price',reg:fcReg(),lbl:(nm||'строка')+(objName?' · '+objName:''),per:per||'',ver:ver||''});}
 function cmObjJr(e){var id=e.eid||(e.type+':'+(e.ref||e.row||e.bid||'')+':'+(e.at||0));return cmReg({key:'jr:'+id,vis:'price',reg:fcReg(),lbl:(Q5_T[e.type]||e.type)+(e.nm?' · '+e.nm:'')+(e.obj?' · '+e.obj:''),per:e.period||'',ver:e.file||''});}
+function cmObjGen(){var g=fcReg();return cmReg({key:'gen:'+g,vis:'price',reg:g,lbl:'Общие замечания · '+regionName(curRegion()),per:'',ver:'не к одному объекту'});}
 function cmObjRev(id,lbl,per){return cmReg({key:'rv:'+id,vis:'rev',reg:fcReg(),lbl:lbl||'Ревизия',per:per||'',ver:''});}
 var CM_SVG='<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M3 4.5A2.5 2.5 0 0 1 5.5 2h9A2.5 2.5 0 0 1 17 4.5v6a2.5 2.5 0 0 1-2.5 2.5H9l-4 3.5V13h0.5A2.5 2.5 0 0 1 3 10.5z" fill="currentColor"/></svg>';
-function cmIcoHtml(o){
-  if(!o||!cmOn())return'';
-  var I=cmInfo(o.key);
-  return'<button type="button" class="cmico'+(I.n?' has st-'+(CM_STC[I.st]||'open'):'')+(I.unread?' unread':'')+'" data-cm="open" data-cmk="'+esc(o.key)+'" title="Обсуждение'+(I.n?': '+I.n+' сообщ. · '+(CM_ST[I.st]||''):' — написать вопрос или замечание')+'" aria-label="Обсуждение'+(I.n?' '+I.n+', '+(CM_ST[I.st]||''):'')+'">'+CM_SVG+'<span>'+(I.n||'')+'</span>'+(I.n?'<em>'+esc(CM_ST[I.st]||'')+'</em>':'')+'</button>';
+function cmIcoHtml(o,mode){
+  if(!o||!cmOn()||!cmVisOk(o.vis))return'';
+  var I=cmInfo(o.key),row=mode==='ico',lbl=I.n?'Обсуждения · '+I.n:'Обсудить';
+  var tip=(I.n?'Обсуждения: '+I.n+' сообщ., '+(CM_ST[I.st]||''):'Обсудить: вопрос или замечание')+'. '+CM_TIP;
+  return'<button type="button" class="cmico'+(row?' row':' lbl')+(I.n?' has st-'+(CM_STC[I.st]||'open'):'')+(I.unread?' unread':'')+'" data-cm="open" data-cmk="'+esc(o.key)+'" title="'+esc(tip)+'" aria-label="'+esc(lbl+(I.n?', '+(CM_ST[I.st]||''):''))+'">'+CM_SVG
+    +(row?'<span>'+(I.n||'')+'</span>':'<span>'+esc(lbl)+'</span>')+(I.n?'<em>'+esc(CM_ST[I.st]||'')+'</em>':'')+'</button>';
 }
+/* постоянный пункт «Обсуждения» в меню: виден и при нуле */
+function cmNavHtml(){var c=cmCounts();return'<span class="cmnavt">Обсуж&shy;дения<span class="cmnavn"> · '+c.all+'</span></span>'+(c.unread?'<b class="cmbadge" title="Новые обращения и упоминания">'+c.unread+'</b>':'')
+  +'<i class="cmnavc'+(c.unread?' u':'')+'" aria-hidden="true">'+(c.unread||c.all)+'</i>';}     /* на телефоне подпись короче, число — кружком у значка */
 
 /* ---- запись: в очередь устройства, потом в общую базу ---- */
 function cmNewId(){return'c'+Date.now().toString(36)+'-'+q5Dev().id+'-'+Math.random().toString(36).slice(2,7);}
 function cmCan(t,th){
   var me=cmMe();
   if(!cmOn())return false;
+  if(th&&!cmVisOk(th.vis))return false;
   if(t==='ok')return me.role==='audit';
-  if(t==='close')return me.role==='admin'&&th&&th.st!=='done'&&th.st!=='wd'&&th.st!=='chk';
+  if(t==='close'){if(!th||th.st==='done'||th.st==='wd'||th.st==='chk')return false;return me.role==='admin'||(me.role==='editor'&&th.mine&&th.ans);}
   if(t==='wd')return th&&th.mine&&!th.ans&&th.st!=='wd'&&th.st!=='done';
   return true;
 }
 function cmPost(t,o,th,txt,need,files){
   var me=cmMe(),D=cmDb(),txt2=String(txt||'').trim(),att=[];
-  if(!cmCan(t,th))return null;
+  if(!cmCan(t,th)||(!th&&(!o||!cmVisOk(o.vis))))return null;
   (files||[]).forEach(function(f){var aid=cmNewId();CM_BLOB[aid]=f;att.push({aid:aid,name:f.name,type:f.type,size:f.size});D.att[aid]={st:'wait'};
     if(f.data.length<1500000)lsSet('kbzhu:cmatt:'+aid,JSON.stringify(f));});
   if((t==='q'||t==='n'||t==='r')&&!txt2&&!att.length)return null;
@@ -180,12 +190,14 @@ function cmPollMs(){var v=Number(lsGet('kbzhu:cmpoll'))||0;return v>=1000?v:3000
 /* ---- счётчики ---- */
 function cmSec(t){var k=t.obj||'';if(S.tab==='calc'||S.tab==='menu'||S.tab==='cloud')return/^(rec|rn|pend):/.test(k);if(S.tab==='base'||S.tab==='fc')return/^(row|jr):/.test(k);if(S.tab==='rev')return/^rv:/.test(k);return true;}
 function cmOpenSt(t){return t.st==='need'||t.st==='open';}
+/* «требуют ответа»: технологу — всё открытое, где последним писал не технолог (вопросы редакторов тоже) */
+function cmNeedT(t,me){return cmOpenSt(t)&&(me.role==='admin'?t.last.role!=='admin':!cmIsAdminLike(t.last.role));}
 function cmCounts(){
   var L=cmThreads().list,me=cmMe(),c={sec:0,all:0,men:0,need:0,mine:0,unread:0};
   L.forEach(function(t){
     if(cmOpenSt(t)){c.all++;if(cmSec(t))c.sec++;}
     if(t.men)c.men++;if(t.unread||t.men)c.unread++;
-    if(cmIsAdminLike(me.role)&&cmOpenSt(t)&&!cmIsAdminLike(t.last.role))c.need++;
+    if(cmIsAdminLike(me.role)&&cmNeedT(t,me))c.need++;
     if(t.mine&&cmOpenSt(t))c.mine++;
   });
   return c;
@@ -209,6 +221,7 @@ function roleBarHtml(){
   else if(r==='viewer')h='<span class="rbt"><b>Только просмотр</b> · шеф-повар: утверждённое меню и ТТК</span>';
   else if(r==='editor'&&ed[S.tab])h='<span class="rbt"><b>Изменения уйдут технологу</b> · в общей базе появятся после его проверки</span>';
   var b=cmBarHtml();
+  if(cmOn()&&!lsGet('kbzhu:cmhint'))b='<span class="cmhint1" id="cmHint">'+(r==='admin'?'<b>Обсуждения</b> — вопросы и замечания к вам от сотрудников и аудита.':'<b>Обсуждения</b> — здесь можно задать вопрос технологу.')+' '+CM_TIP+'. <button type="button" class="cmchip" data-cm="hint-ok">Понятно</button></span>'+b;
   if(!h&&!b)return'';
   return'<div class="rolebar'+(r==='audit'||r==='viewer'?' ro':(r==='editor'&&ed[S.tab]?' ed':''))+'" id="roleBar" role="status">'+h+b+'</div>';
 }
@@ -253,9 +266,10 @@ function cmComposerHtml(){
 function cmListMode(L){
   var me=cmMe();
   if(CM.list==='men')return L.filter(function(t){return t.men;});
-  if(CM.list==='need')return L.filter(function(t){return cmOpenSt(t)&&!cmIsAdminLike(t.last.role);});
+  if(CM.list==='need')return L.filter(function(t){return cmNeedT(t,me);});
   if(CM.list==='mine')return L.filter(function(t){return t.mine;});
   if(CM.list==='sec')return L.filter(cmSec);
+  if(CM.list==='audit')return L.filter(function(t){return t.role==='audit'||t.msgs.some(function(m){return m.role==='audit';});});
   return L;
 }
 function cmPanelHtml(){
@@ -264,19 +278,22 @@ function cmPanelHtml(){
     var o=CM.obj,I=cmInfo(o.key),T=(cmThreads().by[o.key]||[]),last=T.length?T[T.length-1].last:null;
     h+='<b id="cmTitle">'+esc(o.lbl)+'</b><span class="cmsub">'+esc([o.per,o.ver].filter(Boolean).join(' · '))+'</span>'
       +'<span class="cmsub">'+(I.n?I.n+' сообщ. · <span class="cmst st-'+CM_STC[I.st]+'">'+esc(CM_ST[I.st])+'</span>'+(last?' · последнее: '+esc(CM_RN[last.role]||'')+' '+esc(last.by):''):'обсуждений пока нет')+'</span>';
-  }else h+='<b id="cmTitle">'+esc({sec:'Обсуждения в разделе',men:'Мои упоминания',need:'Требуют ответа',mine:'Мои замечания',all:'Все обсуждения'}[CM.list]||'Обсуждения')+'</b>';
+  }else h+='<b id="cmTitle">Обсуждения</b><span class="cmsub">'+esc({sec:'в этом разделе',men:'мои упоминания',need:'требуют ответа',mine:'мои',audit:'замечания и вопросы аудита',all:'все'}[CM.list]||'')+' · '+CM_TIP+'</span>';
   h+='</div><button type="button" class="btn mini cmx" data-cm="close-panel" aria-label="Закрыть">✕</button></div>';
   if(D.srv==='old')return h+'<div class="cmbody"><p class="hint">Обсуждения появятся после обновления скрипта общей базы до версии 33.</p></div>';
   h+='<div class="cmbody" id="cmBody">';
   if(CM.obj){
     var T2=cmThreads().by[CM.obj.key]||[];
-    if(!T2.length)h+='<p class="hint">Здесь можно задать вопрос, оставить замечание'+(cmMe().role==='audit'?' или отметить «Проверено»':'')+'. Видят все, кому виден этот объект.</p>';
+    if(!T2.length)h+='<div class="cmempty" id="cmEmpty"><p><b>Здесь пока нет обсуждений</b></p><p class="hint">Можно задать вопрос технологу, оставить замечание'+(cmMe().role==='audit'?' или отметить «Проверено»':'')+'. Видят все, кому виден этот объект. '+CM_TIP+'.</p><button type="button" class="btn primary" data-cm="write">Написать</button></div>';
     T2.forEach(function(t){h+=cmThreadHtml(t);});
     D.rej.filter(function(r){return r.e.obj===CM.obj.key||(T2.some(function(t){return t.id===r.e.th;}));}).forEach(function(r){h+='<p class="cmrej">Не принято общей базой: «'+esc((r.e.d&&r.e.d.txt)||CM_T[r.e.t])+'» — '+esc(r.msg)+'</p>';});
     h+='</div>'+cmComposerHtml();
   }else{
-    var L=cmListMode(cmThreads().list).slice().reverse();
-    if(!L.length)h+='<p class="hint">Пусто.</p>';
+    var F=[['all','Все'],['mine','Мои'],['need','Требуют ответа'],['audit','Аудит'],['men','Упоминания']],OT=[['','любой объект'],['rec','блюда и карты'],['pend','черновики'],['row','цены и приходы'],['rv','ревизии'],['jr','журнал'],['gen','общие']];
+    h+='<div class="cmflt" role="group" aria-label="Фильтр">'+F.map(function(x){return'<button type="button" class="cmchip'+(CM.list===x[0]?' on':'')+'" data-cm="list" data-cml="'+x[0]+'" aria-pressed="'+(CM.list===x[0])+'">'+x[1]+'</button>';}).join('')
+      +'<select id="cmOt" aria-label="По объекту">'+OT.map(function(x){return'<option value="'+x[0]+'"'+((CM.ot||'')===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></div>';
+    var L=cmListMode(cmThreads().list).filter(function(t){return!CM.ot||String(t.obj).indexOf(CM.ot+':')===0||(CM.ot==='rec'&&String(t.obj).indexOf('rn:')===0);}).slice().reverse();
+    if(!L.length)h+='<div class="cmempty"><p><b>Здесь пока нет обсуждений</b></p><p class="hint">Обсуждение начинается с кнопки «Обсудить» у блюда, строки цены, прихода, карантина, ревизии или события журнала. '+CM_TIP+'.</p>'+(cmMe().role==='audit'?'<button type="button" class="btn primary" data-cm="gen">Оставить замечание</button>':'')+'</div>';
     L.slice(0,80).forEach(function(t){h+='<button type="button" class="cmrow st-'+CM_STC[t.st]+'" data-cm="go" data-cmk="'+esc(t.obj)+'"><b>'+esc(t.d.lbl||t.obj)+'</b><span>'+esc(CM_ST[t.st])+' · '+esc(CM_T[t.msgs[0].t]||'')+' от '+esc(t.by||'')+' · '+esc(cmWhen(t.last.sa||t.last.at))+'</span><span class="cmexc">'+esc(String(t.last.d.txt||'').slice(0,120))+'</span></button>';});
     h+='</div>';
   }
@@ -288,7 +305,7 @@ function cmPanelRender(){
   var keep=null,a=document.activeElement;if(a&&a.id==='cmTxt'){keep={s:a.selectionStart,e:a.selectionEnd};}
   if(!p){p=document.createElement('aside');p.id='cmPanel';p.className='cmpanel';p.setAttribute('role','dialog');p.setAttribute('aria-label','Обсуждение');document.body.appendChild(p);
     p.addEventListener('input',function(e){if(e.target.id==='cmTxt')CM.txt=e.target.value;});
-    p.addEventListener('change',function(e){if(e.target.id==='cmNeed')CM.need=e.target.checked;});}
+    p.addEventListener('change',function(e){if(e.target.id==='cmNeed')CM.need=e.target.checked;if(e.target.id==='cmOt'){CM.ot=e.target.value;cmPanelRender();}});}
   var body=p.querySelector('#cmBody'),top=body?body.scrollTop:0;
   p.innerHTML=cmPanelHtml();document.body.classList.add('cmopen');
   body=p.querySelector('#cmBody');if(body)body.scrollTop=top||body.scrollHeight;
@@ -296,6 +313,16 @@ function cmPanelRender(){
   if(CM.obj){var D=cmDb(),ch=0;(cmThreads().by[CM.obj.key]||[]).forEach(function(t){var mx=1;t.msgs.forEach(function(m){if(m.n>mx)mx=m.n;});if((D.read[t.id]||0)<mx){D.read[t.id]=mx;ch=1;}});if(ch){lsSet(cmDb.k,JSON.stringify(D));cmDb.ver++;cmThreads.c=null;}}
 }
 function cmOpenObj(o){if(!o)return;CM.open=true;CM.obj=o;CM.list='';CM.reply='';CM.txt='';CM.files=[];CM.need=false;CM.type='q';cmPanelRender();setTimeout(cmSync,0);var t=document.getElementById('cmTxt');if(t)try{t.focus({preventScroll:true});}catch(e){}}
+/* после отправки: «Отправлено», когда общая база приняла; иначе — «Ожидает отправки» с причиной */
+function cmSentFlash(id,okText){
+  var tries=0,chk=function(){
+    var D=cmDb(),pend=D.out.some(function(e){return e.id===id;});
+    if(!pend){flash(okText||'Отправлено');return;}
+    if(D.perr||(D.err&&D.err!=='')||tries>=8){flash('Ожидает отправки'+(D.perr?': '+D.perr.msg:(D.err==='net'?': нет связи':''))+'. Уйдёт само, когда связь появится.');return;}
+    tries++;setTimeout(chk,1500);
+  };
+  setTimeout(chk,1200);
+}
 function cmReadFile(f){
   return new Promise(function(res,rej){
     if(!/^image\/(jpeg|png|webp|gif)$|^application\/pdf$/.test(f.type)){rej('Можно приложить фото (JPEG, PNG) или PDF');return;}
@@ -325,12 +352,16 @@ function cmAct(b){
     case'send':
       var t3=CM.reply?cmThreads().list.filter(function(t){return t.id===CM.reply;})[0]:null,tp=t3?'r':CM.type;
       if(!String(CM.txt).trim()&&!CM.files.length&&tp!=='ok'){flash('Пустой комментарий не отправляется: напишите текст или приложите файл');return;}
-      if(!cmPost(tp,CM.obj,t3,CM.txt,CM.need,CM.files)){flash('Это действие вам недоступно');return;}
-      CM.txt='';CM.files=[];CM.need=false;CM.reply='';cmRedraw();flash('Комментарий записан: ожидает отправки в общую базу');return;
-    case'close':var t4=th();if(t4&&cmPost('close',null,t4,'',false,[])){cmRedraw();flash('Замечание закрыто: «решено» (запись в журнале)');}return;
+      var sentE=cmPost(tp,CM.obj,t3,CM.txt,CM.need,CM.files);
+      if(!sentE){flash('Это действие вам недоступно');return;}
+      CM.txt='';CM.files=[];CM.need=false;CM.reply='';cmRedraw();flash('Отправляется…');cmSentFlash(sentE.id);return;
+    case'close':var t4=th();if(t4){var c4=cmPost('close',null,t4,'',false,[]);if(c4){cmRedraw();flash('Закрывается: «решено» (запись в журнале)');cmSentFlash(c4.id,'Замечание закрыто: «решено»');}}return;
     case'chk':var t5=th();if(t5&&cmPost('ok',null,t5,'',false,[])){cmRedraw();flash('Отмечено «Проверено»: данные не менялись');}return;
     case'wd':var t6=th();if(t6&&cmPost('wd',null,t6,'',false,[])){cmRedraw();flash('Вопрос снят (запись в журнале)');}return;
     case'retry-send':cmSync();return;
+    case'write':var tw=document.getElementById('cmTxt');if(tw){tw.focus();tw.scrollIntoView&&tw.scrollIntoView({block:'nearest'});}return;
+    case'gen':cmOpenObj(cmObjGen());CM.type=cmMe().role==='audit'?'n':'q';cmPanelRender();var tg=document.getElementById('cmTxt');if(tg)tg.focus();return;
+    case'hint-ok':lsSet('kbzhu:cmhint','1');var hb=document.getElementById('cmHint');if(hb)hb.parentNode.removeChild(hb);return;
     case'retry':var D=cmDb();Object.keys(D.att).forEach(function(a){if(D.att[a].st==='err')D.att[a]={st:'wait'};});cmSave();cmSync();return;
     case'att':var aid=b.getAttribute('data-aid');b.disabled=true;
       syGet({a:'cmatt',id:aid},60000).then(function(r){var bin=atob(r.data),u8=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);var url=URL.createObjectURL(new Blob([u8],{type:r.type}));var w=window.open(url,'_blank');if(!w){var a=document.createElement('a');a.href=url;a.download=r.name;document.body.appendChild(a);a.click();a.remove();}b.disabled=false;},

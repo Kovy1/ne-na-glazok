@@ -33,6 +33,7 @@ function renderTabs(){
   var tr=$('#tabRev'),td=$('#tabDir');
   if(tr)tr.hidden=!(S.mode==='local'&&!guestOn()&&tabOk('rev'));
   if(td)td.hidden=!(S.mode==='local'&&!guestOn()&&tabOk('dir'));
+  var tcm=$('#tabCm');if(tcm){var on=typeof cmOn==='function'&&cmOn()&&!guestOn();tcm.hidden=!on;if(on)tcm.innerHTML=cmNavHtml();}      /* v103.1: постоянный пункт «Обсуждения», виден и при нуле */
   var ts=$('#tabSync');
   setTimeout(navFit,0);
   if(ts){ts.hidden=S.mode!=='local';ts.textContent=guestOn()?'Вход':'Личный кабинет'+((syLinked()&&S.sy.info&&S.sy.info.pending)?' · '+S.sy.info.pending:'')+((syInboxOn()&&S.sy.inbox&&S.sy.inbox.length)?' · вернули: '+S.sy.inbox.length:'');}

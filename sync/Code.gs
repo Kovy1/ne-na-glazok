@@ -23,6 +23,8 @@
  *   код аудита (необязательный): то же, что у шеф-повара (смотрит и выгружает данные, ничего не меняет и не отправляет), но входит одним кодом, ФИО не нужно.
  * Данные общей базы отдаются только по коду (любой роли).
  *
+ * Версия 33, правка 1 (выпуск приложения 103.1): редактор может закрыть своё замечание после ответа другого человека (раньше — только
+ *   технолог). Остальные права на обсуждения прежние: писать и отвечать может любой вошедший в пределах видимости объекта.
  * Версия 33 (выпуск приложения 103): роли и обсуждения. Аудит видит все регионы, черновики (предложения «На проверке» и файлы
  *   на проверке), историю цен, карантин и решения, но ничего не меняет. Шеф-повар — только утверждённое: предложения, файлы на проверке,
  *   история цен и карантин ему не отдаются. Тер. управляющий смотрит «Цены и динамику» без права решений по карантину.
@@ -931,7 +933,7 @@ function pendWaiting_() {
   return n;
 }
 function ping_() {
-  return { ok: true, fix: 2, cmv: Number(PropertiesService.getScriptProperties().getProperty('cmv') || 0), v: VERSION, rev: rev_(), pending: pendWaiting_(), ready: ready_(), lay: Number(PropertiesService.getScriptProperties().getProperty('layRev') || 0), fv: Number(PropertiesService.getScriptProperties().getProperty('fv') || 0), ptr: PropertiesService.getScriptProperties().getProperty('ptrUrl') || '', pgb: pgBld_(), pga: pgAt_(), phv: Number(PropertiesService.getScriptProperties().getProperty('phv') || 0), ai: aiReady_() ? 1 : 0, aip: aiProv_(), dr: Number(PropertiesService.getScriptProperties().getProperty('dirRev') || 0), rr: Number(PropertiesService.getScriptProperties().getProperty('rvRev') || 0) };
+  return { ok: true, fix: 2, cmrev: 1, cmv: Number(PropertiesService.getScriptProperties().getProperty('cmv') || 0), v: VERSION, rev: rev_(), pending: pendWaiting_(), ready: ready_(), lay: Number(PropertiesService.getScriptProperties().getProperty('layRev') || 0), fv: Number(PropertiesService.getScriptProperties().getProperty('fv') || 0), ptr: PropertiesService.getScriptProperties().getProperty('ptrUrl') || '', pgb: pgBld_(), pga: pgAt_(), phv: Number(PropertiesService.getScriptProperties().getProperty('phv') || 0), ai: aiReady_() ? 1 : 0, aip: aiProv_(), dr: Number(PropertiesService.getScriptProperties().getProperty('dirRev') || 0), rr: Number(PropertiesService.getScriptProperties().getProperty('rvRev') || 0) };
 }
 function pull_(since, role) {
   var sc = scope_(role);
@@ -3123,7 +3125,10 @@ function cmPut_(req, role) {
     if (!msg && !cmSeeOk_(role, vis, reg)) msg = 'этот объект вам не виден';
     if (!msg && (t === 'q' || t === 'n' || t === 'r') && !tx.trim() && !att.length) msg = 'пустое сообщение';
     if (!msg && t === 'ok' && role !== 'audit') msg = '«Проверено» ставит аудит';
-    if (!msg && t === 'close' && role !== 'admin') msg = 'закрывает замечание технолог';
+    if (!msg && t === 'close' && role !== 'admin') {      // 33.1: редактор закрывает своё замечание после ответа другого человека
+      var z = th[tid];
+      if (!(role === 'editor' && z.uid === uid && (AUTH_ || z.by === by) && z.others > 0)) msg = 'закрывает замечание технолог; редактор — только своё и после ответа';
+    }
     if (!msg && t === 'wd') { var y = th[tid]; if (y.uid !== uid || (!AUTH_ && y.by !== by)) msg = 'снять вопрос может только его автор'; else if (y.others) msg = 'на вопрос уже ответили: снять нельзя, можно закрыть'; else if (y.wd) msg = 'вопрос уже снят'; }
     if (msg) { rej.push({ id: id, msg: msg }); return; }
     data = JSON.stringify({ txt: tx, att: att, men: (Array.isArray(d.men) ? d.men : []).map(String).slice(0, 20), need: d.need ? 1 : 0, lbl: String(d.lbl || '').slice(0, 300), per: String(d.per || '').slice(0, 80), ver: String(d.ver || '').slice(0, 120), at: Number(d.at) || 0, from: String(d.from || '').slice(0, 40) });

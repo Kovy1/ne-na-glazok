@@ -111,7 +111,7 @@ function hmRole(h){
   if(!t.length)return'';
   if(cmOn()&&r!=='admin'&&r!=='audit'){var cm=cmCounts();if(cm.men)t.push(hmCmTile(cm.men,'Мои упоминания в обсуждениях','men'));}
   return'<section class="card hmc hmrole" id="hmRole" aria-label="'+esc(title)+'"><div class="hmch"><h3>'+esc(title)+'</h3><span class="hmsub">'+esc(sub)+'</span></div><ul class="hmtasks">'+t.join('')+'</ul>'
-    +(r==='audit'?'<div class="btns"><button class="btn primary" data-act="auJr" id="auJrBtn">Выгрузить журнал</button></div>':'')+'</section>';
+    +(r==='audit'?'<div class="btns"><button type="button" class="btn primary" data-cm="gen" id="auGenBtn" title="Общее замечание по региону. Комментарии не меняют данные">Оставить замечание</button><button class="btn" data-act="auJr" id="auJrBtn">Выгрузить журнал</button></div>':'')+'</section>';
 }
 function hmAttention(h){
   var l=[];
