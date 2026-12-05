@@ -499,7 +499,10 @@ function q5Click(act,b){
       if(P.kind==='undoNm'){meta.to='решение снято';meta.st=P.conf.length?'выполнено при конфликте':'';}
       if(P.kind==='undoRow')meta.st='решение снято'+(P.conf.length?' (при конфликте)':'');
       q5Log(meta);A.pv=null;flash(q5Sh()?'Отправляется в общую базу: в силу вступит после сохранения там (видно в журнале)':'Готово: история сохранена, запись в журнале');renderAll();return true;
-    case'q5Sync':q5Sync().then(function(){var D=q5sDb();flash(D.err==='net'?'Нет связи с общей базой: решения ждут отправки':(D.out.length?'Ожидает отправки: '+D.out.length:'Синхронизировано'));});return true;
+    case'q5Sync':q5Sync().then(function(){var D=q5sDb(),w=q5Waiting();flash(w&&D.perr?'Не отправлено: '+D.perr.msg:(w?'Ожидает отправки: '+w:(D.pull?'Отправлено; получить решения не удалось: '+D.pull:'Синхронизировано: все решения в общей базе')));});return true;
+    case'q5Diag':var Dd=q5sDb();Dd.diag='проверяю…';q5RedrawSoft();
+      syGet({a:'q5diag'},20000).then(function(d){var D=q5sDb();D.diag='Общая база: скрипт '+d.v+(d.fix?'.'+d.fix:'')+' · лист «Решения по ценам» '+(d.sheet?'есть, записей '+d.rows+' (последний № '+d.lastSeq+')':'ещё не создан')+' · таблица '+(d.lockFree?'свободна':'занята другим сохранением')+' · '+(d.canWrite?'ваш код может записывать решения':'ваш код не записывает решения')+(d.cache?'':' · кэш скрипта не работает: итог записи не забрать')+'.';q5sSave();q5RedrawSoft();},
+        function(e){var D=q5sDb();D.diag=e&&e.code==='gas'&&(e.err==='a'||e.err==='op')?'В общей базе скрипт без проверки записи (до правки 32.2): вставьте новый скрипт и разверните новой версией.':'Проверка не удалась: '+q5Why(e)+'.';q5sSave();q5RedrawSoft();});return true;
     case'q5CfPick':q5CfPick(k,b.getAttribute('data-g'));return true;
     case'q5MigOpen':A.mig=1;if(S.pview!=='q5'){S.tab='base';S.bsub='price';S.pview='q5';try{lsSet('kbzhu:pview','q5');}catch(e){}}renderAll();setTimeout(function(){var e=$('#q5Mig');if(e&&e.scrollIntoView)e.scrollIntoView({block:'start'});},0);return true;
     case'q5MigX':A.mig=0;renderAll();return true;

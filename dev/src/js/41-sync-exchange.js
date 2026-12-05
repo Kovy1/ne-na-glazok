@@ -19,7 +19,7 @@ function syErrText(e){
   if(c==='wait')return'Скрипт не подтвердил запись за 30 секунд. Нажмите «Обновить»: возможно, запись всё же прошла.';
   return'Не получилось: '+(e&&e.message?e.message:'неизвестная ошибка')+'.';
 }
-var SY_AUTH_ACTS={dir:1,rvlist:1,rvget:1,users:1,inbox:1,pull:1,pending:1,log:1,files:1,file:1,prices:1,pprev:1,parch:1,pfile:1,bkinfo:1,bkget:1,pageinfo:1,lay:1,phlist:1,phget:1,hist:1,aiinfo:1,aimodels:1,fcidx:1,fcget:1,fcusers:1,fcmine:1,q5pull:1,cmpull:1,cmatt:1};
+var SY_AUTH_ACTS={dir:1,rvlist:1,rvget:1,users:1,inbox:1,pull:1,pending:1,log:1,files:1,file:1,prices:1,pprev:1,parch:1,pfile:1,bkinfo:1,bkget:1,pageinfo:1,lay:1,phlist:1,phget:1,hist:1,aiinfo:1,aimodels:1,fcidx:1,fcget:1,fcusers:1,fcmine:1,q5pull:1,q5diag:1,cmpull:1,cmatt:1};
 function syGet(params,ms,again){
   var u=S.sy.cfg.url,q='callback=__CB__';
   if(SY_AUTH_ACTS[params.a]&&S.sy.cfg.code)q+='&code='+encodeURIComponent(S.sy.cfg.code)+'&who='+encodeURIComponent(String(S.sy.cfg.name||'').trim())+'&bkt='+encodeURIComponent(acBkt());
@@ -43,7 +43,7 @@ function syWait(rid,n,max){
       if(d.res&&d.res.ok===false)throw{code:'gas',err:d.res.err,msg:d.res.msg,res:d.res};
       return d.res;
     }
-    if(n>=(max||32))throw{code:'wait'};
+    if(n>=(max||32))throw{code:'wait',seen:!!d.seen,rid:rid};
     return syWait(rid,n+1,max);
   });
 }
@@ -55,7 +55,7 @@ function syPost(op,extra,code,maxWait){
   var c=S.sy.cfg,req={op:op,code:code||c.code,by:c.name.trim(),bkt:acBkt(),rid:'q'+uid()+Math.random().toString(36).slice(2,6)};
   Object.keys(extra||{}).forEach(function(k){req[k]=extra[k];});
   return fetch(c.url,{method:'POST',mode:'no-cors',credentials:'omit',cache:'no-store',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(req)})
-    .then(function(){return syWait(req.rid,0,maxWait);},function(){throw{code:'blocked'};});
+    .then(function(){return syWait(req.rid,0,maxWait).then(null,function(e){if(e&&typeof e==='object'&&!e.rid)e.rid=req.rid;throw e;});},function(){throw{code:'blocked',rid:req.rid};});
 }
 function syBusy(k,v){S.sy.busy[k]=v;if(typeof renderStatus==='function'&&S.mode==='local')renderStatus();}
 

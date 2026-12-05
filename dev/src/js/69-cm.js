@@ -134,12 +134,12 @@ function cmPush(k){
   var all=D.out.slice(),ch=[],sent=0;for(var i=0;i<all.length;i+=40)ch.push(all.slice(i,i+40));
   var step=function(j){
     if(j>=ch.length||cmDb.k!==k)return Promise.resolve(sent);
-    return syPost('cmput',{ev:ch[j].map(cmWire)},syCode(),40).then(function(r){
+    return syPost('cmput',{ev:ch[j].map(cmWire)},syCode(),Q5_WAIT).then(function(r){
       if(cmDb.k!==k)return sent;
       var D=cmDb(),rj={};(r.rej||[]).forEach(function(x){rj[x.id]=x.msg;});
       if(Object.keys(rj).length){D.out=D.out.filter(function(e){if(rj[e.id]){D.rej.push({e:e,msg:rj[e.id],at:Date.now()});return false;}return true;});cmSave();}
-      sent+=(r.acc||[]).length+(r.dup||[]).length;return step(j+1);
-    });
+      D.perr=null;sent+=(r.acc||[]).length+(r.dup||[]).length;return step(j+1);
+    },function(e){if(cmDb.k===k){var D=cmDb();D.perr={msg:q5Why(e),rid:e&&e.rid||'',at:Date.now()};cmSave();}throw e;});
   };
   return step(0);
 }
@@ -198,7 +198,7 @@ function cmBarHtml(){
     +(c.men?'<button type="button" class="cmchip" data-cm="list" data-cml="men">Мои упоминания · '+c.men+'</button>':'')
     +(cmIsAdminLike(me.role)&&c.need?'<button type="button" class="cmchip warnc" data-cm="list" data-cml="need">Требуют ответа · '+c.need+'</button>':'')
     +(me.role==='audit'?'<button type="button" class="cmchip" data-cm="list" data-cml="mine">Мои замечания · '+c.mine+'</button>':'')
-    +(D.out.length?'<span class="cmq">ожидает отправки: '+D.out.length+(D.err==='net'?' (нет связи)':'')+'</span>':'')
+    +(D.out.length?'<span class="cmq">'+(D.perr?'не отправлено: '+D.out.length+' — '+esc(D.perr.msg)+(D.perr.rid?' (запрос '+esc(D.perr.rid)+')':'')+' <button type="button" class="cmchip" data-cm="retry-send">Повторить</button>':'ожидает отправки: '+D.out.length+(D.err==='net'?' (нет связи)':''))+'</span>':'')
     +'</span>';
 }
 /* плашка вверху экрана: «Только просмотр» (аудит, шеф), «изменения уйдут технологу» (редактор), обсуждения */
@@ -330,6 +330,7 @@ function cmAct(b){
     case'close':var t4=th();if(t4&&cmPost('close',null,t4,'',false,[])){cmRedraw();flash('Замечание закрыто: «решено» (запись в журнале)');}return;
     case'chk':var t5=th();if(t5&&cmPost('ok',null,t5,'',false,[])){cmRedraw();flash('Отмечено «Проверено»: данные не менялись');}return;
     case'wd':var t6=th();if(t6&&cmPost('wd',null,t6,'',false,[])){cmRedraw();flash('Вопрос снят (запись в журнале)');}return;
+    case'retry-send':cmSync();return;
     case'retry':var D=cmDb();Object.keys(D.att).forEach(function(a){if(D.att[a].st==='err')D.att[a]={st:'wait'};});cmSave();cmSync();return;
     case'att':var aid=b.getAttribute('data-aid');b.disabled=true;
       syGet({a:'cmatt',id:aid},60000).then(function(r){var bin=atob(r.data),u8=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);var url=URL.createObjectURL(new Blob([u8],{type:r.type}));var w=window.open(url,'_blank');if(!w){var a=document.createElement('a');a.href=url;a.download=r.name;document.body.appendChild(a);a.click();a.remove();}b.disabled=false;},

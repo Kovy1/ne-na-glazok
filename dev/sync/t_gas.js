@@ -24,7 +24,7 @@ assert.strictEqual(post('не json').err, 'json');
 // результат читается страницей по rid
 const rr = rid(); post({ rid: rr, op: 'auth', code: A });
 assert.deepStrictEqual(get({ a: 'result', rid: rr }), { ok: true, done: true, res: { ok: true, role: 'admin', price: true, regs: null, rset: true, uid: 's:admin' } });
-assert.deepStrictEqual(get({ a: 'result', rid: 'nope-nope' }), { ok: true, done: false });
+assert.deepStrictEqual(get({ a: 'result', rid: 'nope-nope' }), { ok: true, done: false, seen: false, since: 0 });      // 102.2: «seen» — дошёл ли запрос до скрипта
 // повтор с тем же rid не выполняется повторно
 const dup = rid(); const it1 = [{ kind: 'ing', sid: 'i-aaa', name: 'Лук', baseRev: 0, json: ing('Лук') }];
 const p1 = post({ rid: dup, op: 'propose', code: E, by: 'Иван', note: 'новое', items: it1 }); assert.strictEqual(p1.ok, true); assert.strictEqual(p1.count, 1);

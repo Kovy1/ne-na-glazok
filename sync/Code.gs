@@ -31,6 +31,11 @@
  *   видно только тем, кому виден сам объект (черновик — технологу, редактору и аудиту; цены — без шеф-повара). Закрывает технолог,
  *   «проверено» ставит аудит, снять свой вопрос может автор, пока нет ответа. Вложения (фото, PDF) — в папке «Обсуждения ТехнолоГии»,
  *   лист «Вложения обсуждений». Действия: cmput, cmfile (запись), cmpull, cmatt (чтение).
+ * Версия 32, правка 2 (выпуск приложения 102.2; входит и в версию 33): запись решений по ценам надёжнее. Номер версии прежний (32), формат и действия те же.
+ *   Каждый запрос записи отмечается в кэше сразу при получении: если итог не готов, приложение видит, дошёл ли запрос до скрипта.
+ *   Запрос, который не читается (обрезан), тоже получает итог с причиной. q5put ждёт занятую таблицу не дольше 10 секунд и отвечает
+ *   «занято», а не молчит; ошибки записи решений пишутся на лист «Журнал» с номером запроса. Проверка «q5diag» (только чтение)
+ *   показывает: есть ли лист, сколько записей, свободна ли таблица.
  * Версия 32 (выпуск приложения 102.1): решения по ценам в общей базе. Карантин подозрительных цен (подтверждено, отклонено, исправлено,
  *   решение снято), откаты загрузок цен 1С и отчётов «Поступления», предложения отката, пороги карантина и решения по связям с 1С
  *   записываются на лист «Решения по ценам»: одна строка — одно решение с автором, временем, устройством и причиной. Лист только
@@ -164,7 +169,7 @@ function doGet(e) {
   if (!p.a && !p.callback) return servePage_();          // открыли адрес в браузере: отдаём страницу калькулятора (если технолог её загрузил)
   try {
     /* данные общей базы отдаются только по коду любой роли; открыты лишь проверка связи и итог своей записи */
-    if (p.a === 'pull' || p.a === 'pending' || p.a === 'log' || p.a === 'files' || p.a === 'file' || p.a === 'prices' || p.a === 'pprev' || p.a === 'parch' || p.a === 'pfile' || p.a === 'bkinfo' || p.a === 'bkget' || p.a === 'pageinfo' || p.a === 'inbox' || p.a === 'lay' || p.a === 'fcidx' || p.a === 'fcget' || p.a === 'fcusers' || p.a === 'fcmine' || p.a === 'phlist' || p.a === 'phget' || p.a === 'hist' || p.a === 'aiinfo' || p.a === 'aimodels' || p.a === 'users' || p.a === 'dir' || p.a === 'rvlist' || p.a === 'rvget' || p.a === 'q5pull' || p.a === 'cmpull' || p.a === 'cmatt') {
+    if (p.a === 'pull' || p.a === 'pending' || p.a === 'log' || p.a === 'files' || p.a === 'file' || p.a === 'prices' || p.a === 'pprev' || p.a === 'parch' || p.a === 'pfile' || p.a === 'bkinfo' || p.a === 'bkget' || p.a === 'pageinfo' || p.a === 'inbox' || p.a === 'lay' || p.a === 'fcidx' || p.a === 'fcget' || p.a === 'fcusers' || p.a === 'fcmine' || p.a === 'phlist' || p.a === 'phget' || p.a === 'hist' || p.a === 'aiinfo' || p.a === 'aimodels' || p.a === 'users' || p.a === 'dir' || p.a === 'rvlist' || p.a === 'rvget' || p.a === 'q5pull' || p.a === 'cmpull' || p.a === 'cmatt' || p.a === 'q5diag') {
       role = ready_() ? role_(p.code, p.who) : '';
       if (!role) return reply_(fail_('code', 'Код не подходит'), String(p.callback || ''));
       if (AUTH_ && AUTH_.st === USR_NEW) return reply_(fail_('usrtemp', 'Сначала задайте свой код доступа'), String(p.callback || ''));
@@ -198,6 +203,7 @@ function doGet(e) {
       case 'q5pull': out = q5Pull_(Number(p.since) || 0, role); break;
       case 'cmpull': out = cmPull_(Number(p.since) || 0, role); break;
       case 'cmatt': out = cmAtt_(String(p.id || ''), role); break;
+      case 'q5diag': out = q5Diag_(role); break;
       case 'dir': out = dirView_(role); break;
       case 'rvlist': out = rvList_(role); break;
       case 'rvget': out = rvGet_(String(p.id || ''), role); break;
@@ -213,8 +219,14 @@ function doGet(e) {
 
 /* ---------- запись: тело запроса — JSON в text/plain, результат ищется страницей по rid ---------- */
 function doPost(e) {
-  var req, res, cache = CacheService.getScriptCache();
-  try { req = JSON.parse(e.postData.contents); } catch (x) { return reply_({ ok: false, err: 'json' }, ''); }
+  var req, res, cache = CacheService.getScriptCache(), body = String((e && e.postData && e.postData.contents) || '');
+  var rid0 = (/"rid"\s*:\s*"([\w-]{6,60})"/.exec(body) || [])[1] || '';
+  if (rid0) { try { cache.put('s:' + rid0, String(Date.now()), 21600); } catch (x) {} }     // 102.2: запрос дошёл до скрипта
+  try { req = JSON.parse(body); } catch (x) {
+    res = { ok: false, err: 'json', msg: 'Запрос дошёл до скрипта неполным или повреждённым (' + body.length + ' байт)' };
+    if (rid0) { cachePut_(cache, rid0, res); logErr_('', rid0, res); }
+    return reply_(res, '');
+  }
   var rid = String(req && req.rid || '');
   if (!/^[\w-]{6,60}$/.test(rid)) return reply_({ ok: false, err: 'rid' }, '');
   var done = cache.get('r:' + rid);
@@ -227,10 +239,11 @@ function doPost(e) {
   }
   var lock = LockService.getScriptLock();
   try {
-    lock.waitLock(25000);
+    lock.waitLock(req.op === 'q5put' ? 10000 : 25000);      // 102.2: решение по цене не ждёт занятую таблицу дольше 10 секунд
   } catch (x) {
     res = { ok: false, err: 'busy', msg: 'Таблица занята другим сохранением, повторите через минуту' };
-    cache.put('r:' + rid, JSON.stringify(res), 21600);
+    cachePut_(cache, rid, res);
+    if (req.op === 'q5put') logErr_(req.by, rid, res);
     return reply_(res, '');
   }
   try {
@@ -241,8 +254,18 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
-  cache.put('r:' + rid, JSON.stringify(res), 21600);
+  cachePut_(cache, rid, res);
+  if (req.op === 'q5put' && res && res.ok === false) logErr_(req.by, rid, res);
   return reply_(res, '');
+}
+/* итог запроса в кэш; слишком большой итог не должен оставить запрос без ответа */
+function cachePut_(cache, rid, res) {
+  try { cache.put('r:' + rid, JSON.stringify(res), 21600); }
+  catch (x) { try { cache.put('r:' + rid, JSON.stringify({ ok: false, err: 'big', msg: 'Итог запроса не поместился в кэш: ' + String(x && x.message || x) }), 21600); } catch (y) {} }
+}
+/* 102.2: ошибка записи решений — на лист «Журнал» с номером запроса (по нему её видно и в приложении) */
+function logErr_(by, rid, res) {
+  try { appendRows_('log', [[new Date(), String(by || '').slice(0, 60), 'ошибка записи решений по ценам', 'решения', 'запрос ' + rid, String(res.err || '') + ': ' + String(res.msg || '').slice(0, 300), 0, '', '']]); } catch (x) {}
 }
 
 function reply_(obj, cb) {
@@ -908,7 +931,7 @@ function pendWaiting_() {
   return n;
 }
 function ping_() {
-  return { ok: true, cmv: Number(PropertiesService.getScriptProperties().getProperty('cmv') || 0), v: VERSION, rev: rev_(), pending: pendWaiting_(), ready: ready_(), lay: Number(PropertiesService.getScriptProperties().getProperty('layRev') || 0), fv: Number(PropertiesService.getScriptProperties().getProperty('fv') || 0), ptr: PropertiesService.getScriptProperties().getProperty('ptrUrl') || '', pgb: pgBld_(), pga: pgAt_(), phv: Number(PropertiesService.getScriptProperties().getProperty('phv') || 0), ai: aiReady_() ? 1 : 0, aip: aiProv_(), dr: Number(PropertiesService.getScriptProperties().getProperty('dirRev') || 0), rr: Number(PropertiesService.getScriptProperties().getProperty('rvRev') || 0) };
+  return { ok: true, fix: 2, cmv: Number(PropertiesService.getScriptProperties().getProperty('cmv') || 0), v: VERSION, rev: rev_(), pending: pendWaiting_(), ready: ready_(), lay: Number(PropertiesService.getScriptProperties().getProperty('layRev') || 0), fv: Number(PropertiesService.getScriptProperties().getProperty('fv') || 0), ptr: PropertiesService.getScriptProperties().getProperty('ptrUrl') || '', pgb: pgBld_(), pga: pgAt_(), phv: Number(PropertiesService.getScriptProperties().getProperty('phv') || 0), ai: aiReady_() ? 1 : 0, aip: aiProv_(), dr: Number(PropertiesService.getScriptProperties().getProperty('dirRev') || 0), rr: Number(PropertiesService.getScriptProperties().getProperty('rvRev') || 0) };
 }
 function pull_(since, role) {
   var sc = scope_(role);
@@ -1001,8 +1024,10 @@ function log_(n, role) {
   return { ok: true, items: out };
 }
 function result_(rid) {
-  var v = rid ? CacheService.getScriptCache().get('r:' + rid) : null;
-  return v ? { ok: true, done: true, res: JSON.parse(v) } : { ok: true, done: false };
+  var ca = CacheService.getScriptCache(), v = rid ? ca.get('r:' + rid) : null;
+  if (v) return { ok: true, done: true, res: JSON.parse(v) };
+  var s = rid ? ca.get('s:' + rid) : null;                       // 102.2: дошёл ли запрос до скрипта (итог ещё не готов)
+  return { ok: true, done: false, seen: !!s, since: s ? Number(s) || 0 : 0 };
 }
 
 /* ---------- файлы .docx на Google Диске ---------- */
@@ -3009,9 +3034,9 @@ function q5Put_(req, role) {
   if (ro_(role)) return roFail_(role, 'принимать решения по ценам');
   var list = Array.isArray(req.ev) ? req.ev : null;
   if (!list || !list.length || list.length > Q5_MAX) throw err_('ev', 'Нет решений для записи (или больше ' + Q5_MAX + ' за раз)');
-  var ids = readCol_('q5', 2), seqs = readCol_('q5', 1), have = {}, seq = 0, rows = [], acc = [], dup = [], rej = [], now = new Date(), by = by_(req), uid = fcMe_(), sc = scope_(role);
-  ids.forEach(function (x) { have[String(x)] = 1; });
-  seqs.forEach(function (x) { if ((Number(x) || 0) > seq) seq = Number(x); });
+  var t0 = Date.now(), sh = sheet_('q5'), last = sh.getLastRow(), cur = last < 2 ? [] : sh.getRange(2, 1, last - 1, 2).getValues();
+  var have = {}, seq = 0, rows = [], acc = [], dup = [], rej = [], now = new Date(), by = by_(req), uid = fcMe_(), sc = scope_(role);
+  cur.forEach(function (r) { have[String(r[1])] = 1; if ((Number(r[0]) || 0) > seq) seq = Number(r[0]); });
   list.forEach(function (e) {
     if (!e || typeof e !== 'object') return;
     var id = String(e.id || ''), k = String(e.k || ''), t = String(e.t || ''), reg = String(e.reg || ''), msg = '', data, prev;
@@ -3030,7 +3055,14 @@ function q5Put_(req, role) {
     acc.push(id);
   });
   if (rows.length) appendRows_('q5', rows);
-  return { ok: true, acc: acc, dup: dup, rej: rej, seq: seq };
+  return { ok: true, acc: acc, dup: dup, rej: rej, seq: seq, rid: String(req.rid || ''), ms: Date.now() - t0 };
+}
+/* 102.2: проверка записи решений (только чтение, лист не создаётся): для «Проверить связь» в приложении */
+function q5Diag_(role) {
+  var s = ss_().getSheetByName(SHEETS.q5.name), last = s ? s.getLastRow() : 0, lk = LockService.getScriptLock(), free = false, ca = true;
+  try { free = lk.tryLock(1); if (free) lk.releaseLock(); } catch (x) { free = false; }
+  try { CacheService.getScriptCache().put('diag', '1', 60); ca = CacheService.getScriptCache().get('diag') === '1'; } catch (x) { ca = false; }
+  return { ok: true, v: VERSION, fix: 2, role: role, sheet: !!s, rows: Math.max(0, last - 1), lastSeq: s && last >= 2 ? Number(s.getRange(last, 1, 1, 1).getValues()[0][0]) || 0 : 0, lockFree: free, cache: ca, canWrite: !ro_(role) && (FC_WRITE[role] === 1) && role !== 'finance' };
 }
 function q5Pull_(since, role) {
   if (role === 'viewer') return { ok: true, v: VERSION, seq: since, more: false, ev: [] };     // с версии 33: карантин шеф-повару не виден
