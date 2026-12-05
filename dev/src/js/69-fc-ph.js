@@ -67,12 +67,26 @@ function fcRowLink(v,st){
   if(st.s==='ok')return S.ings[st.ing||v.ing]?(st.ing||v.ing):'';
   var rz=nmResolve(v.nm,'');      /* этап 4: решение по позиции 1С («одно и то же», отдельное сырьё, отвязано) */
   if(rz)return rz.ing&&S.ings[rz.ing]?rz.ing:'';
+  var L=fcRowAutoL(v);
+  if(L&&fcCfOf(v.nm,L).length)return'';      /* v101.1: синоним или похожесть с другим сортом, состоянием, жирностью… — не в расчёте до подтверждения */
+  return L;
+}
+/* связь без решений человека: отчёт — точное название или синоним; загрузка цен — синоним фудкоста или сырьё из загрузки */
+function fcRowAutoL(v){
   if(!v.ph){var m=fcMatch('i',v.nm,v.code);return m.id||'';}
   var mp=S.fc.map[fcMapKey('i',v.nm,'')];
   if(mp==='-')return'';
   if(mp&&S.ings[mp])return mp;
   if(v.mix)return'';      /* к сырью при загрузке цен отнесено несколько разных позиций 1С: без явного решения не склеиваются */
   return S.ings[v.ing]?v.ing:'';
+}
+function fcCfOf(nm,id){var ing=S.ings[id];if(!ing||normKey(nm)===normKey(ing.name))return[];return nmConflict(nm,ing.name);}
+/* различия признаков у связи строки, которая не подтверждена человеком: [] — различий нет или связь подтверждена */
+function fcRowCf(v,st){
+  st=st||fcRc().st[v.id]||{};
+  if(st.s)return[];
+  if(nmResolve(v.nm,''))return[];
+  var L=fcRowAutoL(v);return L?fcCfOf(v.nm,L):[];
 }
 function fcRowSt(v){return(fcRc().st[v.id]||{}).s||'';}
 /* поступления периода для расчёта: строки отчёта «Поступления» + строки загрузок цен, которых в отчёте нет; отклонённые не входят */
@@ -82,7 +96,8 @@ function fcRecOps(obj,from,to){
     var st=rc.st[o.id];
     if(st&&st.s==='rej'){rej.push(o);return;}
     var k=o.d+'|'+fcSupK(o.sup)+'|'+normKey(o.nm);(idx[k]||(idx[k]=[])).push(o);
-    if(st&&st.s){var c=JSON.parse(JSON.stringify(o));c.ingL=fcRowLink(o,st);ops.push(c);}else ops.push(o);
+    var cf=(st&&st.s)?[]:fcRowCf(o,st||{});
+    if((st&&st.s)||cf.length||nmResolve(o.nm,'')){var c=JSON.parse(JSON.stringify(o));c.ingL=fcRowLink(o,st);if(cf.length)c.cf=1;ops.push(c);}else ops.push(o);      /* v101.1: решение по позиции 1С и различие признаков — и для строк отчёта */
   });
   P.rows.forEach(function(v){
     if(v.d<from||v.d>to)return;
@@ -95,7 +110,7 @@ function fcRecOps(obj,from,to){
     if(m){merged.push({ph:v,op:m});return;}
     var st=rc.st[v.id];
     if(st&&st.s==='rej'){rej.push(v);return;}
-    var o={};Object.keys(v).forEach(function(k){o[k]=v[k];});o.ingL=fcRowLink(v,st);
+    var o={};Object.keys(v).forEach(function(k){o[k]=v[k];});o.ingL=fcRowLink(v,st);if(fcRowCf(v,st).length)o.cf=1;
     ph.push(o);ops.push(o);
   });
   return{ops:ops,ph:ph,merged:merged,rej:rej,real:real.length,dup:P.dup,batches:P.batches};
@@ -114,7 +129,7 @@ function fcSimPct(nm,id){
   var c=A.filter(function(s){return B.indexOf(s)>-1;}).length;
   return Math.round(200*c/(A.length+B.length));
 }
-function fcRowCand(v){var l=fcRowLink(v);if(l)return l;if(v.ph&&S.ings[v.ing])return v.ing;var m=matchIng(v.nm,S.ings);return m.id||'';}
+function fcRowCand(v){var l=fcRowLink(v);if(l)return l;var a=fcRowAutoL(v);if(a&&fcRowCf(v).length)return a;if(v.ph&&S.ings[v.ing])return v.ing;var m=matchIng(v.nm,S.ings);return m.id||'';}
 function fcRowExact(v){var l=fcRowLink(v);return!!l&&fcSimPct(v.nm,l)===100;}
 /* решение по строке: s — '', ok, rej, other; журнал хранит прежнее и новое состояние */
 function fcRcSet(v,s,ing){
@@ -151,7 +166,7 @@ function prSrc(id,g){
 function prSrcPos(o){
   var it=o.it,nm=(it.pn&&it.pn.length)?it.pn:[String(it.nm||'').replace(/\s\(\+\d+\)$/,'')],u=it.pu||[];
   var t=nm.map(function(n,i){return n+(u[i]?' ('+nmUnit(u[i])+')':'');}).join('; ');
-  if(nm.length<2){var e=nmGet(nm[0]);return t+(e?' · '+(NM_ST[e.s]||e.s)+': '+e.by+', '+pfDate(e.at):'');}
+  if(nm.length<2){var e=nmGet(nm[0]),cf=e?[]:fcCfOf(nm[0],it.ing);return t+(e?' · '+(NM_ST[e.s]||e.s)+': '+e.by+', '+pfDate(e.at):'')+(cf.length?' · признаки различаются ('+cf.join('; ')+'): связь не подтверждена, цена в базе — от этой позиции; подтвердите или отвяжите в «Цены → Смешанные номенклатуры»':'');}
   var es=nm.map(function(n){return nmGet(n);}),ok=es.every(function(e){return e&&e.s==='same'&&e.ing===it.ing;});
   return t+(ok?' · подтверждено «Это одно и то же»: '+es[0].by+', '+pfDate(es[0].at)+(es[0].why?' (причина: '+es[0].why+')':''):' · несколько разных позиций 1С: цена посчитана по ним вместе при прежней загрузке; нужно решение в «Цены → Смешанные номенклатуры»');
 }
@@ -190,6 +205,7 @@ function fcRowsData(){
     else{var l=fcRowLink(v),k=l?fcKg(l,v.u,v.q,curRegion()).kg:(v.u==='кг'?v.q:(v.u==='г'?v.q/1000:null));v.kgS=k;v.pkS=(k>0&&v.s!=null)?v.s/k:null;
       v.an=(v.u==='г'||v.u==='мл')&&v.q>0&&v.s!=null&&v.s/v.q>FC_ANOM_UNIT?{unit:true,txt:'цена '+money(v.s/v.q)+' ₽ за 1 '+v.u+': похоже на неверную единицу'}:null;}
     v.st=fcRowSt(v);v.link=v.st==='rej'?'':fcRowLink(v);
+    v.cf=v.st==='rej'?[]:fcRowCf(v);      /* v101.1: признаки различаются — требует решения */
   });
   list.sort(function(a,b){return a.d<b.d?-1:(a.d>b.d?1:(a.nm<b.nm?-1:(a.nm>b.nm?1:(a.id<b.id?-1:1))));});
   return{R:R,list:list,from:from,to:to};
@@ -207,15 +223,17 @@ function fcRowsFilter(list){
 }
 function fcRowsHtml(){
   var s=S.fc.sel,f=fcRf(),D=fcRowsData(),edit=fcCanEdit(),dis=edit?'':' disabled';
-  var act=D.list.filter(function(v){return v.st!=='rej';}),SM=fcRowsSum(act),noL=act.filter(function(v){return!v.link;}),noLR=0,anN=0,mixN={};
+  var act=D.list.filter(function(v){return v.st!=='rej';}),SM=fcRowsSum(act),noL=act.filter(function(v){return!v.link&&!v.cf.length;}),cfL=act.filter(function(v){return v.cf.length;}),noLR=0,cfR=0,cfN={},anN=0,mixN={};
   noL.forEach(function(v){if(v.s!=null)noLR+=v.s;});
+  cfL.forEach(function(v){if(v.s!=null)cfR+=v.s;cfN[normKey(v.nm)]=1;});
   D.list.forEach(function(v){if(v.an&&!v.st)anN++;if(v.mix&&v.ph&&!v.st&&!v.link)mixN[v.ing]=v;});      /* требуют решения — пока по строке нет решения */
   var h='<section class="card fcrows" id="fcRows"><h3 class="h3">Строки прихода · '+esc(s.objName||'')+'</h3>'
     +'<p class="hint">Источник у каждой строки: загрузка цен 1С («Цены и динамика») или отчёт «Поступления». Файл повторно загружать не нужно. Цены и суммы в строках не подменяются: аномалии только помечены. Документа и исходной единицы в сохранённой загрузке цен нет — «'+FC_NOFILE+'».</p>';
   /* сводка и сверка с итогами загрузок */
   h+='<div class="ptiles fcrt">'+pTileHtml('Закупки',fmt(SM.rub,0)+' ₽',SM.n+' '+plural(SM.n,['строка','строки','строк'])+' · '+SM.pos+' '+plural(SM.pos,['позиция','позиции','позиций'])+' · поставщиков: '+SM.sup)
     +pTileHtml('Без связи с сырьём',fmt(noLR,0)+' ₽',noL.length+' '+plural(noL.length,['строка','строки','строк'])+(SM.rub>0?' · '+dnum(noLR/SM.rub*100,1)+' % суммы':''),noL.length?'warnt':'')
-    +pTileHtml('Требуют решения',String(anN+Object.keys(mixN).length),'аномалий цены: '+anN+' · смешанных номенклатур: '+Object.keys(mixN).length,(anN||Object.keys(mixN).length)?'warnt':'')+'</div>';
+    +pTileHtml('Признаки различаются',fmt(cfR,0)+' ₽',cfL.length+' '+plural(cfL.length,['строка','строки','строк'])+' · '+Object.keys(cfN).length+' поз. · не в расчёте до подтверждения',cfL.length?'warnt':'')
+    +pTileHtml('Требуют решения',String(anN+Object.keys(mixN).length+Object.keys(cfN).length),'аномалий цены: '+anN+' · смешанных номенклатур: '+Object.keys(mixN).length+' · признаки различаются: '+Object.keys(cfN).length,(anN||Object.keys(mixN).length||cfL.length)?'warnt':'')+'</div>';
   if(noL.length)h+='<p class="hint fcnolink">Строки без связи с сырьём не дают цену закупки в анализе: покрытие расчёта по ценам периода ниже на '+dnum(SM.rub>0?noLR/SM.rub*100:0,1)+' % суммы закупок. В «Результате по имеющимся данным» они учитываются по названию позиции 1С.</p>';
   h+=fcRowsCheckHtml(D);
   /* фильтры */
@@ -224,7 +242,7 @@ function fcRowsHtml(){
     +'<label class="field w220"><span class="lbl">Поставщик</span><select data-act="fcRfSup"><option value="">все</option>'+Object.keys(sups).sort().map(function(k){return'<option value="'+esc(k)+'"'+(f.sup===k?' selected':'')+'>'+esc(sups[k])+'</option>';}).join('')+'</select></label>'
     +'<div class="field fcrfc"><span class="lbl">Период: '+(f.all?'все загрузки':fcIsoRu(s.from)+' – '+fcIsoRu(s.to))+'</span>'
     +[['all','все даты загрузок'],['an','только аномалии'],['nr','только не сверено'],['nl','только без связи']].map(function(x){return'<label class="chk"><input type="checkbox" data-act="fcRfF" data-k="'+x[0]+'"'+(f[x[0]]?' checked':'')+'> '+x[1]+'</label>';}).join('')+'</div></div>';
-  h+=fcRowsMixHtml(D,edit)+fcRowsBulkHtml(D,edit);
+  h+=fcRowsMixHtml(D,edit)+fcRowsUncHtml(D,edit)+fcRowsBulkHtml(D,edit);
   var L=fcRowsFilter(D.list),FS=fcRowsSum(L.filter(function(v){return v.st!=='rej';}));
   h+='<p class="rgnote">Показано строк: <b>'+L.length+'</b> · '+fmt(FS.rub,2)+' ₽ (без отклонённых) · позиций: '+FS.pos+' · поставщиков: '+FS.sup+'</p>';
   h+='<div class="scroll"><table class="fctab fcwrap fcrowt"><thead><tr><th>Дата</th><th>Поставщик</th><th>Документ</th><th>Номенклатура 1С</th><th>Ед.</th><th class="r">Кол-во</th><th class="r">Цена</th><th class="r">Сумма, ₽</th><th>Сырьё (совпадение)</th><th>Статус</th><th>Источник</th><th></th></tr></thead><tbody>';
@@ -241,6 +259,7 @@ function fcRowHtml(v,edit){
   if(!v.ph&&v.q>0&&v.s!=null&&v.u&&v.u!=='кг')price+='<small class="c1sub">'+money(v.s/v.q)+' ₽/'+esc(v.u)+'</small>';
   var ingTxt=v.link?esc(S.ings[v.link].name)+' <small>'+fcSimPct(v.nm,v.link)+' %</small>':(cand?'<span class="muted">без связи</span><small class="c1sub">кандидат: '+esc(S.ings[cand].name)+' · '+pct+' %</small>':'<span class="muted">без связи, кандидата нет</span>');
   if(v.mix&&!v.link&&v.st!=='other'&&v.st!=='rej')ingTxt+='<small class="c1sub warnt">смешанная номенклатура: нужно решение</small>';
+  if(v.cf&&v.cf.length)ingTxt+='<small class="c1sub warnt">требует решения: признаки различаются — '+esc(v.cf.join('; '))+'; не в расчёте до подтверждения</small>';
   var st=FC_RC_ST[v.st||''],rs=fcRc().st[v.id];
   var h='<tr class="fcrrow'+(v.an?' fcan':'')+(v.st==='rej'?' fcrej':'')+'" data-rid="'+esc(v.id)+'"><td>'+fcIsoRu(v.d)+'</td><td>'+esc(v.sup||'без поставщика')+'</td><td>'+(v.doc?esc(v.doc):(v.ph?'<small class="muted">'+FC_NOFILE+'</small>':'<small class="muted">документ не указан в отчёте</small>'))+'</td>'
     +'<td>'+esc(v.nm)+(v.an?'<small class="c1sub warnt fcant">аномалия: '+esc(v.an.txt)+'</small>':'')+'</td><td>'+unit+'</td><td class="r">'+(v.q!=null?fmt(v.q,3):'—')+'</td><td class="r">'+price+'</td><td class="r">'+(v.s!=null?money(v.s):'—')+'</td>'
@@ -300,8 +319,33 @@ function fcRowsMixHtml(D,edit){
   });
   return h+'</tbody></table></details>';
 }
+/* v101.1: ранее созданные связи без подтверждения по строкам объекта — синоним (сырья или фудкоста) или сырьё из загрузки цен,
+   название 1С не совпадает с названием сырья. С различием признаков — не в расчёте; без различий — действуют до решения */
+function fcRowsUncHtml(D,edit){
+  var g={},ord=[];
+  D.list.forEach(function(v){
+    if(v.st||v.ph&&v.mix)return;
+    if(nmResolve(v.nm,''))return;
+    var L=fcRowAutoL(v);if(!L||!S.ings[L]||normKey(v.nm)===normKey(S.ings[L].name))return;
+    var k=normKey(v.nm)+'|'+L,e=g[k];
+    if(!e){var b=v.ph?S.cfg[v.bid]:S.fc.batches[v.b];e=g[k]={nm:v.nm,ing:L,n:0,s:0,cf:fcCfOf(v.nm,L),at:(b&&b.at)||0,src:v.ph?'загрузка цен':'отчёт «Поступления»'};ord.push(k);}
+    else{var b2=v.ph?S.cfg[v.bid]:S.fc.batches[v.b];if(b2&&b2.at&&(!e.at||b2.at<e.at))e.at=b2.at;}
+    e.n++;if(v.s!=null)e.s+=v.s;
+  });
+  if(!ord.length)return'';
+  ord.sort(function(a,b){return(g[b].cf.length?1:0)-(g[a].cf.length?1:0)||g[b].s-g[a].s;});
+  var ncf=ord.filter(function(k){return g[k].cf.length;}).length;
+  return'<details class="pgroup fcunc" id="fcUnc"'+(ncf?' open':'')+'><summary>Ранее созданные связи без подтверждения: '+ord.length+(ncf?' · признаки различаются, не в расчёте: '+ncf:'')+'</summary>'
+    +'<p class="hint">Название 1С не совпадает с названием сырья: связь создана синонимом или прежней загрузкой цен. Если различаются сорт, состояние, жирность, обработка, вес/фасовка или упаковка — строки не входят в расчёт, пока вы не подтвердите связь. Ничего не удаляется само.</p>'
+    +ord.map(function(k){
+      var e=g[k],df=nmDiff(nmAttrs(e.nm,''),nmAttrs(S.ings[e.ing].name,''));
+      return'<div class="nmpos" data-nm="'+esc(e.nm)+'"><div class="nmpn"><b>'+esc(e.nm)+'</b> → <b>'+esc(S.ings[e.ing].name)+'</b><small>'+esc(e.src)+(e.at?', создана '+esc(pfDate(e.at)):'')+' · строк: '+e.n+' · '+money(e.s)+' ₽ · '+(e.cf.length?'<b class="warnt">не в расчёте до подтверждения</b>':'действует до решения')+'</small></div>'
+        +'<div class="nmdf"><small><b>Совпадает:</b> '+esc(df.same.join('; ')||'—')+'</small><small><b>Различается:</b> '+esc(e.cf.length?e.cf.join('; '):(df.diff.join('; ')||'по признакам различий нет'))+'</small></div>'
+        +(edit?nmCfBtns(e.nm,e.ing,'nmf:'):'')+'</div>';
+    }).join('')+'</details>';
+}
 /* массовое подтверждение — только точные совпадения названия, не смешанные, без аномалий, с предпросмотром */
-function fcRowsBulkList(D){return D.list.filter(function(v){return!v.st&&!v.mix&&!v.an&&fcRowExact(v)&&!nmConflict(v.nm,S.ings[fcRowLink(v)].name).length;});}      /* этап 4: синоним с другим сортом, состоянием, жирностью — не массово */
+function fcRowsBulkList(D){return D.list.filter(function(v){return!v.st&&!v.mix&&!v.an&&!(v.cf&&v.cf.length)&&fcRowExact(v)&&!fcCfOf(v.nm,fcRowLink(v)).length;});}      /* этап 4, v101.1: связь с различием признаков — не массово */
 function fcRowsBulkHtml(D,edit){
   if(!edit)return'';
   var L=fcRowsBulkList(D),f=fcRf();if(!L.length)return'';
@@ -337,12 +381,15 @@ function fcPhRowOf(b){
 }
 function fcPhClick(act,b){
   var f=fcRf(),v;
+  if(/^nm/.test(act)&&nmClick(act,b))return true;      /* v101.1: решения по связям 1С в «Строках прихода» */
   switch(act){
     case'fcRfMore':f.n+=FC_ROWS_PAGE;renderAll();return true;
     case'fcRcOk':case'fcRcRej':case'fcRcClr':case'fcRcEd':case'fcRcEdX':case'fcRcPick':case'fcRcOther':case'fcRcNone':
       if(!fcCanEdit()){roFlash();return true;}
       v=fcPhRowOf(b);if(!v)return true;
-      if(act==='fcRcOk'){var c=fcRowCand(v);if(!c){flash('Нет кандидата: выберите сырьё кнопкой «Другое…»');return true;}fcRcSet(v,'ok',c);}
+      var cf0=fcRowCf(v);
+      if(act==='fcRcOk'){var c=fcRowCand(v);if(!c){flash('Нет кандидата: выберите сырьё кнопкой «Другое…»');return true;}fcRcSet(v,'ok',c);
+        if(cf0.length)nmSet([{nm:v.nm,u:''}],'link',c,'подтверждено в «Строках прихода»','link');}      /* связь с различием признаков подтверждена человеком: действует для всех строк этой позиции */
       else if(act==='fcRcRej')fcRcSet(v,'rej');
       else if(act==='fcRcClr')fcRcSet(v,'');
       else if(act==='fcRcEd'){f.ed=v.id;}
@@ -351,7 +398,7 @@ function fcPhClick(act,b){
       else if(act==='fcRcNone'){fcRcSet(v,'other');if($('#fcRcSyn')&&$('#fcRcSyn').checked)fcSetMap('i',v.nm,'','-');f.ed='';}
       else if(act==='fcRcPick'){
         var sel=$('#fcRcIng'),id=sel&&sel.value;if(!id||!S.ings[id]){flash('Выберите сырьё');return true;}
-        fcRcSet(v,'ok',id);if($('#fcRcSyn')&&$('#fcRcSyn').checked)fcSetMap('i',v.nm,'',id);f.ed='';
+        fcRcSet(v,'ok',id);if($('#fcRcSyn')&&$('#fcRcSyn').checked){fcSetMap('i',v.nm,'',id);if(fcCfOf(v.nm,id).length)nmSet([{nm:v.nm,u:''}],'link',id,'выбрано в «Строках прихода», запомнено','link');}f.ed='';
       }
       renderAll();return true;
     case'fcRcBulk':f.bulk=true;renderAll();return true;

@@ -68,7 +68,7 @@ var NM_A=[
     var r=[],m;
     if(nmRe('в\\/с(?![а-я])|высш[а-я]*\\s+сорт').test(s))r.push('высший сорт');
     m=new RegExp(NM_B+'([1-3])\\s*(?:-?й\\s*)?сорт').exec(s);if(m)r.push(m[1]+' сорт');
-    m=new RegExp(NM_B+'(красн|зелен|желт|оранжев|фиолетов|бел|черн|розов)(?:ый|ая|ое|ые|ой|ий)(?![а-я])').exec(s);if(m)r.push(m[1]+'ый');
+    m=new RegExp(NM_B+'(красн|зелен|желт|оранжев|фиолетов|бел|черн|розов)(?:ый|ая|ое|ые|ой|ий)?(?![а-я])').exec(s);if(m)r.push(m[1]+'ый');
     return r.join(', ');}],
   ['tare','упаковка',function(s){
     var re=/(?:^|[\s(,.;"«-])(ж\/б|ст\/б|ст\/бан|пл\/бут|пл\/ведро|пл\/бан|пл\/ст|пл\/уп|в\/у|пэт|пач|пак|кор|дой-?пак|ведро|бут|бан|туба|лоток|п\/п|ящ)(?![а-я])/g,m,o={};
@@ -89,11 +89,22 @@ function nmDiff(a,b){
   });
   return{same:same,diff:diff};
 }
-/* признаки, указанные в обоих названиях и разные (зелёный ≠ красный, свежий ≠ солёный): синоним с такими различиями не связывает сам */
+/* v101.1: признаки, по которым позиция 1С (a) не подходит к сырью (b): сорт, состояние, жирность, обработка, вес/фасовка, упаковка.
+   Различие — если признак указан в названии сырья, а у позиции 1С он другой или не указан (сыр вес → сыр 50 %; зелёный → красный).
+   Не указан у сырья — сырьё общее, различия нет. Обычные значения «свежий», «неочищенный», «вес» у сырья не требуют пометки в 1С.
+   Связь по синониму или похожести с различием сама не действует: в расчёт — только после подтверждения человеком. */
+var NM_CF=['grade','state','fat','proc','pack','tare'],NM_DEF={state:'свежий',proc:'неочищенный',pack:'вес'};
 function nmConflict(a,b){
+  var c=nmConflict.c||(nmConflict.c={n:0,v:{}}),key=a+'\u0001'+b;
+  if(c.v[key])return c.v[key];
   var A=nmAttrs(a,''),B=nmAttrs(b,''),out=[];
-  NM_A.forEach(function(x){var k=x[0];if(A[k]&&B[k]&&A[k]!==B[k])out.push(x[1]+': '+A[k]+' ≠ '+B[k]);});
-  return out;
+  NM_A.forEach(function(x){
+    var k=x[0];if(NM_CF.indexOf(k)<0||!B[k]||A[k]===B[k])return;
+    if(!A[k]&&NM_DEF[k]===B[k])return;
+    out.push(x[1]+': '+(A[k]||'не указано')+' ≠ '+B[k]);
+  });
+  if(++c.n>4000){c.n=0;c.v={};}
+  return c.v[key]=out;
 }
 /* почему группа смешанная: разные названия, единицы, фасовка, жирность, сорта и т. д. */
 function nmWhyMix(ps){
@@ -147,8 +158,9 @@ function nmPosLink(p){
   if(r&&r.how==='off')return{ing:'',how:'off',e:r.e};
   if(r)return{ing:r.ing,how:'conf',e:r.e};
   if(ing&&normKey(ing.name)===p.k)return{ing:p.ing,how:'exact'};
-  if(ing&&((ing.aliases||[]).indexOf(p.k)>-1||(ing.aliases||[]).indexOf(normKey(c1Clean(p.nm)))>-1))return nmConflict(p.nm,ing.name).length?{ing:p.ing,how:'hist',cf:nmConflict(p.nm,ing.name)}:{ing:p.ing,how:'alias'};
-  return{ing:p.ing,how:'hist'};
+  if(ing&&((ing.aliases||[]).indexOf(p.k)>-1||(ing.aliases||[]).indexOf(normKey(c1Clean(p.nm)))>-1))return nmConflict(p.nm,ing.name).length?{ing:p.ing,how:'hist',cf:nmConflict(p.nm,ing.name),al:true}:{ing:p.ing,how:'alias'};
+  var cf=ing?nmConflict(p.nm,ing.name):[];
+  return cf.length?{ing:p.ing,how:'hist',cf:cf}:{ing:p.ing,how:'hist'};
 }
 /* группы: сырьё, к которому в истории отнесено несколько разных позиций 1С */
 function nmGroups(g){
@@ -176,12 +188,13 @@ function nmAutoLinks(g){
 }
 /* покрытие: связано / требует решения / без связи — по позициям и рублям */
 function nmCoverAdd(C,cat,key,rub){var c=C[cat];if(!c.k[key]){c.k[key]=1;c.pos++;}c.rub+=rub;}
-function nmCoverNew(){return{ok:{pos:0,rub:0,k:{}},need:{pos:0,rub:0,k:{}},none:{pos:0,rub:0,k:{}}};}
+function nmCoverNew(){return{ok:{pos:0,rub:0,k:{}},need:{pos:0,rub:0,k:{}},cf:{pos:0,rub:0,k:{}},none:{pos:0,rub:0,k:{}}};}
 function nmCoverHtml(C,title,note){
-  var all=C.ok.rub+C.need.rub+C.none.rub,pc=function(v){return all>0?' · '+fmt(v/all*100,1)+' %':'';};
+  var all=C.ok.rub+C.need.rub+C.cf.rub+C.none.rub,pc=function(v){return all>0?' · '+fmt(v/all*100,1)+' %':'';};
   return'<div class="nmcov" id="nmCov"><h3 class="h3">'+esc(title)+'</h3><dl class="kv">'
     +'<div><dt>Связано</dt><dd><b>'+C.ok.pos+'</b> поз. · <b>'+money(C.ok.rub)+'</b> ₽'+pc(C.ok.rub)+'</dd></div>'
     +'<div><dt>Требует решения</dt><dd><b>'+C.need.pos+'</b> поз. · <b>'+money(C.need.rub)+'</b> ₽'+pc(C.need.rub)+'</dd></div>'
+    +'<div><dt>Признаки различаются — не в расчёте до подтверждения</dt><dd><b>'+C.cf.pos+'</b> поз. · <b>'+money(C.cf.rub)+'</b> ₽'+pc(C.cf.rub)+'</dd></div>'
     +'<div><dt>Без связи</dt><dd><b>'+C.none.pos+'</b> поз. · <b>'+money(C.none.rub)+'</b> ₽'+pc(C.none.rub)+'</dd></div></dl>'
     +'<p class="hint">'+note+'</p></div>';
 }
@@ -191,7 +204,7 @@ function nmC1Cover(t,rows){
   rows.forEach(function(r,i){
     var it=t.parsed.items[i],rub=0;it.lines.forEach(function(l){rub+=(l.p||0)*(l.q||0);});
     if(!it.lines.length)return;
-    var cat=(r.st==='check'||r.st==='mix')?'need':((r.st==='none'||r.st==='skip'||r.st==='empty')?'none':'ok');
+    var x=t.items[i],cat=(r.st==='check'&&x.cf&&x.cf.length)?'cf':(r.st==='check'||r.st==='mix')?'need':((r.st==='none'||r.st==='skip'||r.st==='empty')?'none':'ok');
     nmCoverAdd(C,cat,i,rub);
   });
   return C;
@@ -206,7 +219,7 @@ function nmHistCover(g){
       it.ln.forEach(function(l){
         var nm=nmPosName(it,l);if(nm===null)nm=it.nm;
         var lk=nmPosLink({ing:it.ing,nm:nm,k:normKey(nm),u:nmPosUnit(it,l)}),cat;
-        if(!lk.ing)cat='none';else if(mixed[it.ing]&&lk.ing===it.ing&&!(lk.how==='conf'&&lk.e.s==='same'))cat='need';else if(lk.how==='hist')cat='need';else cat='ok';
+        if(!lk.ing)cat='none';else if(mixed[it.ing]&&lk.ing===it.ing&&!(lk.how==='conf'&&lk.e.s==='same'))cat='need';else if(lk.how==='hist')cat=lk.cf?'cf':'need';else cat='ok';
         nmCoverAdd(C,cat,it.ing+'|'+normKey(nm),l[2]*l[3]);
       });
     });
@@ -224,6 +237,7 @@ function nmPosRowHtml(p,gid,canAct){
   else if(lk.how==='conf')st='<span class="tstat ok">'+esc(NM_ST[lk.e.s]||'подтверждено')+(lk.ing!==p.ing&&S.ings[lk.ing]?': «'+esc(S.ings[lk.ing].name)+'»':'')+'</span>';
   else if(lk.how==='exact')st='<span class="tstat ok">точное название</span>';
   else if(lk.how==='alias')st='<span class="tstat warn">сохранённый синоним</span>';
+  else if(lk.cf)st='<span class="tstat bad">признаки различаются: не в расчёте до подтверждения</span><small class="warnt">'+esc(lk.cf.join('; '))+'</small>';
   else st='<span class="tstat warn">из загрузки, не подтверждено</span>';
   var who=lk.e?'решение: '+lk.e.by+', '+pfDate(lk.e.at)+(lk.e.why?' · причина: '+lk.e.why:''):'связь создана загрузкой цен «'+(p.file||'файл не указан')+'» '+(p.at0?pfDate(p.at0):'')+' ('+p.bl+'); кто загрузил — в загрузке не записано';
   var sups=Object.keys(p.sup);
@@ -265,7 +279,7 @@ function nmAutoHtml(g){
   if(!show.length)return h+'<p class="muted">Таких связей нет.</p></section>';
   h+=show.map(function(p){
     var ing=S.ings[p.ing],df=nmDiff(p.attrs,nmAttrs(ing.name,''));
-    return'<div class="nmpos nmal" data-k="'+esc(p.k)+'"><div class="nmpn"><b>'+esc(p.nm)+'</b> → <b>'+esc(ing.name)+'</b><small>'+(p.lk.how==='alias'?'по сохранённому синониму':(p.lk.cf?'синоним сохранён, но признаки различаются: '+esc(p.lk.cf.join('; ')):'синоним не сохранён: связь создана при загрузке'))+' · создана '+(p.at0?esc(pfDate(p.at0)):'—')+', загрузка «'+esc(p.file||'файл не указан')+'» ('+esc(p.bl)+') · строк: '+p.ln.length+' · '+money(p.rub)+' ₽</small></div>'
+    return'<div class="nmpos nmal" data-k="'+esc(p.k)+'"><div class="nmpn"><b>'+esc(p.nm)+'</b> → <b>'+esc(ing.name)+'</b><small>'+(p.lk.how==='alias'?'по сохранённому синониму':(p.lk.cf?(p.lk.al?'синоним сохранён':'синоним не сохранён, связь из загрузки')+', но признаки различаются: '+esc(p.lk.cf.join('; '))+' — <b class="warnt">не в расчёте до подтверждения</b>':'синоним не сохранён: связь создана при загрузке'))+' · создана '+(p.at0?esc(pfDate(p.at0)):'—')+', загрузка «'+esc(p.file||'файл не указан')+'» ('+esc(p.bl)+') · строк: '+p.ln.length+' · '+money(p.rub)+' ₽</small></div>'
       +'<div class="nmdf"><small><b>Совпадает:</b> '+esc(df.same.join('; ')||'—')+'</small><small><b>Различается:</b> '+esc(df.diff.join('; ')||'по признакам различий нет, отличаются слова названия')+'</small></div>'
       +(edit?'<div class="btns nmpb"><button class="btn mini" data-act="nmOk" data-edit data-k="'+esc(p.k)+'" data-g="'+esc(p.ing)+'">Подтвердить связь</button><button class="btn mini" data-act="nmOffOne" data-edit data-g="'+esc(p.ing)+'" data-k="'+esc(p.k)+'">Отвязать</button>'
         +'<span class="nmre"><small>Перепривязать:</small>'+pickerHtml('nmIng','nmr:'+p.k,'','Другое сырьё для «'+p.nm+'»','Поиск по базе…','')+'</span></div>':'')+'</div>';
@@ -292,15 +306,24 @@ function nmIngLinksHtml(id){
   var g=curRegion(),ps=nmPos(g).filter(function(p){return p.ing===id;}),d=nmDb(),own=[];
   Object.keys(d.l).forEach(function(k){var e=d.l[k];if(e.ing===id&&!ps.some(function(p){return p.k===k;}))own.push(e);});
   if(!ps.length&&!own.length)return'';
-  var h='<details class="pgroup nmlinks" id="nmLinks" open><summary>Связи с 1С · '+(ps.length+own.length)+'</summary><div class="nmlist">';
+  var unc=ps.filter(function(p){var l=nmPosLink(p);return l.how==='hist'||l.how==='alias';}),ucf=unc.filter(function(p){return nmPosLink(p).cf;});
+  var h='<details class="pgroup nmlinks" id="nmLinks" open><summary>Связи с 1С · '+(ps.length+own.length)+'</summary><div class="nmlist">'
+    +(unc.length?'<p class="hint nmunc"><b>Ранее созданные связи без подтверждения: '+unc.length+'</b>'+(ucf.length?' · признаки различаются, не в расчёте: '+ucf.length:'')+'. Подтвердите, отвяжите или перепривяжите вручную.</p>':'');
   h+=ps.map(function(p){
-    p.lk=nmPosLink(p);var lk=p.lk,stt=lk.how==='off'?NM_ST[lk.e.s]:(lk.how==='conf'?NM_ST[lk.e.s]+(lk.ing!==id&&S.ings[lk.ing]?' → «'+S.ings[lk.ing].name+'»':''):(lk.how==='exact'?'точное название':(lk.how==='alias'?'сохранённый синоним':'из загрузки, не подтверждено')));
-    var bl={};p.ln.forEach(function(l){var e=bl[l.bl]||(bl[l.bl]={kg:0,s:0});e.kg+=l.kg;e.s+=l.s;});
+    p.lk=nmPosLink(p);var lk=p.lk,stt=lk.how==='off'?NM_ST[lk.e.s]:(lk.how==='conf'?NM_ST[lk.e.s]+(lk.ing!==id&&S.ings[lk.ing]?' → «'+S.ings[lk.ing].name+'»':''):(lk.how==='exact'?'точное название':(lk.how==='alias'?'сохранённый синоним, не подтверждён':(lk.cf?'признаки различаются ('+lk.cf.join('; ')+'): не в расчёте до подтверждения':'из загрузки, не подтверждено'))));
+    var bl={},un=(lk.how==='hist'||lk.how==='alias')&&!uiRO();p.ln.forEach(function(l){var e=bl[l.bl]||(bl[l.bl]={kg:0,s:0});e.kg+=l.kg;e.s+=l.s;});
     return'<div class="nmpos"><div class="nmpn"><b>'+esc(p.nm)+'</b><small>единица: '+(p.u?esc(nmUnit(p.u)):'нет в файле')+' · статус: '+esc(stt)+(lk.e?' · '+esc(lk.e.by)+', '+esc(pfDate(lk.e.at))+(lk.e.why?' · причина: '+esc(lk.e.why):''):' · автор: в загрузке не записан')+'</small></div>'
-      +'<div class="nmpd">'+Object.keys(bl).map(function(k){var e=bl[k];return'<span>'+esc(k)+': <b>'+money(e.kg>0?e.s/e.kg:0)+'</b> ₽/кг, '+fmt(e.kg,2)+' кг</span>';}).join('')+'</div></div>';
+      +'<div class="nmpd">'+Object.keys(bl).map(function(k){var e=bl[k];return'<span>'+esc(k)+': <b>'+money(e.kg>0?e.s/e.kg:0)+'</b> ₽/кг, '+fmt(e.kg,2)+' кг</span>';}).join('')+'</div>'
+      +(un?nmCfBtns(p.nm,id,'nmc:'):'')+'</div>';
   }).join('');
   h+=own.map(function(e){return'<div class="nmpos"><div class="nmpn"><b>'+esc(e.nm)+'</b><small>единица: '+(e.u?esc(nmUnit(e.u)):'—')+' · статус: '+esc(NM_ST[e.s]||e.s)+' · '+esc(e.by)+', '+esc(pfDate(e.at))+(e.why?' · причина: '+esc(e.why):'')+' · закупок в истории нет</small></div></div>';}).join('');
   return h+'</div></details>';
+}
+/* кнопки решения по названию 1С (работают и для строк отчёта «Поступления», которых нет в загрузках цен) */
+function nmCfBtns(nm,ing,fk){
+  var k=normKey(nm);(nmRelink.names||(nmRelink.names={}))[k]=nm;
+  return'<div class="btns nmpb"><button class="btn mini" data-act="nmCfOk" data-edit data-nm="'+esc(nm)+'" data-g="'+esc(ing)+'">Подтвердить связь</button><button class="btn mini" data-act="nmCfOff" data-edit data-nm="'+esc(nm)+'">Отвязать</button>'
+    +'<span class="nmre"><small>Перепривязать:</small>'+pickerHtml('nmIng',fk+k,'','Другое сырьё для «'+nm+'»','Поиск по базе…','')+'</span></div>';
 }
 function nmGroupOf(id){var G=nmGroups(curRegion());for(var i=0;i<G.length;i++)if(G[i].ing===id)return G[i];return null;}
 function nmPosOf(k,ing){var P=nmPos(curRegion());for(var i=0;i<P.length;i++)if(P[i].k===k&&(!ing||P[i].ing===ing))return P[i];return null;}
@@ -349,6 +372,12 @@ function nmClick(act,b){
         renderAll();flash('Создано сырьё «'+p.nm+'»: позиция 1С связана с ним. Заполните КБЖУ');
       });return true;
     case'nmLogT':A.log=!A.log;return true;
+    case'nmCfOk':
+      var cn=b.getAttribute('data-nm');if(!cn||!S.ings[gid])return true;
+      nmSet([{nm:cn,u:''}],'link',gid,'подтверждено вручную','link');renderAll();flash('Связь подтверждена: «'+cn+'» → «'+S.ings[gid].name+'». Входит в расчёт');return true;
+    case'nmCfOff':
+      var co=b.getAttribute('data-nm');if(!co)return true;
+      nmSet([{nm:co,u:''}],'off','','','off');renderAll();flash('Отвязано: «'+co+'»');return true;
   }
   return false;
 }
@@ -428,8 +457,8 @@ function c1MixClick(act,b){
   return false;
 }
 function nmRelink(k,v){
-  var p=nmPosOf(k);if(!p||!v||!S.ings[v])return;
-  nmSet([{nm:p.nm,u:p.u}],'link',v,'перепривязано вручную','relink');
-  renderAll();flash('«'+p.nm+'» → «'+S.ings[v].name+'»');
+  var p=nmPosOf(k),nm=p?p.nm:(nmRelink.names||{})[k];if(!nm||!v||!S.ings[v])return;
+  nmSet([{nm:nm,u:p?p.u:''}],'link',v,'перепривязано вручную','relink');
+  renderAll();flash('«'+nm+'» → «'+S.ings[v].name+'»');
 }
 try{window.kbzhuNm={db:nmDb,groups:nmGroups,pos:nmPos,auto:nmAutoLinks,resolve:nmResolve,set:nmSet,attrs:nmAttrs,diff:nmDiff,cover:nmHistCover,why:nmWhyMix,c1cover:function(){return nmC1Cover(S.c1,S.c1.items.map(c1Row));},c1mix:c1MixMap};}catch(e){}      /* для проверок */

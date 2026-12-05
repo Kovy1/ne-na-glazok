@@ -59,9 +59,9 @@ const { chromium } = require(process.env.PW_MODULE || 'playwright'); const path 
   ok(/Почему смешанная: разные названия; обработка \(очищенный \/ неочищенный\): очищенный \/ не указано; состояние \(свежий \/ замороженный\): не указано \/ свежий/.test(t), 'группа лука: почему смешанная — названия, обработка, состояние');
   ok(/разные единицы: л, кг/.test(t), 'группа сока: разные единицы');
   // 4.5 покрытие
-  const cov = await p.evaluate(() => { const C = kbzhuNm.c1cover(); return { ok: C.ok, need: C.need, none: C.none }; });
+  const cov = await p.evaluate(() => { const C = kbzhuNm.c1cover(); return { ok: C.ok, need: C.need, cf: C.cf, none: C.none }; });
   const all = POS.reduce((a, x) => a + x[2].reduce((b, l) => b + l[2] * l[3], 0), 0);
-  ok(Math.abs(cov.ok.rub + cov.need.rub + cov.none.rub - all) < 0.01 && cov.none.pos === 2 && cov.need.pos === 9 && cov.ok.pos === 4, 'покрытие: связано ' + cov.ok.pos + ' поз. / требует решения ' + cov.need.pos + ' / без связи ' + cov.none.pos + '; сумма ' + all.toFixed(2) + ' ₽ сходится');
+  ok(Math.abs(cov.ok.rub + cov.need.rub + cov.cf.rub + cov.none.rub - all) < 0.01 && cov.none.pos === 2 && cov.need.pos === 8 && cov.cf.pos === 1 && cov.ok.pos === 4, 'покрытие: связано ' + cov.ok.pos + ' поз. / требует решения ' + cov.need.pos + ' / признаки различаются ' + cov.cf.pos + ' / без связи ' + cov.none.pos + '; сумма ' + all.toFixed(2) + ' ₽ сходится');
   t = await T('#c1Card #nmCov'); ok(/Связано/.test(t) && /Требует решения/.test(t) && /Без связи/.test(t) && /не блокируется/.test(t), 'покрытие показано в карточке загрузки');
   ok(!(await p.$eval('#c1Card [data-act="c1Review"]', b => b.disabled)), 'загрузка остального не заблокирована');
   // 4.2 «Это одно и то же» (сок) — без причины не подтверждается

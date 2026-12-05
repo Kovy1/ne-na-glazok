@@ -57,7 +57,7 @@ function fcCalc0(obj,from,to,cfgIn,regionIn){
   res.ver.prices='текущие цены базы региона «'+regionName(region)+'»';res.ver.ttk='текущие версии ТТК (исторические версии не сохраняются)';
   function unm(kind,o,why){var k=kind+'|'+(o.code||normKey(o.nm));var u=res.unmatched[k]||(res.unmatched[k]={kind:kind,nm:o.nm,n:0,why:why});u.n++;}
   function ingOf(o){
-    if(o.ingL!==undefined){if(!o.ingL){unm('i',o,o.mix?'смешанная номенклатура: нужно решение в «Строках прихода»':'строка прихода без связи с сырьём');return'';}return o.ingL;}
+    if(o.ingL!==undefined){if(!o.ingL){unm('i',o,o.mix?'смешанная номенклатура: нужно решение в «Строках прихода»':(o.cf?'признаки различаются (сорт, состояние, жирность…): связь не подтверждена — решение в «Строках прихода»':'строка прихода без связи с сырьём'));return'';}return o.ingL;}
     var m=fcMatch('i',o.nm,o.code);if(m.how==='ignore')return'';if(!m.id){unm('i',o,m.how==='fuzzy'?'не подтверждено сопоставление':'не найдено в базе');return'';}return m.id;}
   function recOf(o){var m=fcMatch('r',o.nm,o.code);if(m.how==='ignore')return'';if(!m.id){unm('r',o,m.how==='fuzzy'?'не подтверждено сопоставление':'блюдо не найдено среди ТТК');return'';}return m.id;}
   function kgOf(id,o){
