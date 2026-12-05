@@ -40,7 +40,7 @@ function cardHeadHtml(r){
   if(m&&m.cost!==null)bits.push('себестоимость <b class="num">'+money(m.cost)+' ₽</b>'+(m.ok?'':' <span class="muted">(неполная)</span>'));
   if(m&&m.sell)bits.push('цена <b class="num">'+money(m.sell)+' ₽</b>');
   if(m&&m.mg!==null)bits.push('маржа <b class="num">'+fmt(m.mg,1)+' %</b>');
-  return'<div class="chead"><p class="kicker">ТТК и калькуляции'+(regionList().length>1?' · '+esc(regionName(curRegion())):'')+'</p><h1 class="ctitle">'+esc(recLabel(r))+'</h1>'
+  return'<div class="chead"><p class="kicker">ТТК и калькуляции'+(regionList().length>1?' · '+esc(regionName(curRegion())):'')+'</p><h1 class="ctitle">'+esc(recLabel(r))+' '+cmIcoHtml(cmObjRec(S.active))+'</h1>'
     +(bits.length?'<p class="cmeta">'+bits.join(' · ')+'</p>':'')+'</div>';
 }
 /* вкладка «Калькуляция»: сырьё по брутто и цене региона, сводка денег, структура себестоимости; ниже — реквизиты и скачивание ОП-1 */

@@ -9,7 +9,7 @@
 var Q5_LS='kbzhu:q5',Q5_DEF={gram:20,med:2.5,jump:2.5};
 var Q5_ST={act:'активна',q:'карантин',ok:'подтверждена',rej:'отклонена',fix:'исправлена',cancel:'загрузка отменена',cf:'конфликт'};
 var Q5_R={zero:'нулевая или отрицательная цена',gram:'цена за 1 г / 1 мл выше порога',med:'отклонение от медианы позиции',jump:'резкий скачок к прежней цене',nounit:'нет единицы или упаковки',umis:'несовпадение единицы',pos:'другая позиция (фасовка, жирность, сорт, вес/фас)'};
-var Q5_T={load:'загрузка',price:'изменение цены',quar:'карантин',ok:'подтверждение',rej:'отклонение',fix:'исправление',keep:'оставлено в карантине',undo:'отмена решения',rb:'откат загрузки',rbUndo:'отмена отката',rbProp:'предложен откат',cfg:'пороги карантина',link0:'связь создана загрузкой',link:'привязка',unlink:'отвязка',nm:'решение по номенклатуре',row:'сверка строки',res:'разрешение конфликта',mig:'перенос с устройства'};
+var Q5_T={load:'загрузка',price:'изменение цены',quar:'карантин',ok:'подтверждение',rej:'отклонение',fix:'исправление',keep:'оставлено в карантине',undo:'отмена решения',rb:'откат загрузки',rbUndo:'отмена отката',rbProp:'предложен откат',cfg:'пороги карантина',link0:'связь создана загрузкой',link:'привязка',unlink:'отвязка',nm:'решение по номенклатуре',row:'сверка строки',res:'разрешение конфликта',mig:'перенос с устройства',cm:'обсуждение'};
 function q5Db(){
   if(q5Sh()){      /* v102.1: общая база */
     q5sDb();var sk=q5sDb.k+'|'+q5sDb.ver+'|'+fcReg();
@@ -30,7 +30,7 @@ function q5Cfg(){var c=q5Db().cfg;return{gram:c.gram>0?+c.gram:Q5_DEF.gram,med:c
 function q5CfgSig(){var c=q5Cfg();return c.gram+'/'+c.med+'/'+c.jump;}
 /* журнал только дополняется */
 function q5Log(e){if(q5Sh()){e.at=e.at||Date.now();e.by=e.by||q5Who();q5Flush(e);return e;}var d=q5Db();e.id='e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);e.at=e.at||Date.now();e.by=e.by||q5Who();d.log.push(e);q5Save();return e;}
-function q5CanDecide(){try{return fcCanEdit();}catch(e){return false;}}
+function q5CanDecide(){try{return fcCanEdit()&&!(syLinked()&&S.sy.cfg.role==='finance');}catch(e){return false;}}      /* v103: тер. управляющий смотрит «Цены и динамику» без решений */
 function q5CanRb(){return S.mode==='local'&&!NOPRICE&&(!syLinked()||syAdmin());}      /* технолог (admin) или без подключения */
 function q5CanProp(){return S.mode==='local'&&syLinked()&&S.sy.cfg.role==='editor';}
 
@@ -175,6 +175,7 @@ function q5Sum(list){var o={n:0,pos:0,rub:0},k={};list.forEach(function(x){o.n++
 /* ---- решения по строке ---- */
 function q5RowMeta(x){return{row:x.v.id,nm:x.v.nm,d:x.v.d,obj:x.obj,objName:x.objName,file:x.file,period:x.period,bid:x.ph?x.v.bid:x.v.b,ing:x.ing||''};}
 function q5Decide(x,s,why,extra){
+  if(!q5CanDecide()){roFlash();return null;}      /* v103: без права — ни изменения, ни запроса */
   var d=q5Db(),prev=d.st[x.v.id]||null,ps=q5St(x.v,x.qr).s,now=null;
   if(s){now={s:s,by:q5Who(),at:Date.now(),why:String(why||'').slice(0,300),nm:String(x.v.nm).slice(0,200),obj:x.obj,bid:x.ph?x.v.bid:x.v.b,d:x.v.d};if(extra)Object.keys(extra).forEach(function(k){now[k]=extra[k];});d.st[x.v.id]=now;}
   else delete d.st[x.v.id];
@@ -242,7 +243,7 @@ function q5RowHtml(x,edit){
     +'<td class="r">'+(v.q!=null?fmt(v.q,3):'—')+' '+esc(unit)+'</td><td class="r">'+(x.pk!=null?money(x.pk)+' ₽/кг':'—')+'</td>'
     +'<td class="r">'+(x.ref?money(x.ref)+' ₽/кг<small class="c1sub">'+esc(x.refHow)+'</small>':'—')+'</td><td class="r">'+(x.kk?(x.kk>=1?'×'+dnum(x.kk,2):'в '+dnum(1/x.kk,2)+' раза ниже'):'—')+'</td>'
     +'<td class="r">'+(v.s!=null?money(v.s):'—')+'</td><td><small>'+esc(x.qr.map(function(r){return r.t;}).join('; ')||'причин нет')+'</small></td>'
-    +'<td><span class="tstat '+stc+'">'+esc(Q5_ST[x.s.s])+'</span>'+(x.s.s==='cf'?'<small class="c1sub warnt">'+x.s.e.cf.map(function(a){return esc(q5AltLabel('st:',a.v))+' — '+esc(a.by)+', '+esc(q5Ago(a.sa||a.at))+(a.dev?' · '+esc(a.dev):'')+(edit&&!pd?' <button class="btn mini" data-act="q5CfPick" data-k="st:'+esc(v.id)+'" data-g="'+esc(a.id)+'">Оставить это</button>':'');}).join('<br>')+'</small>':'')+(pd?'<small class="c1sub q5pend"><b>ожидает отправки:</b> '+esc(q5AltLabel('st:',pd.v))+' ('+esc(pd.by)+', '+esc(pfDate(pd.at))+') — в расчёт войдёт после сохранения в общей базе</small>':'')+(e?'<small class="c1sub">'+esc(e.by)+', '+esc(pfDate(e.at))+(e.dev?' · '+esc(e.dev):'')+(e.why?' · '+esc(e.why):'')+(e.s==='fix'?' · '+(e.p>0?money(e.p)+' ₽':'')+(e.u?' '+esc(e.u):''):'')+'</small>':'')+(x.s.rb?'<small class="c1sub">'+esc(x.s.rb.by)+', '+esc(pfDate(x.s.rb.at))+'</small>':'')+'</td>'
+    +'<td><span class="tstat '+stc+'">'+esc(Q5_ST[x.s.s])+'</span> '+cmIcoHtml(cmObjRow(v.id,v.nm,x.objName,x.period,x.file))+(x.s.s==='cf'?'<small class="c1sub warnt">'+x.s.e.cf.map(function(a){return esc(q5AltLabel('st:',a.v))+' — '+esc(a.by)+', '+esc(q5Ago(a.sa||a.at))+(a.dev?' · '+esc(a.dev):'')+(edit&&!pd?' <button class="btn mini" data-act="q5CfPick" data-k="st:'+esc(v.id)+'" data-g="'+esc(a.id)+'">Оставить это</button>':'');}).join('<br>')+'</small>':'')+(pd?'<small class="c1sub q5pend"><b>ожидает отправки:</b> '+esc(q5AltLabel('st:',pd.v))+' ('+esc(pd.by)+', '+esc(pfDate(pd.at))+') — в расчёт войдёт после сохранения в общей базе</small>':'')+(e?'<small class="c1sub">'+esc(e.by)+', '+esc(pfDate(e.at))+(e.dev?' · '+esc(e.dev):'')+(e.why?' · '+esc(e.why):'')+(e.s==='fix'?' · '+(e.p>0?money(e.p)+' ₽':'')+(e.u?' '+esc(e.u):''):'')+'</small>':'')+(x.s.rb?'<small class="c1sub">'+esc(x.s.rb.by)+', '+esc(pfDate(x.s.rb.at))+'</small>':'')+'</td>'
     +'<td><small>'+esc(q5Impact(x))+'</small></td><td class="fcra">';
   if(edit&&x.s.s!=='cancel'&&x.s.s!=='cf'&&!pd){
     h+=(x.s.s!=='ok'?'<button class="btn mini" data-act="q5Ed" data-k="ok" data-q5="'+esc(v.id)+'">Подтвердить</button>':'')
@@ -324,7 +325,8 @@ function q5Events(){
   /* сверка строк этапа 3 */
   try{fcRc().log.forEach(function(x){ev.push({at:x.at,by:x.by,type:'row',obj:'',period:'',file:'',bid:x.bid||'',row:x.id,nm:x.nm,from:FC_RC_ST[x.from]||x.from||'не сверено',to:FC_RC_ST[x.to]||x.to||'не сверено',why:'',st:''});});}catch(e){}
   /* решения этапа 5 */
-  d.log.forEach(function(x){ev.push({dev:x.dev||'',pend:x.pend,mig:x.mig?q5MigNote(x):'',at:x.at,by:x.by,type:x.type,obj:x.objName||x.obj||'',period:x.period||'',file:x.file||'',bid:x.bid||'',row:x.row||'',nm:x.nm||'',from:x.from||'',to:x.to||'',why:x.why||'',st:x.st||'',act:x.pend?'':((x.type==='ok'||x.type==='rej'||x.type==='fix'||x.type==='keep')?'undoRow':(x.type==='rb'?'rbUndo':(x.type==='rbProp'?'rbProp':''))),ref:x.row||x.bid||'',eid:x.id});});
+  d.log.forEach(function(x){ev.push({role:x.role||'',dev:x.dev||'',pend:x.pend,mig:x.mig?q5MigNote(x):'',at:x.at,by:x.by,type:x.type,obj:x.objName||x.obj||'',period:x.period||'',file:x.file||'',bid:x.bid||'',row:x.row||'',nm:x.nm||'',from:x.from||'',to:x.to||'',why:x.why||'',st:x.st||'',act:x.pend?'':((x.type==='ok'||x.type==='rej'||x.type==='fix'||x.type==='keep')?'undoRow':(x.type==='rb'?'rbUndo':(x.type==='rbProp'?'rbProp':''))),ref:x.row||x.bid||'',eid:x.id});});
+  if(typeof cmJournal==='function'&&cmOn())cmJournal().forEach(function(e){ev.push(e);});      /* v103: обсуждения — тоже события журнала */
   ev.sort(function(a,b){return b.at-a.at;});
   return ev;
 }
@@ -345,7 +347,7 @@ function q5JournalHtml(){
   if(S.mode==='local'&&syLinked())q5SyncSoon();
   var A=q5S(),f=A.jf,ev=q5Events(),L=q5JFilter(ev),objs={},users={},types={};
   ev.forEach(function(e){if(e.obj)e.obj.split(', ').forEach(function(o){objs[o]=1;});users[e.by]=1;types[e.type]=1;});
-  var h='<section class="card q5j" id="q5Jr"><h2>Журнал</h2><p class="hint">Загрузки, изменения цен, карантин, подтверждения, отклонения, исправления, привязки и отвязки, откаты — в одном списке. Записи только добавляются: редактировать и удалять их нельзя. Ранее созданные связи показаны с их судьбой.'+(q5Sh()?' Журнал общий: решения всех пользователей из общей базы; своё неотправленное решение помечено «ожидает отправки».':'')+'</p>'+q5StatusHtml()+q5MigBanner()
+  var h='<section class="card q5j" id="q5Jr"><h2>Журнал</h2><p class="hint">Загрузки, изменения цен, карантин, подтверждения, отклонения, исправления, привязки и отвязки, откаты — в одном списке. Записи только добавляются: редактировать и удалять их нельзя. Обсуждения (вопросы, замечания, ответы, закрытие) — тоже здесь. Ранее созданные связи показаны с их судьбой.'+(q5Sh()?' Журнал общий: решения всех пользователей из общей базы; своё неотправленное решение помечено «ожидает отправки».':'')+'</p>'+q5StatusHtml()+q5MigBanner()
     +'<div class="fgrid"><label class="field w220"><span class="lbl">Объект</span><select data-act="q5JF" data-k="obj"><option value="">все</option>'+Object.keys(objs).sort().map(function(k){return'<option'+(f.obj===k?' selected':'')+'>'+esc(k)+'</option>';}).join('')+'</select></label>'
     +'<label class="field w140"><span class="lbl">С</span><input type="date" data-act="q5JF" data-k="from" value="'+esc(f.from)+'"></label><label class="field w140"><span class="lbl">По</span><input type="date" data-act="q5JF" data-k="to" value="'+esc(f.to)+'"></label>'
     +'<label class="field w180"><span class="lbl">Тип</span><select data-act="q5JF" data-k="type"><option value="">все</option>'+Object.keys(types).map(function(k){return'<option value="'+k+'"'+(f.type===k?' selected':'')+'>'+esc(Q5_T[k]||k)+'</option>';}).join('')+'</select></label>'
@@ -360,14 +362,14 @@ function q5JournalHtml(){
     if(e.act==='rbProp'&&!q5Db().rb[e.ref]&&q5Db().prop[e.ref]&&q5CanRb())btn='<button class="btn mini" data-act="q5PvRb" data-k="'+esc(e.ref)+'">Рассмотреть предложение…</button>';
     if(e.act==='undoRow'&&q5CanRb()){var cur=q5Db().st[e.ref];if(cur&&cur.at===e.at)btn='<button class="btn mini" data-act="q5PvUndo" data-k="'+esc(e.eid)+'">Отменить решение…</button>';}
     if(e.act==='undoNm'&&q5CanRb()&&e.nmUndo)btn='<button class="btn mini" data-act="q5PvNm" data-k="'+esc(e.ref)+'">Отменить решение…</button>';
-    h+='<tr'+(e.pend?' class="q5pendr"':'')+'><td>'+(e.at?esc(pfDate(e.at)):'—')+'</td><td>'+esc(e.by)+(e.dev?'<small class="c1sub">'+esc(e.dev)+'</small>':'')+'</td><td>'+esc(Q5_T[e.type]||e.type)+'</td><td>'+esc(e.obj)+'<small class="c1sub">'+esc(e.period)+(e.file?' · «'+esc(e.file)+'»':'')+'</small></td><td>'+esc(e.nm)+'</td><td>'+esc(e.from)+'</td><td>'+esc(e.to)+'</td><td><small>'+esc(e.why)+'</small></td><td><small>'+(e.pend?'<b class="warnt">ожидает отправки в общую базу</b> ':'')+esc(e.st)+(e.mig?' · '+esc(e.mig):'')+'</small></td><td class="fcra">'+btn+'</td></tr>';
+    h+='<tr'+(e.pend?' class="q5pendr"':'')+'><td>'+(e.at?esc(pfDate(e.at)):'—')+'</td><td>'+esc(e.by)+(e.role?'<small class="c1sub">'+esc(CM_RN[e.role]||e.role)+'</small>':'')+(e.dev?'<small class="c1sub">'+esc(e.dev)+'</small>':'')+'</td><td>'+esc(Q5_T[e.type]||e.type)+'</td><td>'+esc(e.obj)+'<small class="c1sub">'+esc(e.period)+(e.file?' · «'+esc(e.file)+'»':'')+'</small></td><td>'+esc(e.nm)+'</td><td>'+esc(e.from)+'</td><td>'+esc(e.to)+'</td><td><small>'+esc(e.why)+'</small>'+(e.type==='cm'?' <button type="button" class="cmico has" data-cm="go" data-cmk="'+esc(e.cmk)+'" aria-label="Открыть обсуждение">'+CM_SVG+'</button>':(e.eid||e.ref?' '+cmIcoHtml(cmObjJr(e)):''))+'</td><td><small>'+(e.pend?'<b class="warnt">ожидает отправки в общую базу</b> ':'')+esc(e.st)+(e.mig?' · '+esc(e.mig):'')+'</small></td><td class="fcra">'+btn+'</td></tr>';
   });
   h+='</tbody></table></div>'+(L.length>(A.jn||200)?'<div class="btns"><button class="btn mini" data-act="q5JMore">Показать ещё ('+(L.length-(A.jn||200))+')</button></div>':'');
   return h+'</section>';
 }
 function q5Csv(){
-  var L=q5JFilter(q5Events()),rows=[['Когда','Кто','Устройство','Тип','Объект','Период','Файл/загрузка','Строка/позиция','Было','Стало','Причина','Статус']];
-  L.forEach(function(e){rows.push([e.at?pfDate(e.at):'',e.by,e.dev||'',Q5_T[e.type]||e.type,e.obj,e.period,e.file,e.nm,e.from,e.to,e.why,(e.pend?'ожидает отправки в общую базу; ':'')+e.st+(e.mig?' · '+e.mig:'')]);});
+  var L=q5JFilter(q5Events()),rows=[['Когда','Кто','Роль','Устройство','Тип','Объект','Период','Файл/загрузка','Строка/позиция','Было','Стало','Причина','Статус']];
+  L.forEach(function(e){rows.push([e.at?pfDate(e.at):'',e.by,e.role?(CM_RN[e.role]||e.role):'',e.dev||'',Q5_T[e.type]||e.type,e.obj,e.period,e.file,e.nm,e.from,e.to,e.why,(e.pend?'ожидает отправки в общую базу; ':'')+e.st+(e.mig?' · '+e.mig:'')]);});
   return toCsv(rows);
 }
 

@@ -8,6 +8,13 @@ function rvBatchById(id){
   for(i=0;i<ls.length;i++)if(ls[i])for(j=0;j<ls[i].length;j++)if(ls[i][j].batch===id)return ls[i][j];
   return null;
 }
+/* v103: черновую ТТК (предложение на проверке) аудит и автор смотрят в окне просмотра: копия не сохраняется и в базу не попадает */
+function auDraftOpen(btn){
+  var b=rvBatchById(btn.getAttribute('data-batch')),sid=btn.getAttribute('data-sid'),it=rvRecIn(b,sid);
+  if(!it||!it.json)return;
+  var r;try{r=syRecToLocal(syCtx(),syRecClean(it.json));}catch(e){flash('Черновик не читается');return;}
+  tvOpen('draft:'+b.batch+':'+sid,btn,r,{batch:b.batch,sid:sid,by:b.by,at:b.at,name:it.name});
+}
 function rvRecIn(b,sid){var r=null;((b&&b.items)||[]).forEach(function(x){if(x.kind==='rec'&&x.sid===sid)r=x;});return r;}
 /* локальная позиция, связанная с общей (по sid) */
 function rvLocalOf(kind,sid){

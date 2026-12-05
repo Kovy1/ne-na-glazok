@@ -231,7 +231,7 @@ function revWhy(c){
 }
 function revEditHtml(){
   var c=S.rev.cur,ro=c.status==='done'||!revCanEdit(c.doc.region),h,why=ro?[]:revWhy(c);
-  h='<section class="card wscard" id="revEd"><div class="wshead"><div><button class="btn mini" data-act="revBack">‹ К списку</button> <h2 class="inl">Ревизия'+(c.num?' № '+esc(c.num):' (новая)')+'</h2> <span class="tstat '+(c.status==='done'?'ok':'neutral')+'">'+(c.status==='done'?'Завершена':'Черновик')+'</span></div>'
+  h='<section class="card wscard" id="revEd"><div class="wshead"><div><button class="btn mini" data-act="revBack">‹ К списку</button> <h2 class="inl">Ревизия'+(c.num?' № '+esc(c.num):' (новая)')+'</h2> <span class="tstat '+(c.status==='done'?'ok':'neutral')+'">'+(c.status==='done'?'Завершена':'Черновик')+'</span>'+(c.id?' '+cmIcoHtml(cmObjRev(c.id,'Ревизия'+(c.num?' № '+c.num:''),c.doc&&c.doc.date?c.doc.date:'')):'')+'</div>'
     +(ro?(c.status==='done'?'<div class="btns"><button class="btn primary" data-act="revPrint">Печать / PDF</button><button class="btn" data-act="revXlsx">Скачать XLSX</button></div>':'')
       :'<div class="btns">'+revSaveBadge()+'<button class="btn primary" data-act="revFinish"'+(why.length||c.busy?' disabled':'')+'>Завершить ревизию</button></div>')+'</div>';
   if(c.err)h+='<p class="hint cmsg err" role="alert">'+esc(c.err)+'</p>';

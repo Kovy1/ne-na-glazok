@@ -2,6 +2,8 @@ function onClick(e){
   var b=e.target.closest('button[data-act]');if(!b)return;
   var act=b.getAttribute('data-act'),r=curRecipe(),id;
   if(uiRO()&&b.hasAttribute('data-edit')){roFlash();return;}
+  if(act==='auDraft'){auDraftOpen(b);return;}
+  if(act==='auJr'){exportFile(q5Csv(),'Журнал '+safeName(regionName(curRegion()))+' '+(new Date().toISOString().slice(0,10))+'.csv');flash('Журнал выгружен: загрузки, цены, карантин, решения и обсуждения');return;}      /* v103: черновик на проверке — только просмотр, с меткой «не утверждено» */
   if(p1cClick(act,b))return;
   if(specClick(act,b))return;
   if(cardClick(act,b))return;
@@ -308,7 +310,7 @@ function onClick(e){
         S.cardTab='card';mOpenCard(id);
       }break;
     case'cabSeg':S.cabSeg=b.getAttribute('data-s')||'tasks';renderAll();window.scrollTo(0,0);break;
-    case'hmGo':S.tab=b.getAttribute('data-t')||'menu';if(b.getAttribute('data-s'))S.cabSeg=b.getAttribute('data-s');if(!tabOk(S.tab))S.tab='menu';renderAll();window.scrollTo(0,0);break;
+    case'hmGo':S.tab=b.getAttribute('data-t')||'menu';if(b.getAttribute('data-s')==='q5'){S.bsub='price';S.pview='q5';}else if(b.getAttribute('data-s'))S.cabSeg=b.getAttribute('data-s');if(!tabOk(S.tab))S.tab='menu';renderAll();window.scrollTo(0,0);break;
     case'hmFilter':S.tab='menu';S.mflt=b.getAttribute('data-f')||'all';renderAll();window.scrollTo(0,0);break;
     case'mView':
       id=b.closest('[data-rid]').getAttribute('data-rid');

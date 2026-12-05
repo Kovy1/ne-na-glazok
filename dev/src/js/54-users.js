@@ -61,13 +61,21 @@ function usRgSaved(k){
 }
 function usRgSel(k,saved){var u=S.sy.us;if(k==='new')return u.f.regs||[];return(u.rg&&u.rg[k])?u.rg[k]:(saved||[]);}
 function usRgName(id){var l=S.sy.us.regions||[],i;for(i=0;i<l.length;i++)if(l[i].id===id)return l[i].name||id;return id;}
+/* v103: сколько карт общей базы будет видно по выбранным регионам (карта без региона видна всем) */
+function usSeesN(sel){
+  var m=syMap(syCtx(),'rec'),n=0,all=0;
+  Object.keys(S.recipes).forEach(function(id){if(!(m[id]&&m[id].sid))return;all++;var g=S.recipes[id].reg;if(!g||sel.indexOf(g)>-1)n++;});
+  return{n:n,all:all};
+}
+function usSeesHtml(k,sel){var c=usSeesN(sel);return'<p class="hint usSees" data-rk="'+esc(k)+'"><b>Видит карт: '+c.n+'</b> из '+c.all+' в общей базе'+(c.n?'':' — по такому коду база будет пустой')+'</p>';}
 function usRgBoxes(k,saved){
   var u=S.sy.us,list=u.regions||[],sel=usRgSel(k,saved);
   if(k==='new'&&u.f.role==='admin')return'<p class="hint">Технолог видит все регионы.</p>';
+  if(k==='r:audit'||(k==='new'&&u.f.role==='audit'))return'<p class="hint">Аудит видит все регионы и объекты (только просмотр). Видит карт: '+usSeesN(list.map(function(g){return g.id;})).all+'.</p>';
   if(!list.length)return'<p class="hint">Регионов в скрипте пока нет: создайте их в «Библиотеке ТТК в облаке».</p>';
   return'<fieldset class="rgset"><legend>Доступные регионы</legend>'+list.map(function(g){
     return'<label class="chkl"><input type="checkbox" data-act="usRgChk" data-rk="'+esc(k)+'" data-rid="'+esc(g.id)+'"'+(sel.indexOf(g.id)>-1?' checked':'')+'> '+esc(g.name||g.id)+'</label>';
-  }).join('')+'</fieldset>';
+  }).join('')+'</fieldset>'+usSeesHtml(k,sel);
 }
 function usRgBlock(k,saved){
   var h='<div class="usrgrow"><span class="rglbl">Регионы:</span> ';
@@ -116,6 +124,7 @@ function usRgToggle(t){
   if(t.checked&&i<0)a.push(id);
   if(!t.checked&&i>-1)a.splice(i,1);
   if(k==='new')u.f.regs=a;else{u.rg=u.rg||{};u.rg[k]=a;box=t.closest('.usrg');var bt=box&&box.querySelector('[data-act="usRgSave"]');if(bt)bt.disabled=false;}
+  var fs=t.closest('fieldset'),hn=fs&&fs.nextElementSibling;if(hn&&hn.classList.contains('usSees'))hn.outerHTML=usSeesHtml(k,a);
 }
 function usClick(act,b){
   var k;
@@ -129,7 +138,7 @@ function usClick(act,b){
   return false;
 }
 /* единый номер выпуска: приложение (APP_REL) и скрипт общей базы (нужна версия не ниже SRV_NEED); обновление репозитория не обновляет скрипт */
-var APP_REL=102,SRV_NEED=28;
+var APP_REL=103,SRV_NEED=28;
 function syRelHtml(){
   var i=S.sy.info,v=i&&Number(i.v)||0;
   if(!syLinked()||!i||!syAdmin())return'';

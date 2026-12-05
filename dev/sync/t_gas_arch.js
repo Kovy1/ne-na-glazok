@@ -101,9 +101,11 @@ r = post({ op: 'phput', code: F, by: 'Мария', id: 'ph_main_20261001_2026103
 assert.strictEqual(post({ op: 'phput', code: A, by: 'T', id: '../x', rec: rec('2026-10-01', '2026-10-31', 5) }).err, 'id');
 assert.strictEqual(post({ op: 'phput', code: A, by: 'T', id: 'ph_main_20261101_20261130', rec: { it: [] } }).err, 'rec');
 assert.strictEqual(get({ a: 'ping' }, null).phv, 2, 'версия истории растёт с каждой загрузкой');
-for (const c of [A, E, F, V]) { const l = get({ a: 'phlist' }, c); assert.strictEqual(l.items.length, 2, 'список видят все роли: ' + c); }
+for (const c of [A, E, F]) { const l = get({ a: 'phlist' }, c); assert.strictEqual(l.items.length, 2, 'список видят все роли, кроме шеф-повара: ' + c); }
+assert.strictEqual(get({ a: 'phlist' }, V).items.length, 0, 'с версии 33 шеф-повару история цен не отдаётся');
 const l = get({ a: 'phlist' }); assert.deepStrictEqual(l.items.map(x => [x.id, x.region, x.from, x.to, x.by, x.n]), [['ph_main_20260901_20260930', 'main', '20260901', '20260930', 'Иван', 1], ['ph_main_20261001_20261031', 'main', '20261001', '20261031', 'Мария', 1]]);
-let ph = get({ a: 'phget', id: 'ph_main_20261001_20261031' }, V); assert.ok(ph.ok); assert.strictEqual(ph.rec.it[0].pr, 45); assert.strictEqual(ph.rec.region, 'main');
+assert.strictEqual(get({ a: 'phget', id: 'ph_main_20261001_20261031' }, V).err, 'nofile', 'с версии 33 шеф-повар запись истории не получает');
+let ph = get({ a: 'phget', id: 'ph_main_20261001_20261031' }, F); assert.ok(ph.ok); assert.strictEqual(ph.rec.it[0].pr, 45); assert.strictEqual(ph.rec.region, 'main');
 assert.strictEqual(get({ a: 'phget', id: 'ph_main_20991231_20991231' }).err, 'nofile'); assert.strictEqual(get({ a: 'phget', id: '../x' }).err, 'id');
 // повторная загрузка того же периода заменяет запись; в папке по-прежнему один файл на период
 post({ op: 'phput', code: A, by: 'Технолог', id: 'ph_main_20261001_20261031', rec: rec('2026-10-01', '2026-10-31', 9) });
@@ -112,6 +114,6 @@ assert.strictEqual(get({ a: 'phlist' }).items.find(x => x.id === 'ph_main_202610
 // удалить запись может только технолог
 assert.strictEqual(post({ op: 'phdel', code: E, by: 'Иван', id: 'ph_main_20260901_20260930' }).err, 'admin');
 assert.strictEqual(post({ op: 'phdel', code: A, by: 'T', id: 'ph_main_20260901_20260930' }).n, 1);
-assert.deepStrictEqual(get({ a: 'phlist' }, V).items.map(x => x.id), ['ph_main_20261001_20261031']);
+assert.deepStrictEqual(get({ a: 'phlist' }, F).items.map(x => x.id), ['ph_main_20261001_20261031']);
 assert.strictEqual(get({ a: 'ping' }, null).phv, 4);
 console.log('GAS arch ok');

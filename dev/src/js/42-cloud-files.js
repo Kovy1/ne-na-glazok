@@ -254,6 +254,7 @@ function syFRowHtml(x,admin,showWhere){
   else if(!chef)btns+='<button class="btn mini primary" data-act="syFOpen" data-id="'+id+'" title="Прочитать файл и создать по нему расчёт">В расчёт</button>';
   if(canDl())btns+='<button class="btn mini'+(chef?' primary':'')+'" data-act="syFDl" data-id="'+id+'">Скачать</button>';
   var sub=fileSizeText(x.size)+(x.by?' · '+esc(x.by):'')+(x.at?' · '+syWhen(x.at):'');
+  if(pend&&chef)sub='<span class="tstat bad nyet">не утверждено</span> '+sub;      /* v103: аудит видит файлы на проверке */
   if(pend){
     var want=syWantDefault(x),sg=syPlaceText(x.wantReg||((x.want&&syDirInfo(x.want))?syDirInfo(x.want).reg:''),x.want&&syDirInfo(x.want)?x.want:'');
     if(sg)sub+=' · предлагает: '+esc(sg);

@@ -70,6 +70,9 @@ function hmTile(n,label,go,seg,hint){
   return'<li class="hmtask'+(n>0?' has':'')+'"><b>'+n+'</b><span>'+esc(label)+(hint?'<small>'+esc(hint)+'</small>':'')+'</span>'
     +(on?'<button class="btn mini" data-act="hmGo" data-t="'+go+'"'+(seg?' data-s="'+seg+'"':'')+'>Открыть</button>':'<i class="hmz" aria-hidden="true">'+(n>0?'':'✓')+'</i>')+'</li>';
 }
+function hmCmTile(n,label,list){
+  return'<li class="hmtask'+(n>0?' has':'')+'"><b>'+n+'</b><span>'+esc(label)+'</span>'+(n>0?'<button type="button" class="btn mini" data-cm="list" data-cml="'+list+'">Открыть</button>':'<i class="hmz" aria-hidden="true">✓</i>')+'</li>';
+}
 function hmRole(h){
   var r=hmRoleKey(),t=[],title='',sub='',d,sent,drafts,rv,rj,pend,rw;
   if(!r)return'';
@@ -89,6 +92,16 @@ function hmRole(h){
     t.push(hmTile(pend,'Ждут проверки','sync','review'));
     t.push(hmTile(rw,'На доработке у авторов','sync','tasks'));
     t.push(hmTile(h.noOut+h.noKbzhu,'Качество данных: нет выхода или КБЖУ не рассчитано','menu','','список ниже'));
+    if(cmOn())t.push(hmCmTile(cmCounts().need,'Требуют ответа: вопросы и замечания','need'));
+  }else if(r==='audit'){      /* v103: главный экран аудита — что проверить */
+    var c=cmOn()?cmCounts():{all:0,mine:0},lg=(S.sy.log||[]).filter(function(x){return x.at>Date.now()-7*864e5;}).length;
+    var np=(S.sy.pend||[]).reduce(function(a,b){return a+b.items.filter(function(i){return i.kind==='rec';}).length;},0)+(typeof syPendFiles==='function'?syPendFiles():0);
+    title='Что проверить';sub='Только просмотр: изменения, замечания, карантин, непринятые карты';
+    t.push(hmTile(lg,'Изменения за 7 дней (журнал общей базы)','sync','review'));
+    t.push(hmCmTile(c.all,'Открытые вопросы и замечания','all'));
+    t.push(hmCmTile(c.mine,'Мои замечания: ждут решения','mine'));
+    t.push(hmTile(typeof q5CountQ==='function'?q5CountQ():0,'Цены в карантине','base','q5','«Цены и динамика» → «Карантин цен»'));
+    t.push(hmTile(np,'Непринятые карты: на проверке у технолога','sync','review'));
   }else if(r==='viewer'){
     title='Меню и ТТК';sub='Утверждённые карты вашей точки; только просмотр';
     t.push(hmTile(h.n,'ТТК в меню региона «'+regionName(h.g)+'»','menu',''));
@@ -96,7 +109,9 @@ function hmRole(h){
     t.push(hmTile(h.noKbzhu,'КБЖУ рассчитано не полностью','menu',''));
   }
   if(!t.length)return'';
-  return'<section class="card hmc hmrole" aria-label="'+esc(title)+'"><div class="hmch"><h3>'+esc(title)+'</h3><span class="hmsub">'+esc(sub)+'</span></div><ul class="hmtasks">'+t.join('')+'</ul></section>';
+  if(cmOn()&&r!=='admin'&&r!=='audit'){var cm=cmCounts();if(cm.men)t.push(hmCmTile(cm.men,'Мои упоминания в обсуждениях','men'));}
+  return'<section class="card hmc hmrole" id="hmRole" aria-label="'+esc(title)+'"><div class="hmch"><h3>'+esc(title)+'</h3><span class="hmsub">'+esc(sub)+'</span></div><ul class="hmtasks">'+t.join('')+'</ul>'
+    +(r==='audit'?'<div class="btns"><button class="btn primary" data-act="auJr" id="auJrBtn">Выгрузить журнал</button></div>':'')+'</section>';
 }
 function hmAttention(h){
   var l=[];

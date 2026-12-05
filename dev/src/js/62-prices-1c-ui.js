@@ -501,6 +501,7 @@ function phDelete(id){
 /* ---------- вкладка «База сырья»: подменю «КБЖУ» и «Цены» ---------- */
 function bsubHtml(){
   var s=S.bsub==='price'?'price':'kbzhu';
+  if(syViewer())return'<div class="subtabs" role="tablist" aria-label="Раздел базы сырья"><button class="stab" role="tab" data-act="bsub" data-k="kbzhu" aria-selected="true">КБЖУ и потери</button></div>';      /* v103: шефу «Цены и динамика» не показываются */
   return'<div class="subtabs" role="tablist" aria-label="Раздел базы сырья"><button class="stab" role="tab" data-act="bsub" data-k="price" aria-selected="'+(s==='price')+'">Цены и динамика</button><button class="stab" role="tab" data-act="bsub" data-k="kbzhu" aria-selected="'+(s==='kbzhu')+'">КБЖУ и потери</button></div>';
 }
 function pAllRaw(){return phList(S.cfg,curRegion());}

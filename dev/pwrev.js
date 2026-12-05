@@ -172,9 +172,12 @@ const errs = [];
   console.log('8 OK: пустой остаток ≠ 0; 3×0,333 = 0,99 на экране, в XLSX и в печати');
 
   // 7. другой регион и другие права
-  const M = await mk('M'); await connect(M, { name: 'Кто-то', code: V });          // шеф-повар: только чтение
+  const M0 = await mk('M0'); await connect(M0, { name: 'Кто-то', code: V });        // v103: шефу-повару ревизии не открываются
+  await M0.waitForFunction(() => window.kbzhuC1 && kbzhuC1.S.sy.cfg.role === 'viewer', null, { timeout: 20000 }); await M0.evaluate(() => kbzhuC1.render());
+  assert.strictEqual(await M0.evaluate(() => document.querySelector('#tabRev').hidden), true, 'у шеф-повара нет вкладки ревизий');
+  const M = await mk('M'); await connect(M, { name: 'Аудит', code: 'aud-7788' });          // аудит: только чтение
   await M.click('#tabRev'); await M.waitForSelector('#revList');
-  assert.strictEqual(await M.locator('[data-act="revNew"]').count(), 0, 'у шеф-повара нет кнопки новой ревизии');
+  assert.strictEqual(await M.locator('[data-act="revNew"]').count(), 0, 'у аудита нет кнопки новой ревизии');
   assert.ok(/MAIN-\d{4}-001/.test(await M.textContent('#revList')), 'читать может');
   const Ed = await mk('Ed'); await connect(Ed, { name: 'Иван', code: E });
   await Ed.click('#tabDir'); await Ed.waitForSelector('#drView');

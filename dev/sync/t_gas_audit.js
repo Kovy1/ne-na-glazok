@@ -14,7 +14,7 @@ vm.runInContext('setup()', g.ctx);
 assert.deepStrictEqual(core(post({ op: 'auth', code: U })), { ok: true, role: 'audit', price: true });
 assert.deepStrictEqual(core(post({ op: 'auth', code: U, by: '' })), { ok: true, role: 'audit', price: true });
 assert.deepStrictEqual(core(post({ op: 'auth', code: V })), { ok: true, role: 'viewer', price: true }, 'шеф-повар как был');
-assert.strictEqual(get(null, { a: 'ping' }).v, 32);
+assert.strictEqual(get(null, { a: 'ping' }).v, 33);
 
 // технолог публикует блюдо с ценами и кладёт файл; редактор присылает файл на проверку
 const prices = { price: 120, priceUnit: 'kg', packG: 1000, priceSrc: '1С' };
@@ -29,9 +29,10 @@ let pull = get(U, { a: 'pull', since: 0 }); assert.strictEqual(pull.ok, true);
 const ingr = pull.items.find(x => x.kind === 'ing'); assert.strictEqual(ingr.json.price, 120, 'аудит видит закупочные цены');
 assert.strictEqual(pull.items.find(x => x.kind === 'rec').json.sell.main, 300);
 assert.strictEqual(get(U, { a: 'log' }).ok, true, 'журнал виден');
-const L = get(U, { a: 'files', fresh: '1' }); assert.strictEqual(L.ok, true); assert.ok(L.files.length >= 1 && L.files.every(x => x.kind === 'main'), 'только принятые файлы');
+const L = get(U, { a: 'files', fresh: '1' }); assert.strictEqual(L.ok, true); assert.ok(L.files.some(x => x.kind === 'main') && L.files.some(x => x.kind !== 'main'), 'с версии 33 аудит видит и принятые файлы, и файлы на проверке');
 assert.strictEqual(get(U, { a: 'file', id: up.id }).ok, true, 'принятый файл выгружается');
-assert.strictEqual(get(U, { a: 'file', id: pend.id }).err, 'nofile', 'файл на проверке не отдаётся');
+assert.strictEqual(get(U, { a: 'file', id: pend.id }).ok, true, 'с версии 33 аудит выгружает и файл на проверке');
+assert.strictEqual(get(V, { a: 'file', id: pend.id }).err, 'nofile', 'шеф-повару файл на проверке не отдаётся');
 assert.strictEqual(get(U, { a: 'prices' }).ok !== undefined, true);
 assert.strictEqual(get(U, { a: 'inbox', by: '' }).batches.length, 0);
 assert.strictEqual(get('bad', { a: 'pull' }).err, 'code');

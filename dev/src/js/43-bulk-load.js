@@ -511,7 +511,7 @@ function syDlGo(){
 }
 function syUploadBuf(name,buf,t,rep){
   var len=buf.byteLength!==undefined?buf.byteLength:buf.length;
-  if(!syCanSend())return Promise.reject({code:'gas',err:'viewer',msg:'Это код шеф-повара: файлы добавлять нельзя'});
+  if(!syCanSend())return Promise.reject({code:'gas',err:'viewer',msg:'Это '+roCodeName().toLowerCase()+': файлы добавлять нельзя'});
   if(len>3*1024*1024)return Promise.reject({code:'gas',msg:'Файл «'+name+'» больше 3 МБ.'});
   var x={name:name,b64:bufToB64(buf)};
   if(rep)x.rep=rep;
@@ -526,7 +526,7 @@ function syFileUpload(files){
   if(!files.length)return;
   if(S.sy.busy.fup)return;
   if(!syLinked()){flash('Сначала подключите общую базу');return;}
-  if(!syCanSend()){flash('Это код шеф-повара: файлы добавлять нельзя');return;}
+  if(!syCanSend()){flash('Это '+roCodeName().toLowerCase()+': файлы добавлять нельзя');return;}
   var bad=files.filter(function(f){return!/\.docx$/i.test(f.name);});
   if(bad.length){syMsg('files','err','Нужны файлы Word с расширением .docx. Не подходит: '+bad.map(function(f){return f.name;}).join(', ')+'.');scheduleRender();return;}
   syBusy('fup',true);

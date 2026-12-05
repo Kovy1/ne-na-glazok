@@ -345,6 +345,7 @@ function nmOwnCreate(p){
   return id;
 }
 function nmClick(act,b){
+  if(/^nm(Same|SameGo|Sep|OffAll|Later|OffOne|Undo|Ok|Own|CfOk|CfOff|Relink)$/.test(act)&&typeof q5CanDecide==='function'&&!q5CanDecide()){roFlash();return true;}      /* v103: аудит, шеф и тер. управляющий решений по связям не принимают */
   if(c1MixClick(act,b))return true;
   var A=nmS(),gid=b.getAttribute('data-g'),k=b.getAttribute('data-k'),gr,p,list;
   switch(act){

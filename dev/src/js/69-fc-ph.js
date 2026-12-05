@@ -263,7 +263,7 @@ function fcRowHtml(v,edit){
   var st=FC_RC_ST[v.st||''],rs=fcRc().st[v.id];
   var h='<tr class="fcrrow'+(v.an?' fcan':'')+(v.st==='rej'?' fcrej':'')+'" data-rid="'+esc(v.id)+'"><td>'+fcIsoRu(v.d)+'</td><td>'+esc(v.sup||'без поставщика')+'</td><td>'+(v.doc?esc(v.doc):(v.ph?'<small class="muted">'+FC_NOFILE+'</small>':'<small class="muted">документ не указан в отчёте</small>'))+'</td>'
     +'<td>'+esc(v.nm)+(v.an?'<small class="c1sub warnt fcant">аномалия: '+esc(v.an.txt)+'</small>':'')+'</td><td>'+unit+'</td><td class="r">'+(v.q!=null?fmt(v.q,3):'—')+'</td><td class="r">'+price+'</td><td class="r">'+(v.s!=null?money(v.s):'—')+'</td>'
-    +'<td>'+ingTxt+'</td><td><span class="tstat '+stc+'">'+esc(st)+'</span>'+(rs?'<small class="c1sub">'+esc(rs.by)+', '+esc(pfDate(rs.at))+'</small>':'')+'</td><td><small>'+esc(v.src)+'</small></td>'
+    +'<td>'+ingTxt+'</td><td><span class="tstat '+stc+'">'+esc(st)+'</span> '+cmIcoHtml(cmObjRow(v.id,v.nm,S.fc.sel.objName||'',v.d?fcIsoRu(v.d):'',v.ph?'загрузка цен':'отчёт «Поступления»'))+(rs?'<small class="c1sub">'+esc(rs.by)+', '+esc(pfDate(rs.at))+'</small>':'')+'</td><td><small>'+esc(v.src)+'</small></td>'
     +'<td class="fcra">'+(edit?'<button class="btn mini" data-act="fcRcOk"'+(cand?'':' disabled')+' title="Подтвердить связь и строку: войдёт в расчёт">Подтвердить</button><button class="btn mini" data-act="fcRcRej" title="Строка не войдёт в расчёт">Отклонить</button><button class="btn mini" data-act="fcRcEd">Другое…</button>'+(v.st?'<button class="btn mini" data-act="fcRcClr" title="Вернуть «не сверено»">Сбросить</button>':''):'')+'</td></tr>';
   if(edit&&fcRf().ed===v.id)h+='<tr class="fcred" data-rid="'+esc(v.id)+'"><td colspan="12">'+fcRowEdHtml(v,cand)+'</td></tr>';
   return h;

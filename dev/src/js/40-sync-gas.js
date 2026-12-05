@@ -91,14 +91,18 @@ function syMgr(){return S.mode==='local'&&syLinked()&&S.sy.cfg.role==='finance';
 /* «шеф-повар» в кодах ниже — любой код только для чтения: шеф-повар и аудит */
 function syChef(){return S.mode==='local'&&syLinked()&&(S.sy.cfg.role==='viewer'||S.sy.cfg.role==='audit');}
 function syAudit(){return S.mode==='local'&&syLinked()&&S.sy.cfg.role==='audit';}
+/* v103: шеф-повар отдельно от аудита — только утверждённое меню и «ТТК в облаке» */
+function syViewer(){return S.mode==='local'&&syLinked()&&S.sy.cfg.role==='viewer';}
+function roCodeName(){return syAudit()?'Код аудита':'Код шеф-повара';}
 function syLimited(){return syMgr()||syChef();}
 /* правка через интерфейс закрыта: данные из БД только для чтения или код шеф-повара (синхронизация при этом сохраняет данные как обычно) */
 function uiRO(){return!!S.readOnly||syChef();}
-function roFlash(){flash(syAudit()?'У аудита доступ только для чтения и выгрузки: менять данные нельзя':(syChef()?'У шеф-повара доступ только для чтения: менять данные нельзя':'Нет права на запись: данные открыты только для просмотра'));}
+function roFlash(){flash(syAudit()?'Только просмотр: у аудита можно смотреть, оставлять замечания и выгружать, а менять данные нельзя':(syChef()?'У шеф-повара доступ только для чтения: менять данные нельзя':'Нет права на запись: данные открыты только для просмотра'));}
 function tabOk(t){
   if(guestOn())return t==='menu'||t==='sync';
   if(syMgr())return t==='home'||t==='menu'||t==='abc'||t==='op1'||t==='base'||t==='sync'||t==='rev'||t==='dir'||t==='fc';
-  if(syChef())return t!=='calc';
+  if(syViewer())return t==='home'||t==='menu'||t==='cloud'||t==='sync'||t==='base'||t==='fc';      /* v103: шефу — меню, ТТК в облаке, действующие цены и свои мероприятия фудкоста; без истории цен, карантина, ревизий, ABC */
+  if(syChef())return t!=='calc';      /* аудит: всё, кроме правки карт (карты он смотрит в окне просмотра) */
   return true;
 }
 /* ТТК рассчитана: есть состав, все строки привязаны к сырью из базы, задан выход, КБЖУ считается */

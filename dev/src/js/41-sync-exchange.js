@@ -3,7 +3,7 @@ function syErrText(e){
   var c=e&&e.code;
   if(c==='gas'){
     if(e.err==='code')return'Код не подходит. Введите код, который вам выдали (технолога, редактора, тер. управляющего или шеф-повара). Если вы технолог: коды в скрипте должны быть не короче 4 знаков и разными, а после правки скрипта нужна новая версия развёртывания.';
-    if(e.err==='viewer')return String(e.msg||'Это код шеф-повара: он только читает, отправлять правки и файлы по нему нельзя.');
+    if(e.err==='viewer')return String(e.msg||('Это '+roCodeName().toLowerCase()+': он только читает, отправлять правки и файлы по нему нельзя.'));
     if(e.err==='a'||e.err==='op')return'В таблице стоит старая версия скрипта, она не умеет работать с файлами. Откройте вкладку «Личный кабинет» → «Настройка скрипта»: скопируйте новый скрипт, вставьте его вместо старого (коды задайте те же), выполните «setup» и создайте новую версию развёртывания.';
     return String(e.msg||'Скрипт вернул ошибку.');
   }
@@ -19,7 +19,7 @@ function syErrText(e){
   if(c==='wait')return'Скрипт не подтвердил запись за 30 секунд. Нажмите «Обновить»: возможно, запись всё же прошла.';
   return'Не получилось: '+(e&&e.message?e.message:'неизвестная ошибка')+'.';
 }
-var SY_AUTH_ACTS={dir:1,rvlist:1,rvget:1,users:1,inbox:1,pull:1,pending:1,log:1,files:1,file:1,prices:1,pprev:1,parch:1,pfile:1,bkinfo:1,bkget:1,pageinfo:1,lay:1,phlist:1,phget:1,hist:1,aiinfo:1,aimodels:1,fcidx:1,fcget:1,fcusers:1,fcmine:1,q5pull:1};
+var SY_AUTH_ACTS={dir:1,rvlist:1,rvget:1,users:1,inbox:1,pull:1,pending:1,log:1,files:1,file:1,prices:1,pprev:1,parch:1,pfile:1,bkinfo:1,bkget:1,pageinfo:1,lay:1,phlist:1,phget:1,hist:1,aiinfo:1,aimodels:1,fcidx:1,fcget:1,fcusers:1,fcmine:1,q5pull:1,cmpull:1,cmatt:1};
 function syGet(params,ms,again){
   var u=S.sy.cfg.url,q='callback=__CB__';
   if(SY_AUTH_ACTS[params.a]&&S.sy.cfg.code)q+='&code='+encodeURIComponent(S.sy.cfg.code)+'&who='+encodeURIComponent(String(S.sy.cfg.name||'').trim())+'&bkt='+encodeURIComponent(acBkt());
@@ -48,8 +48,10 @@ function syWait(rid,n,max){
   });
 }
 /* запись: тело уходит без чтения ответа (так её принимает любой браузер), итог забирается по номеру запроса */
+var SY_RO_OPS={auth:1,usrmine:1,cmput:1,cmfile:1};
 function syPost(op,extra,code,maxWait){
   if(testProd(S.sy.cfg.url))return Promise.reject({code:'testprod'});
+  if((S.sy.cfg.role==='audit'||S.sy.cfg.role==='viewer')&&!SY_RO_OPS[op]&&!(op==='fcact'&&S.sy.cfg.role==='viewer'))return Promise.reject({code:'gas',err:'viewer',msg:S.sy.cfg.role==='audit'?'Только просмотр: по коду аудита данные не меняются (запрос не отправлялся)':'Только просмотр: по коду шеф-повара данные не меняются (запрос не отправлялся)'});      /* v103: без POST */
   var c=S.sy.cfg,req={op:op,code:code||c.code,by:c.name.trim(),bkt:acBkt(),rid:'q'+uid()+Math.random().toString(36).slice(2,6)};
   Object.keys(extra||{}).forEach(function(k){req[k]=extra[k];});
   return fetch(c.url,{method:'POST',mode:'no-cors',credentials:'omit',cache:'no-store',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(req)})
@@ -611,7 +613,7 @@ function sySend(direct,only,mk,opt){
   mk=mk||'send';opt=opt||{};
   function sm(st,t){syMsg(mk,st,t);if((mk==='csend'||mk==='auto')&&(st==='err'||st==='warn'))flash(t);}
   if(S.sy.busy.send||!syLinked())return;
-  if(!syCanSend()){flash('Это код шеф-повара: он только читает, отправлять правки нельзя');return;}
+  if(!syCanSend()){flash('Это '+roCodeName().toLowerCase()+': он только читает, отправлять правки нельзя');return;}
   if(direct&&!syAdmin()){flash('Публиковать сразу может только технолог');return;}
   var sel=only||sySelected();
   if(!sel.length){sm('warn','Ничего не выбрано.');return;}

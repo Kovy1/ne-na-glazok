@@ -11,7 +11,7 @@ const P = (u, ev) => post({ op: 'q5put', code: u.code, by: u.name, ev });
 const G = (u, since) => get(u.code, u.name, { a: 'q5pull', since: since || 0 });
 const E = (id, k, t, extra) => Object.assign({ id, k, t, reg: 'main', dev: 'Тест · Chrome', at: 1000, v: { s: 'ok' }, m: { type: 'ok', why: 'проверено' }, prev: [] }, extra || {});
 
-assert.strictEqual(get(A, 'Технолог', { a: 'ping' }).v, 32);
+assert.strictEqual(get(A, 'Технолог', { a: 'ping' }).v, 33);
 assert.strictEqual(get('zzz', 'x', { a: 'q5pull' }).err, 'code', 'без кода не читается');
 let r = G({ code: A, name: 'Технолог' });
 assert.strictEqual(r.ok, true); assert.strictEqual(r.ev.length, 0); assert.strictEqual(r.seq, 0);
@@ -26,7 +26,7 @@ assert.strictEqual(r.acc.length, 0); assert.match(r.rej[0].msg, /регион/);
 r = P(ed, [E('q-ed-0002', 'rb:ph_main_a', 'rb'), E('q-ed-0003', 'st:row1', 'undo'), E('q-ed-0004', 'pr:ph_main_a', 'prop')]);
 assert.deepStrictEqual(r.acc, ['q-ed-0004']); assert.strictEqual(r.rej.length, 2); assert.match(r.rej[0].msg, /технолог/);
 assert.strictEqual(P(fin, [E('q-fi-0001', 'pr:ph_main_a', 'prop')]).rej.length, 1);
-assert.deepStrictEqual(P(fin, [E('q-fi-0002', 'st:row2', 'st')]).acc, ['q-fi-0002'], 'тер. управляющий решает по строкам');
+assert.match(P(fin, [E('q-fi-0002', 'st:row2', 'st')]).rej[0].msg, /без права решений/, 'с версии 33 тер. управляющий смотрит без решений');
 r = P({ code: A, name: 'Технолог' }, [E('q-ad-0001', 'rb:ph_main_a', 'rb', { v: { by: 'x', at: 2 } }), E('q-ad-0002', 'rb:fc:b123', 'rb')]);
 assert.strictEqual(r.acc.length, 2);
 // повтор той же записи не дублируется; мусор отклоняется
@@ -38,17 +38,17 @@ r = G(msk);
 assert.deepStrictEqual(r.ev.map(e => e.k), ['nm:перец красный']);
 // чтение по номеру: автор из учётной записи, время сервера, устройство, основание
 r = G({ code: A, name: 'Технолог' });
-assert.deepStrictEqual(r.ev.map(e => e.n), [1, 2, 3, 4, 5, 6]);
+assert.deepStrictEqual(r.ev.map(e => e.n), [1, 2, 3, 4, 5]);
 const e1 = r.ev[0];
 assert.strictEqual(e1.by, 'Иванов И.И.'); assert.strictEqual(e1.role, 'editor'); assert.strictEqual(e1.dev, 'Тест · Chrome'); assert.ok(e1.sa > 0);
 assert.deepStrictEqual(e1.v, { s: 'ok' }); assert.strictEqual(e1.m.why, 'проверено');
-assert.strictEqual(G({ code: A, name: 'Технолог' }, 4).ev.length, 2, 'после номера 4');
+assert.strictEqual(G({ code: A, name: 'Технолог' }, 3).ev.length, 2, 'после номера 3');
 // основание сохраняется (по нему видны конфликты)
 assert.strictEqual(P(ed, [E('q-ed-0009', 'st:row1', 'st', { prev: ['q-ed-0001', 'не-ид'] })]).acc.length, 1);
-r = G(ed, 6); assert.deepStrictEqual(r.ev[0].prev, ['q-ed-0001']);
+r = G(ed, 5); assert.deepStrictEqual(r.ev[0].prev, ['q-ed-0001']);
 // лист только дополняется: 7 строк, номера по порядку
 const rows = g.rows('Решения по ценам');
-assert.deepStrictEqual(rows.map(x => x[0]), [1, 2, 3, 4, 5, 6, 7], 'лист «Решения по ценам»: 7 строк по порядку');
+assert.deepStrictEqual(rows.map(x => x[0]), [1, 2, 3, 4, 5, 6], 'лист «Решения по ценам»: 6 строк по порядку');
 // больше 200 за раз — отказ целиком
 const many = Array.from({ length: 201 }, (_, i) => E('q-many-' + String(i).padStart(4, '0'), 'st:r' + i, 'st'));
 assert.strictEqual(P(ed, many).ok, false);

@@ -1,5 +1,5 @@
 /* ----- просмотр ТТК в окне: те же данные, что и в карте (ttkModel), пересчёт закладки на число порций без изменения рецептуры ----- */
-var TV={id:'',n:1,opener:null,key:null};
+var TV={id:'',n:1,opener:null,key:null,rec:null,draft:null};
 function tvQty(v,n){
   if(v===null||v===undefined||!isFinite(v))return'—';
   var x=v*n;
@@ -52,7 +52,7 @@ function tvPrintHtml(r,n){
   return'<!doctype html><html><head><meta charset="utf-8"><title>'+esc(recBase(r))+'</title><style>'+css+'</style></head><body><h1>'+esc(recBase(r))+'</h1><p>'+tvSubText(r)+'</p><p>Выход порции: <b>'+(r.output>0?dnum(r.output,2)+' г':'не указан')+'</b>'+(r.output>0&&n!==1?' · На '+n+' порц.: <b>'+tvQty(r.output,n)+'</b>':'')+'</p>'+tvBodyHtml(r,n)+'</body></html>';
 }
 function tvPrint(){
-  var r=S.recipes[TV.id];if(!r)return;
+  var r=TV.rec||S.recipes[TV.id];if(!r)return;
   var f=document.createElement('iframe');
   f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';
   document.body.appendChild(f);
@@ -60,7 +60,7 @@ function tvPrint(){
   setTimeout(function(){try{f.contentWindow.focus();f.contentWindow.print();}catch(e){flash('Не удалось открыть печать');}setTimeout(function(){if(f.parentNode)f.parentNode.removeChild(f);},2000);},150);
 }
 function tvRender(){
-  var box=document.getElementById('ttkViewBox'),r=S.recipes[TV.id];
+  var box=document.getElementById('ttkViewBox'),r=TV.rec||S.recipes[TV.id];
   if(!box||!r){tvClose();return;}
   var body=box.querySelector('.tvbody'),top=body.scrollTop,sum=box.querySelector('#tvSum'),ae=document.activeElement,keep=(ae&&sum.contains(ae)&&ae.id==='tvN')?ae.selectionStart:-1;
   var inp=sum.querySelector('#tvN');
@@ -71,16 +71,17 @@ function tvRender(){
   }else sum.innerHTML=tvSumHtml(r,TV.n);
   body.innerHTML=tvBodyHtml(r,TV.n);body.scrollTop=top;
 }
-function tvOpen(id,opener){
-  var r=S.recipes[id];
+function tvOpen(id,opener,rec,draft){
+  var r=rec||S.recipes[id];
   if(!r)return;
   tvClose(true);
-  TV.id=id;TV.n=1;TV.opener=opener||document.activeElement;
+  TV.id=id;TV.n=1;TV.opener=opener||document.activeElement;TV.rec=rec||null;TV.draft=draft||null;
+  var cmo=typeof cmObjRec==='function'?(draft?cmObjDraft(draft,r):cmObjRec(id)):null;
   var ov=document.createElement('div');
   ov.id='ttkView';ov.className='tvover';
-  var dl=(canDl()?'<button class="btn primary" data-tv="dl">Скачать .docx</button>':'')+(syChef()?'<button class="btn" data-tv="cloud">Файл в облаке</button>':'');
+  var dl=(canDl()?'<button class="btn primary" data-tv="dl">Скачать .docx</button>':'')+(syChef()&&!draft?'<button class="btn" data-tv="cloud">Файл в облаке</button>':'');
   ov.innerHTML='<div class="tvbox" id="ttkViewBox" role="dialog" aria-modal="true" aria-labelledby="tvTitle">'
-    +'<div class="tvbar"><div class="tvtt"><h2 id="tvTitle">'+esc(recBase(r))+'</h2><p class="tvsub">'+tvSubText(r)+'</p></div><button class="btn mini tvx" data-tv="close" aria-label="Закрыть">✕</button></div>'
+    +'<div class="tvbar"><div class="tvtt"><h2 id="tvTitle">'+esc(recBase(r))+(cmo?' '+cmIcoHtml(cmo):'')+'</h2><p class="tvsub">'+(draft?'<span class="tstat bad nyet">не утверждено</span> предложение: '+esc(draft.by||'')+(draft.at?', '+esc(syWhen(draft.at)):'')+' · ':'')+tvSubText(r)+'</p></div><button class="btn mini tvx" data-tv="close" aria-label="Закрыть">✕</button></div>'
     +'<div class="tvsum" id="tvSum"></div>'
     +'<div class="tvbody" tabindex="0"></div>'
     +'<div class="tvfoot"><button class="btn" data-tv="print">Печать</button>'+dl+'</div></div>';
@@ -94,7 +95,7 @@ function tvOpen(id,opener){
     var k=a.getAttribute('data-tv');
     if(k==='close')tvClose();
     else if(k==='print')tvPrint();
-    else if(k==='dl'){try{var rr=S.recipes[TV.id];if(rr)doDownloadTtk(rr);}catch(er){flash('Не удалось собрать документ');}}
+    else if(k==='dl'){try{var rr=TV.rec||S.recipes[TV.id];if(rr)doDownloadTtk(rr);}catch(er){flash('Не удалось собрать документ');}}
     else if(k==='cloud'){var cid=TV.id;tvClose();chefOpenTtk(cid);}
     else if(k==='dec'||k==='inc'||k==='set'){TV.n=Math.max(1,Math.min(9999,k==='set'?Number(a.getAttribute('data-n')):TV.n+(k==='inc'?1:-1)));tvRender();var ni=ov.querySelector('#tvN');if(ni&&k!=='set')ni.focus();}
   });
@@ -121,7 +122,7 @@ function tvClose(quiet){
   if(TV.key){document.removeEventListener('keydown',TV.key,true);TV.key=null;}
   if(ov&&ov.parentNode)ov.parentNode.removeChild(ov);
   document.body.classList.remove('tvlock');
-  var op=TV.opener;TV.opener=null;TV.id='';
+  var op=TV.opener;TV.opener=null;TV.id='';TV.rec=null;TV.draft=null;
   if(!quiet&&op&&op.focus&&document.body.contains(op)){
     var dm=op.closest&&op.closest('details.mmore');if(dm&&!dm.open)op=dm.querySelector('summary')||op;   /* пункт «⋯» закрыт — фокус на сам «⋯» */
     try{op.focus();}catch(e){}

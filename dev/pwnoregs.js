@@ -33,7 +33,9 @@ const errs = [];
   await T.waitForSelector('#usNoReg', { timeout: 15000 }).catch(async e => { console.log('DBG', await T.evaluate(() => JSON.stringify({sh: kbzhuC1.S.sy.us.shared, busy: kbzhuC1.S.sy.us.busy, err: kbzhuC1.S.sy.us.err, tried: kbzhuC1.S.sy.us.hmTried, tab: kbzhuC1.S.tab}))); throw e; });
   const w = await txt(T, '#usNoReg'); console.log('технолог:', w); assert.ok(/У общих кодов 4 не назначены регионы: по ним база пустая/.test(w));
   // 2. коды без регионов: сообщение вместо «рассчитанных ТТК нет»
-  for (const [code, nm, tab] of [['aud-7788', 'Аудит', 'menu'], ['ed-1234', 'Кузя', 'menu'], ['view-3456', 'Шеф', 'home']]) {
+  // v103: аудит видит все регионы — сообщения «регионы не назначены» у него нет
+  { const P = await mk('aud-7788', 'Аудит', 'menu'); const t = await txt(P, '#view'); assert.ok(!/не назначил вам регионы/.test(t) && await P.evaluate(() => Object.keys(kbzhuC1.S.recipes).length) === 2, 'аудит: ' + t.slice(0, 120)); await P.context().close(); }
+  for (const [code, nm, tab] of [['ed-1234', 'Кузя', 'menu'], ['view-3456', 'Шеф', 'home']]) {
     const P = await mk(code, nm, tab);
     const t = await txt(P, '#view'); console.log(code, '→', t.slice(0, 110));
     assert.ok(/Технолог ещё не назначил вам регионы/.test(t) && /разделе «Пользователи»/.test(t), code + ': ' + t);

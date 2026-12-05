@@ -49,7 +49,7 @@ const { chromium } = require(process.env.PW_MODULE || 'playwright'); const path 
   await p.selectOption('[data-act="q5JF"][data-k="obj"]', OBJ); await p.waitForTimeout(60);
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-act="q5Csv"]')]);
   const csv = require('fs').readFileSync(await dl.path(), 'utf8');
-  ok(/^﻿Когда;Кто;Устройство;Тип;Объект;Период;Файл\/загрузка;Строка\/позиция;Было;Стало;Причина;Статус/.test(csv) && /;подтверждение;/.test(csv) && /накладная №123/.test(csv) && csv.split('\r\n').length > 5, 'CSV по фильтру объекта: заголовок, строки, разделитель «;», UTF-8 с BOM');
+  ok(/^﻿Когда;Кто;Роль;Устройство;Тип;Объект;Период;Файл\/загрузка;Строка\/позиция;Было;Стало;Причина;Статус/.test(csv) && /;подтверждение;/.test(csv) && /накладная №123/.test(csv) && csv.split('\r\n').length > 5, 'CSV по фильтру объекта: заголовок, строки, разделитель «;», UTF-8 с BOM');
   ok(!(await p.$('#q5Jr [data-act*="Del"], #q5Jr [data-act*="Edit"], #q5Jr [contenteditable]')), 'в журнале нет правки и удаления записей');
   // отмена решения: предпросмотр, затем отмена, история сохранена
   await p.selectOption('[data-act="q5JF"][data-k="obj"]', ''); await p.selectOption('[data-act="q5JF"][data-k="type"]', 'ok'); await p.waitForTimeout(60);

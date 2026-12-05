@@ -41,7 +41,7 @@ assert.strictEqual(put(A, 'pt', { name: 'Центр', region: 'msk' }).ok, true,
 // видимость: точки по регионам, юрлица по регионам (пусто — везде)
 const dA = get(A, { a: 'dir' }), dE = get(E, { a: 'dir' }), dF = get(F, { a: 'dir' }), dV = get(V, { a: 'dir' }), dU = get(U, { a: 'dir' });
 assert.strictEqual(dA.pts.length, 3); assert.deepStrictEqual(dE.pts.map(p => p.name), ['Центр']); assert.deepStrictEqual(dF.pts.map(p => p.region).sort(), ['msk', 'msk']);
-assert.strictEqual(dV.pts.length, 3); assert.deepStrictEqual(dU.pts, []);
+assert.strictEqual(dV.pts.length, 3); assert.strictEqual(dU.pts.length, 3, 'с версии 33 аудит видит все регионы');
 assert.deepStrictEqual(dE.les.map(x => x.name), ['Ромашка', 'Лютик ИП'], 'юрлицо с регионом main и юрлицо «везде»');
 assert.deepStrictEqual(dF.les.map(x => x.name), ['Лютик ИП'], 'юрлицо только main москвичу не видно');
 assert.ok(dA.rev >= 4);

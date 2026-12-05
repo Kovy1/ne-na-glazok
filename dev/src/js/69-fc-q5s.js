@@ -57,7 +57,7 @@ function q5Fold(){
 function q5PrevOf(k){var F=q5Fold();return q5Heads((F.K[k]||[]).concat(F.P[k]||[])).map(function(e){return e.id;});}
 function q5Alt(e){return{id:e.id,v:e.v,by:e.by,at:e.at,sa:e.sa||0,dev:e.dev||''};}
 function q5Clone(o){return JSON.parse(JSON.stringify(o));}
-function q5LogOf(e,m,i,pend){var x=q5Clone(m);x.id=i==null?e.id:e.id+'.'+i;x.eid=e.id;if(!x.by||(i==null&&!m.mig))x.by=e.by||x.by;x.at=x.at||e.at;x.dev=e.dev||'';x.sa=e.sa||0;if(pend)x.pend=1;if(e.t==='mig'||m.mig){x.migBy=e.by;x.migAt=e.sa||e.at;}return x;}
+function q5LogOf(e,m,i,pend){var x=q5Clone(m);x.id=i==null?e.id:e.id+'.'+i;x.eid=e.id;if(!x.by||(i==null&&!m.mig))x.by=e.by||x.by;x.at=x.at||e.at;x.dev=e.dev||'';x.role=e.role||'';x.sa=e.sa||0;if(pend)x.pend=1;if(e.t==='mig'||m.mig){x.migBy=e.by;x.migAt=e.sa||e.at;}return x;}
 /* состояние для экрана карантина: как прежнее хранилище {st,rb,prop,cfg,log}; снимок base — чтобы найти, что изменили */
 function q5ShView(){
   var F=q5Fold(),D=q5sDb(),g=fcReg(),d={st:{},rb:{},prop:{},cfg:{},log:[]};

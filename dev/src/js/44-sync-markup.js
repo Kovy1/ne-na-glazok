@@ -95,7 +95,7 @@ function syFixBtn(x){
   return S.ings[x.id]?'<button class="btn mini" data-act="dqIng" data-q="'+esc(S.ings[x.id].name)+'" title="Открыть в базе сырья и поправить">Исправить</button>':'';
 }
 function syMineHtml(){
-  if(!syCanSend())return'<section class="card" id="syMine"><h2>Мои изменения</h2><p class="hint" style="margin-top:0">Код шеф-повара: правки в общую базу отправлять нельзя. Общее обновляется кнопкой «Получить обновления».</p></section>';
+  if(!syCanSend())return'<section class="card" id="syMine"><h2>Мои изменения</h2><p class="hint" style="margin-top:0">'+roCodeName()+': правки в общую базу отправлять нельзя. Общее обновляется кнопкой «Получить обновления».</p></section>';
   var d=syDirtyUi(),sel=d.filter(function(x){return!S.sy.unsel[sySelKey(x)]&&!syIsSent(x);}),busy=S.sy.busy.send,held=Object.keys(syHeld()).length;
   var h='<section class="card" id="syMine"><h2>Мои изменения · '+d.length+'</h2>'+syPubBarHtml();
   var heldNote=held?'<p class="hint" id="syHeld" style="margin-top:0">Ещё '+held+' поз. уже есть в общей базе: что с ними делать, выберите выше, в блоке «Получить общее». Здесь они не показываются.</p>':'';
@@ -150,9 +150,11 @@ function syPendHtml(){
         try{diff=syDiffItems(it.kind,pub?pub.json:null,it.json,syRegName);}catch(e){diff=[];}
         stale=!!(pub&&pub.rev>it.baseRev);
       }
-      h+='<div class="syrow"><div class="syn"><b>'+esc(it.name)+'</b> <span class="sysub">'+(it.kind==='rec'?'ТТК':'сырьё')+'</span>'
+      var drO=it.kind==='rec'&&!(it.json&&it.json._del)?cmObjDraft({batch:b.batch,sid:it.sid,by:b.by,at:b.at,name:it.name},it.json):null;
+      h+='<div class="syrow"><div class="syn"><b>'+esc(it.name)+'</b> <span class="sysub">'+(it.kind==='rec'?'ТТК':'сырьё')+'</span> <span class="tstat bad nyet">не утверждено</span>'+(drO?' '+cmIcoHtml(drO):'')
         +(admin?syDfHtml(diff):'')
         +(stale?'<div class="sysub syw">В общей базе позиция изменилась после того, как это предложили (версия '+pub.rev+'). Принятие заменит её.</div>':'')+'</div>'
+        +((!admin&&drO)?'<div class="syst"><button class="btn mini" data-act="auDraft" data-batch="'+esc(b.batch)+'" data-sid="'+esc(it.sid)+'">Открыть ТТК</button></div>':'')
         +((admin&&it.kind==='rec'&&!(it.json&&it.json._del))?'<div class="syst"><button class="btn mini" data-act="rvOpen" data-batch="'+esc(b.batch)+'" data-sid="'+esc(it.sid)+'">'+((S.sy.rv&&S.sy.rv.recs[it.sid])?'Продолжить проверку':'Открыть ТТК')+'</button></div>':'')+'</div>';
     });
     h+='</div>'+(longB?'</details>':'');

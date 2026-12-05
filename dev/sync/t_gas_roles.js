@@ -22,7 +22,7 @@ assert.strictEqual(post({ op: 'auth', code: 'нет' }).err, 'code');
   assert.strictEqual(get('', { a }).err, 'code', a + ' с пустым кодом');
 });
 assert.strictEqual(get(null, { a: 'ping' }).ok, true, 'проверка связи открыта');
-assert.strictEqual(get(null, { a: 'ping' }).v, 32);
+assert.strictEqual(get(null, { a: 'ping' }).v, 33);
 
 // технолог публикует сырьё и блюдо с ценами
 const prices = { price: 120, priceUnit: 'kg', packG: 1000, priceSrc: '1С', px: { r2: { price: 150 } } };
@@ -62,7 +62,8 @@ assert.strictEqual(stored[0].price, 125, 'цена редактора сохра
 assert.deepStrictEqual(stored[1].sell, { main: 310, r2: 330 }); stored.forEach(j => assert.strictEqual(j._np, undefined, 'метки «без цен» нет'));
 assert.strictEqual(get(A, { a: 'pull', since: 0 }).items.find(x => x.sid === 'i-aaa').json.price, 120, 'до принятия действует прежняя цена');
 // очередь на проверку: цены редактора видят все коды
-for (const c of [A, E, F, V]) {
+assert.strictEqual(get(V, { a: 'pending' }).batches.length, 0, 'с версии 33 шеф-повару очередь согласования не отдаётся');
+for (const c of [A, E, F]) {
   const it = get(c, { a: 'pending' }).batches[0].items;
   assert.strictEqual(it.find(x => x.kind === 'ing').json.price, 125, c); assert.strictEqual(it.find(x => x.kind === 'ing').json.p, 5);
   assert.deepStrictEqual(it.find(x => x.kind === 'rec').json.sell, { main: 310, r2: 330 }, c);

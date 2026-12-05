@@ -23,6 +23,14 @@
  *   код аудита (необязательный): то же, что у шеф-повара (смотрит и выгружает данные, ничего не меняет и не отправляет), но входит одним кодом, ФИО не нужно.
  * Данные общей базы отдаются только по коду (любой роли).
  *
+ * Версия 33 (выпуск приложения 103): роли и обсуждения. Аудит видит все регионы, черновики (предложения «На проверке» и файлы
+ *   на проверке), историю цен, карантин и решения, но ничего не меняет. Шеф-повар — только утверждённое: предложения, файлы на проверке,
+ *   история цен и карантин ему не отдаются. Тер. управляющий смотрит «Цены и динамику» без права решений по карантину.
+ *   Обсуждения: лист «Обсуждения» (только дополняется) — вопросы, замечания, «проверено», ответы, закрытие и снятие вопроса у карточки
+ *   блюда, строки цены или прихода, карантина, ревизии, события журнала. Писать может любой вошедший по коду (это не меняет данные);
+ *   видно только тем, кому виден сам объект (черновик — технологу, редактору и аудиту; цены — без шеф-повара). Закрывает технолог,
+ *   «проверено» ставит аудит, снять свой вопрос может автор, пока нет ответа. Вложения (фото, PDF) — в папке «Обсуждения ТехнолоГии»,
+ *   лист «Вложения обсуждений». Действия: cmput, cmfile (запись), cmpull, cmatt (чтение).
  * Версия 32 (выпуск приложения 102.1): решения по ценам в общей базе. Карантин подозрительных цен (подтверждено, отклонено, исправлено,
  *   решение снято), откаты загрузок цен 1С и отчётов «Поступления», предложения отката, пороги карантина и решения по связям с 1С
  *   записываются на лист «Решения по ценам»: одна строка — одно решение с автором, временем, устройством и причиной. Лист только
@@ -119,7 +127,7 @@ var VIEW_CODE = 'ЗАМЕНИТЕ-код-шеф-повара';        // нео�
 
 /* ---------------------------------------------------------------------------------------------- */
 
-var VERSION = 32;
+var VERSION = 33;
 var PTR_NAME = 'ТехнолоGия — адрес подключения';
 var PRICE_KEYS = { ing: ['price', 'priceUnit', 'packG', 'priceSrc', 'px'], rec: [] };   // вырезаются у кода без права на цены (сейчас права на цены есть у всех кодов)
 var LOCK_KEYS = { ing: [], rec: ['sell'] };                                              // цена продажи: у кода без права на цены её тоже нельзя менять
@@ -131,6 +139,8 @@ var SHEETS = {
   log: { name: 'Журнал', n: 9, head: ['Когда', 'Кем', 'Действие', 'Вид', 'Название', 'Комментарий', 'Версия', 'Было', 'Ид'], dates: [1] },
   usr: { name: 'Пользователи', n: 9, head: ['Ид', 'ФИО (логин)', 'Права', 'Код (хэш)', 'Состояние', 'Создан', 'Последний вход', 'Было до отключения', 'Регионы'], dates: [6, 7] },
   dir: { name: 'Справочники', n: 7, head: ['Вид', 'Ид', 'Название', 'Версия', 'Изменено', 'Кем', 'Данные'], dates: [5] },
+  cm: { name: 'Обсуждения', n: 14, head: ['№', 'Ид', 'Когда', 'Кем', 'Ид пользователя', 'Права', 'Устройство', 'Регион', 'Объект', 'Видимость', 'Тип', 'Ветка', 'Основано на', 'Данные'], dates: [3] },
+  cmf: { name: 'Вложения обсуждений', n: 9, head: ['Ид', 'Обсуждение', 'Файл на Диске', 'Имя', 'Тип', 'Размер', 'Когда', 'Кем', 'Ид пользователя'], dates: [7] },
   q5: { name: 'Решения по ценам', n: 12, head: ['№', 'Ид', 'Когда', 'Кем', 'Ид пользователя', 'Права', 'Устройство', 'Регион', 'Ключ', 'Тип', 'Основано на', 'Данные'], dates: [3] },
   rev: { name: 'Ревизии', n: 14, head: ['Ид', 'Номер', 'Регион', 'Точка', 'Статус', 'Версия', 'Изменено', 'Кем', 'Дата ревизии', 'Сводка', 'Данные 1', 'Данные 2', 'Данные 3', 'Данные 4'], dates: [7] }
 };
@@ -154,7 +164,7 @@ function doGet(e) {
   if (!p.a && !p.callback) return servePage_();          // открыли адрес в браузере: отдаём страницу калькулятора (если технолог её загрузил)
   try {
     /* данные общей базы отдаются только по коду любой роли; открыты лишь проверка связи и итог своей записи */
-    if (p.a === 'pull' || p.a === 'pending' || p.a === 'log' || p.a === 'files' || p.a === 'file' || p.a === 'prices' || p.a === 'pprev' || p.a === 'parch' || p.a === 'pfile' || p.a === 'bkinfo' || p.a === 'bkget' || p.a === 'pageinfo' || p.a === 'inbox' || p.a === 'lay' || p.a === 'fcidx' || p.a === 'fcget' || p.a === 'fcusers' || p.a === 'fcmine' || p.a === 'phlist' || p.a === 'phget' || p.a === 'hist' || p.a === 'aiinfo' || p.a === 'aimodels' || p.a === 'users' || p.a === 'dir' || p.a === 'rvlist' || p.a === 'rvget' || p.a === 'q5pull') {
+    if (p.a === 'pull' || p.a === 'pending' || p.a === 'log' || p.a === 'files' || p.a === 'file' || p.a === 'prices' || p.a === 'pprev' || p.a === 'parch' || p.a === 'pfile' || p.a === 'bkinfo' || p.a === 'bkget' || p.a === 'pageinfo' || p.a === 'inbox' || p.a === 'lay' || p.a === 'fcidx' || p.a === 'fcget' || p.a === 'fcusers' || p.a === 'fcmine' || p.a === 'phlist' || p.a === 'phget' || p.a === 'hist' || p.a === 'aiinfo' || p.a === 'aimodels' || p.a === 'users' || p.a === 'dir' || p.a === 'rvlist' || p.a === 'rvget' || p.a === 'q5pull' || p.a === 'cmpull' || p.a === 'cmatt') {
       role = ready_() ? role_(p.code, p.who) : '';
       if (!role) return reply_(fail_('code', 'Код не подходит'), String(p.callback || ''));
       if (AUTH_ && AUTH_.st === USR_NEW) return reply_(fail_('usrtemp', 'Сначала задайте свой код доступа'), String(p.callback || ''));
@@ -186,6 +196,8 @@ function doGet(e) {
       case 'phlist': out = phListFor_(role); break;
       case 'phget': out = phGet_(String(p.id || ''), role); break;
       case 'q5pull': out = q5Pull_(Number(p.since) || 0, role); break;
+      case 'cmpull': out = cmPull_(Number(p.since) || 0, role); break;
+      case 'cmatt': out = cmAtt_(String(p.id || ''), role); break;
       case 'dir': out = dirView_(role); break;
       case 'rvlist': out = rvList_(role); break;
       case 'rvget': out = rvGet_(String(p.id || ''), role); break;
@@ -283,11 +295,11 @@ function regIds_(list) {
 function rsShared_() { var v = parse_(PropertiesService.getScriptProperties().getProperty('rs')); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; }
 /* null — все регионы (технолог); иначе список разрешённых (пустой, пока технолог ничего не назначил). Вызывается после role_() в том же запросе */
 function scope_(role) {
-  if (role === 'admin') return null;
+  if (role === 'admin' || role === 'audit') return null;      // с версии 33 аудит видит все объекты и регионы (только чтение)
   if (AUTH_) return Array.isArray(AUTH_.regs) ? AUTH_.regs.slice() : [];
   return regIds_(rsShared_()[role]);
 }
-function scopeSet_(role) { if (role === 'admin') return true; if (AUTH_) return Array.isArray(AUTH_.regs); return Array.isArray(rsShared_()[role]); }
+function scopeSet_(role) { if (role === 'admin' || role === 'audit') return true; if (AUTH_) return Array.isArray(AUTH_.regs); return Array.isArray(rsShared_()[role]); }
 function rgHas_(sc, id) { return sc === null || sc.indexOf(String(id).split(':')[0]) > -1; }   // ключ цены точки «регион:точка» относится к региону
 function noReg_() { return err_('region', 'Этот регион вам не назначен: попросите технолога открыть доступ'); }
 /* позиция общей базы глазами человека с ограниченными регионами: null — позиции для него нет совсем (карта чужого региона); у остальных чужие цены вырезаны */
@@ -563,6 +575,8 @@ function handle_(req) {
       if (req.op === 'usrrole') return usrRole_(req);
       return usrDel_(req);
     case 'q5put': return q5Put_(req, role);                   // с версии 32: решения по ценам (карантин, откаты, связи 1С)
+    case 'cmput': return cmPut_(req, role);                   // с версии 33: обсуждения (комментарии) — пишет любой вошедший
+    case 'cmfile': return cmFile_(req, role);
     case 'fcput': return fcPut_(req, role);                   // с версии 30: отчёты, планы и назначения фудкоста на сервере
     case 'fcact': return fcAct_(req, role);
     case 'fcdel': return fcDel_(req, role);
@@ -810,7 +824,7 @@ function sheet_(key) {
   else if (key === 'usr') usrMigrate_(s);
   return s;
 }
-function isNum_(key, c) { return (key === 'q5' && c === 1) || (key === 'pub' && c === 4) || ((key === 'pend' || key === 'parch') && c === 5) || (key === 'log' && c === 7) || (key === 'dir' && c === 4) || (key === 'rev' && c === 6); }
+function isNum_(key, c) { return ((key === 'q5' || key === 'cm') && c === 1) || (key === 'pub' && c === 4) || ((key === 'pend' || key === 'parch') && c === 5) || (key === 'log' && c === 7) || (key === 'dir' && c === 4) || (key === 'rev' && c === 6); }
 function readAll_(key) {
   var s = sheet_(key), n = SHEETS[key].n, last = s.getLastRow();
   return last < 2 ? [] : s.getRange(2, 1, last - 1, n).getValues();
@@ -894,7 +908,7 @@ function pendWaiting_() {
   return n;
 }
 function ping_() {
-  return { ok: true, v: VERSION, rev: rev_(), pending: pendWaiting_(), ready: ready_(), lay: Number(PropertiesService.getScriptProperties().getProperty('layRev') || 0), fv: Number(PropertiesService.getScriptProperties().getProperty('fv') || 0), ptr: PropertiesService.getScriptProperties().getProperty('ptrUrl') || '', pgb: pgBld_(), pga: pgAt_(), phv: Number(PropertiesService.getScriptProperties().getProperty('phv') || 0), ai: aiReady_() ? 1 : 0, aip: aiProv_(), dr: Number(PropertiesService.getScriptProperties().getProperty('dirRev') || 0), rr: Number(PropertiesService.getScriptProperties().getProperty('rvRev') || 0) };
+  return { ok: true, cmv: Number(PropertiesService.getScriptProperties().getProperty('cmv') || 0), v: VERSION, rev: rev_(), pending: pendWaiting_(), ready: ready_(), lay: Number(PropertiesService.getScriptProperties().getProperty('layRev') || 0), fv: Number(PropertiesService.getScriptProperties().getProperty('fv') || 0), ptr: PropertiesService.getScriptProperties().getProperty('ptrUrl') || '', pgb: pgBld_(), pga: pgAt_(), phv: Number(PropertiesService.getScriptProperties().getProperty('phv') || 0), ai: aiReady_() ? 1 : 0, aip: aiProv_(), dr: Number(PropertiesService.getScriptProperties().getProperty('dirRev') || 0), rr: Number(PropertiesService.getScriptProperties().getProperty('rvRev') || 0) };
 }
 function pull_(since, role) {
   var sc = scope_(role);
@@ -942,6 +956,7 @@ function pendBatches_(rows, pick, role) {
   return order.map(function (b) { return by[b]; });
 }
 function pending_(role) {
+  if (role === 'viewer') return { ok: true, batches: [], rework: [] };       // с версии 33: шеф-повару — только утверждённое, без очереди согласования
   var rows = readAll_('pend'), batches = pendBatches_(rows, function (r) { return r[7] === WAIT; }, role), rework = [];
   /* повторное предложение после доработки показывает, что технолог писал в прошлый раз */
   batches.forEach(function (b) {
@@ -949,7 +964,7 @@ function pending_(role) {
     var i; b.prevReply = '';
     for (i = 0; i < rows.length; i++) if (String(rows[i][0]) === b.re && rows[i][10]) { b.prevReply = String(rows[i][10]); break; }
   });
-  if (role === 'admin') rework = pendBatches_(rows, function (r) { return r[7] === REW; }, role);
+  if (role === 'admin' || role === 'audit') rework = pendBatches_(rows, function (r) { return r[7] === REW; }, role);
   return { ok: true, batches: batches, rework: rework };
 }
 /* уведомления автору: что технолог вернул ему на доработку (автор — по ФИО, как оно записано в предложении) */
@@ -1173,7 +1188,7 @@ function fileIn_(id, f, where) {
 function files_(fresh, role) {
   if (role === 'finance') throw err_('role', 'Библиотека ТТК в облаке для вашего кода не открывается');
   var res = filesAll_(fresh), sc = scope_(role);
-  if (ro_(role) && res.files) res = { ok: true, ready: res.ready, v: res.v, files: res.files.filter(function (x) { return x.kind === 'main'; }), dirs: res.dirs, regs: res.regs, fv: res.fv };
+  if (role === 'viewer' && res.files) res = { ok: true, ready: res.ready, v: res.v, files: res.files.filter(function (x) { return x.kind === 'main'; }), dirs: res.dirs, regs: res.regs, fv: res.fv };
   if (sc !== null && res.files) {       // только свои регионы; файлы и папки без региона — общие, их видят все
     res = { ok: true, ready: res.ready, v: res.v, fv: res.fv, regs: (res.regs || []).filter(function (g) { return rgHas_(sc, g.id); }), dirs: (res.dirs || []).filter(function (d) { return !d.reg || rgHas_(sc, d.reg); }),
       files: res.files.filter(function (x) { return x.kind === 'pend' ? (!x.wantReg || rgHas_(sc, x.wantReg)) : (!x.reg || rgHas_(sc, x.reg)); }), scoped: true };
@@ -1233,7 +1248,7 @@ function file_(id, role) {
     if (role === 'finance') throw err_('role', 'Библиотека ТТК в облаке для вашего кода не открывается');
     var f = folders_(false);
     if (!f) throw err_('nofolder', 'Папка с файлами ещё не создана: выполните «setup» в скрипте');
-    var fl = fileIn_(id, f, ro_(role) ? 'lib' : 'any'), sc = scope_(role);          // шеф-повар и аудит: только принятые файлы
+    var fl = fileIn_(id, f, role === 'viewer' ? 'lib' : 'any'), sc = scope_(role);          // шеф-повар и аудит: только принятые файлы
     var frg = sc !== null ? fileRegion_(f, fl) : '';
     if (frg && !rgHas_(sc, frg)) throw err_('nofile', 'Файл не найден в папке ТТК');       // файл чужого региона: так же, как будто его нет
     if (fl.getSize() > MAX_DOCX) throw err_('size', 'Файл больше 3 МБ');
@@ -1431,6 +1446,7 @@ function phList_() {
 }
 function phRegion_(id) { var m = PH_RE.exec(String(id || '')); return m ? m[1] : ''; }
 function phListFor_(role) {
+  if (role === 'viewer') return { ok: true, v: 0, items: [] };                // с версии 33: история цен шеф-повару не отдаётся
   var res = phList_(), sc = scope_(role);
   if (sc === null || !res.items) return res;
   return { ok: true, v: res.v, items: res.items.filter(function (x) { return rgHas_(sc, x.region); }) };
@@ -1438,7 +1454,7 @@ function phListFor_(role) {
 function phGet_(id, role) {
   try {
     if (!phIdOk_(id)) throw err_('id', 'Неверный идентификатор записи');
-    if (role !== undefined && !rgHas_(scope_(role), phRegion_(id))) throw err_('nofile', 'Запись истории не найдена');
+    if (role !== undefined && (role === 'viewer' || !rgHas_(scope_(role), phRegion_(id)))) throw err_('nofile', 'Запись истории не найдена');
     var fo = phFolder_(false);
     if (!fo) throw err_('nofile', 'История цен ещё не загружена');
     var it = fo.getFilesByName(id + '.json');
@@ -2983,6 +2999,7 @@ function aiRun_(req, role) {
    по порядку записи, по нему приложение забирает новые решения. Ид решения придумывает устройство: повторная отправка не дублирует. */
 var Q5_ID = /^q[\w-]{6,40}$/, Q5_TYPES = { st: 1, undo: 1, rb: 1, rbU: 1, prop: 1, cfg: 1, nm: 1, nmUndo: 1, j: 1, mig: 1, res: 1 }, Q5_MAX = 200, Q5_PULL = 2000;
 function q5Right_(role, k, t) {
+  if (role === 'finance') return 'тер. управляющий смотрит «Цены и динамику» без права решений';       // с версии 33
   if (!FC_WRITE[role]) return 'по этому коду решения по ценам не принимаются';
   if (k.indexOf('rb:') === 0 || t === 'undo' || t === 'nmUndo' || t === 'rbU') return role === 'admin' ? '' : 'откат загрузки и отмену решений выполняет технолог';
   if (k.indexOf('pr:') === 0) return (role === 'admin' || role === 'editor') ? '' : 'предложить откат может редактор';
@@ -3016,6 +3033,7 @@ function q5Put_(req, role) {
   return { ok: true, acc: acc, dup: dup, rej: rej, seq: seq };
 }
 function q5Pull_(since, role) {
+  if (role === 'viewer') return { ok: true, v: VERSION, seq: since, more: false, ev: [] };     // с версии 33: карантин шеф-повару не виден
   var sc = scope_(role), seqs = readCol_('q5', 1), total = seqs.length, from = total, i, rows, out = [], last = since;
   for (i = 0; i < total; i++) if ((Number(seqs[i]) || 0) > since) { from = i; break; }
   var cnt = Math.min(total - from, Q5_PULL);
@@ -3030,4 +3048,114 @@ function q5Pull_(since, role) {
       prev: String(r[10]) ? String(r[10]).split(',') : [], v: d.v === undefined ? null : d.v, m: d.m || null, nl: d.nl || null, at: Number(d.at) || 0, g: String(d.g || '') });
   });
   return { ok: true, v: VERSION, seq: last, more: from + cnt < total, ev: out };
+}
+
+/* ---------- обсуждения (версия 33): лист «Обсуждения», только дополняется ----------
+   Запись — сообщение в ветке у объекта: q — вопрос, n — замечание, ok — «проверено» (только аудит), r — ответ, close — «решено» (только технолог),
+   wd — автор снял свой вопрос (пока никто другой не ответил). Ветка — ид первого сообщения. Видимость: pub — утверждённая карта или меню
+   (все роли), draft — черновик (технолог, редактор, аудит), price — цены, карантин, журнал (без шеф-повара), rev — ревизии (без шеф-повара).
+   Сообщения не правятся и не удаляются; данные карт и цен эти действия не меняют. */
+var CM_VIS = { pub: { admin: 1, editor: 1, finance: 1, viewer: 1, audit: 1 }, draft: { admin: 1, editor: 1, audit: 1 }, price: { admin: 1, editor: 1, finance: 1, audit: 1 }, rev: { admin: 1, editor: 1, finance: 1, audit: 1 } };
+var CM_TYPES = { q: 1, n: 1, ok: 1, r: 1, close: 1, wd: 1 }, CM_NEW = { q: 1, n: 1, ok: 1 }, CM_ID = /^c[\w-]{6,40}$/, CM_MAX = 50, CM_PULL = 3000;
+var CM_NAME = 'Обсуждения ТехнолоГии', CM_ATT_MAX = 8 * 1024 * 1024;
+function cmSeeOk_(role, vis, reg) { var sc = scope_(role); return !!(CM_VIS[vis] && CM_VIS[vis][role]) && (sc === null || !reg || rgHas_(sc, reg)); }
+function cmRows_() { return readAll_('cm'); }
+function cmPut_(req, role) {
+  var list = Array.isArray(req.ev) ? req.ev : null;
+  if (!list || !list.length || list.length > CM_MAX) throw err_('ev', 'Нет сообщений для записи (или больше ' + CM_MAX + ' за раз)');
+  var rows = cmRows_(), have = {}, th = {}, seq = 0, out = [], acc = [], dup = [], rej = [], now = new Date(), by = by_(req), uid = AUTH_ ? 'u:' + AUTH_.id : 's:' + role, sc = scope_(role);
+  rows.forEach(function (r) {
+    var id = String(r[1]), t = String(r[10]), tid = String(r[11]); have[id] = 1; if ((Number(r[0]) || 0) > seq) seq = Number(r[0]);
+    if (CM_NEW[t] && tid === id) th[id] = { obj: String(r[8]), vis: String(r[9]), reg: String(r[7]), by: String(r[3]), uid: String(r[4]), n: 0, others: 0, wd: 0 };
+  });
+  rows.forEach(function (r) { var x = th[String(r[11])]; if (!x || String(r[1]) === String(r[11])) return; if (String(r[10]) === 'wd') x.wd = 1; if (String(r[10]) === 'r' && String(r[4]) !== x.uid) x.others++; });
+  list.forEach(function (e) {
+    if (!e || typeof e !== 'object') return;
+    var id = String(e.id || ''), t = String(e.t || ''), d = (e.d && typeof e.d === 'object') ? e.d : {}, msg = '', obj, vis, reg, tid, tx, att, data, prev;
+    if (!CM_ID.test(id)) { rej.push({ id: id.slice(0, 60), msg: 'неверный идентификатор сообщения' }); return; }
+    if (have[id]) { dup.push(id); return; }
+    tx = String(d.txt || '').slice(0, 4000);
+    att = (Array.isArray(d.att) ? d.att : []).slice(0, 5).filter(function (a) { return a && CM_ID.test(String(a.aid || '')) && Number(a.size) > 0 && Number(a.size) <= CM_ATT_MAX && /^(image\/(jpeg|png|webp|gif)|application\/pdf)$/.test(String(a.type || '')); })
+      .map(function (a) { return { aid: String(a.aid), name: String(a.name || 'файл').replace(/[\r\n\/\\]+/g, ' ').slice(0, 120), type: String(a.type), size: Number(a.size) }; });
+    var nw = CM_NEW[t] && !(t === 'ok' && e.th);          // «проверено» — новая ветка у объекта или отметка в ветке
+    if (!CM_TYPES[t]) msg = 'неверный тип сообщения';
+    else if (nw) {
+      tid = id; obj = String(e.obj || ''); vis = String(e.vis || ''); reg = String(e.reg || '');
+      if (!obj || obj.length > 200 || /[\r\n]/.test(obj)) msg = 'не указано, к чему сообщение';
+      else if (!CM_VIS[vis]) msg = 'неверная видимость';
+      else if (reg && !REG_RE.test(reg)) msg = 'неверный регион';
+    } else {
+      tid = String(e.th || ''); var x = th[tid];
+      if (!x) msg = 'обсуждение не найдено'; else { obj = x.obj; vis = x.vis; reg = x.reg; }
+    }
+    if (!msg && !cmSeeOk_(role, vis, reg)) msg = 'этот объект вам не виден';
+    if (!msg && (t === 'q' || t === 'n' || t === 'r') && !tx.trim() && !att.length) msg = 'пустое сообщение';
+    if (!msg && t === 'ok' && role !== 'audit') msg = '«Проверено» ставит аудит';
+    if (!msg && t === 'close' && role !== 'admin') msg = 'закрывает замечание технолог';
+    if (!msg && t === 'wd') { var y = th[tid]; if (y.uid !== uid || (!AUTH_ && y.by !== by)) msg = 'снять вопрос может только его автор'; else if (y.others) msg = 'на вопрос уже ответили: снять нельзя, можно закрыть'; else if (y.wd) msg = 'вопрос уже снят'; }
+    if (msg) { rej.push({ id: id, msg: msg }); return; }
+    data = JSON.stringify({ txt: tx, att: att, men: (Array.isArray(d.men) ? d.men : []).map(String).slice(0, 20), need: d.need ? 1 : 0, lbl: String(d.lbl || '').slice(0, 300), per: String(d.per || '').slice(0, 80), ver: String(d.ver || '').slice(0, 120), at: Number(d.at) || 0, from: String(d.from || '').slice(0, 40) });
+    prev = (Array.isArray(e.prev) ? e.prev : []).map(String).filter(function (p) { return CM_ID.test(p); }).slice(0, 10).join(',');
+    have[id] = 1; seq++;
+    if (nw) th[id] = { obj: obj, vis: vis, reg: reg, by: by, uid: uid, n: 0, others: 0, wd: 0 };
+    else if (t === 'r' && uid !== th[tid].uid) th[tid].others++;
+    else if (t === 'wd') th[tid].wd = 1;
+    out.push([seq, id, now, by, uid, role, String(e.dev || '').replace(/[\r\n]+/g, ' ').slice(0, 80), reg, obj, vis, t, tid, prev, data]);
+    acc.push(id);
+  });
+  if (out.length) {
+    appendRows_('cm', out);
+    var pr = PropertiesService.getScriptProperties(); pr.setProperty('cmv', String((Number(pr.getProperty('cmv')) || 0) + out.length));
+  }
+  return { ok: true, acc: acc, dup: dup, rej: rej, seq: seq };
+}
+function cmEv_(r) {
+  var d = parse_(String(r[13])) || {};
+  return { n: Number(r[0]) || 0, id: String(r[1]), sa: ms_(r[2]), by: String(r[3]), uid: String(r[4]), role: String(r[5]), dev: String(r[6]), reg: String(r[7]), obj: String(r[8]), vis: String(r[9]), t: String(r[10]), th: String(r[11]), prev: String(r[12]) ? String(r[12]).split(',') : [], d: d };
+}
+function cmPull_(since, role) {
+  var rows = cmRows_(), out = [], last = since, n = 0, more = false;
+  rows.forEach(function (r) {
+    var k = Number(r[0]) || 0;
+    if (k <= since || more) return;
+    if (n >= CM_PULL) { more = true; return; }
+    if (k > last) last = k;
+    if (!cmSeeOk_(role, String(r[9]), String(r[7]))) return;
+    out.push(cmEv_(r)); n++;
+  });
+  return { ok: true, v: VERSION, seq: last, more: more, ev: out };
+}
+function cmFolder_(create) {
+  var fo = openFolder_('cmRoot');
+  if (!fo && create) { try { fo = DriveApp.createFolder(CM_NAME); } catch (e) { throw driveErr_(e); } PropertiesService.getScriptProperties().setProperty('cmRoot', fo.getId()); }
+  return fo;
+}
+/* вложение догружается после сообщения: его автор, ид из списка вложений сообщения */
+function cmFile_(req, role) {
+  var aid = String(req.aid || ''), cid = String(req.cid || ''), data = String(req.data || ''), uid = AUTH_ ? 'u:' + AUTH_.id : 's:' + role, by = by_(req), i, row = null, a = null, have = readCol_('cmf', 1);
+  if (!CM_ID.test(aid) || !CM_ID.test(cid)) throw err_('id', 'Неверный идентификатор вложения');
+  for (i = 0; i < have.length; i++) if (String(have[i]) === aid) return { ok: true, aid: aid, dup: true };
+  var rows = cmRows_();
+  for (i = 0; i < rows.length; i++) if (String(rows[i][1]) === cid) { row = rows[i]; break; }
+  if (!row) throw err_('nocm', 'Сообщение ещё не сохранено в общей базе');
+  if (String(row[4]) !== uid || (!AUTH_ && String(row[3]) !== by)) throw err_('cmown', 'Вложение добавляет автор сообщения');
+  ((parse_(String(row[13])) || {}).att || []).forEach(function (x) { if (x.aid === aid) a = x; });
+  if (!a) throw err_('noatt', 'Такого вложения в сообщении нет');
+  if (!data || data.length > CM_ATT_MAX * 1.4) throw err_('size', 'Вложение больше 8 МБ');
+  try {
+    var bytes = Utilities.base64Decode(data), fo = cmFolder_(true), fl = fo.createFile(Utilities.newBlob(bytes, a.type, aid + '_' + a.name));
+    appendRows_('cmf', [[aid, cid, fl.getId(), a.name, a.type, bytes.length, new Date(), by, uid]]);
+    return { ok: true, aid: aid, size: bytes.length };
+  } catch (e) { throw e.code ? e : driveErr_(e); }
+}
+function cmAtt_(aid, role) {
+  if (!CM_ID.test(aid)) throw err_('id', 'Неверный идентификатор вложения');
+  var f = readAll_('cmf'), i, hit = null, row = null, rows;
+  for (i = 0; i < f.length; i++) if (String(f[i][0]) === aid) { hit = f[i]; break; }
+  if (!hit) return { ok: false, err: 'noatt', msg: 'Вложение ещё не загружено' };
+  rows = cmRows_();
+  for (i = 0; i < rows.length; i++) if (String(rows[i][1]) === String(hit[1])) { row = rows[i]; break; }
+  if (!row || !cmSeeOk_(role, String(row[9]), String(row[7]))) throw err_('nofile', 'Вложение не найдено');
+  try { var fl = DriveApp.getFileById(String(hit[2])); return { ok: true, aid: aid, name: String(hit[3]), type: String(hit[4]), data: Utilities.base64Encode(fl.getBlob().getBytes()) }; }
+  catch (e) { throw err_('nofile', 'Файл вложения не найден на Диске'); }
 }

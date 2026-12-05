@@ -64,12 +64,13 @@ const seed = () => ({
     await p.click('[data-act="syConnect"]');
     await p.waitForFunction(() => { const e = document.querySelector('#sym-conn'); return e && !e.hidden && !/Проверяю|Читаю/.test(e.textContent); }, null, { timeout: 20000 });
     await sleep(1500); await p.click('#tabBase'); await sleep(400);
-    for (const k of ['kbzhu', 'price']) {
+    for (const k of (role === 'viewer' ? ['kbzhu'] : ['kbzhu', 'price'])) {      // v103: шефу «Цены и динамика» не открываются
       await sub(p, k);
       const has = await p.locator('#mxBox').count(), note = await p.locator('#mxNote').count();
       if (role === 'admin') { assert.strictEqual(has, 1, 'технолог: блок в подменю ' + k); assert.strictEqual(note, 0); }
       else { assert.strictEqual(has, 0, role + ': блока нет в подменю ' + k); assert.strictEqual(note, 1, role + ': есть пояснение в подменю ' + k); assert.ok(/может технолог/.test(await txt(p, '#mxNote'))); }
     }
+    if (role === 'viewer') assert.strictEqual(await p.locator('[data-act="bsub"][data-k="price"]').count(), 0, 'шеф: подменю «Цены и динамика» нет');
     await p.context().close();
   }
   console.log('2 OK: технолог — блок, остальные — пояснение');

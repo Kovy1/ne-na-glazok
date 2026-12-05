@@ -18,7 +18,7 @@ function restoreFocus(k){
 }
 function renderTabs(){
   $$('.tab').forEach(function(b){var t=b.getAttribute('data-tab'),bs=b.getAttribute('data-bsub'),on=(t===S.tab||(t==='calc'&&S.tab==='cloud'));if(on&&t==='base'&&bs&&!NOPRICE&&!syMgr())on=(S.bsub===bs);b.setAttribute('aria-selected',on?'true':'false');});
-  var tpx=$('#tabPx');if(tpx)tpx.hidden=NOPRICE||syMgr()||!tabOk('base');
+  var tpx=$('#tabPx');if(tpx)tpx.hidden=NOPRICE||syMgr()||syViewer()||!tabOk('base');
   setTimeout(navCapsFix,0);
   $('#tabBase').innerHTML='Сырьё и КБЖУ'+(S.loaded.ingredients?'<span class="tdot"> · </span><span class="tcnt">'+Object.keys(S.ings).length+'</span>':'');
   var th=$('#tabHome');if(th)th.hidden=guestOn()||!tabOk('home');
@@ -27,7 +27,7 @@ function renderTabs(){
   if(tm)tm.textContent=NOPRICE?'Меню':'Меню и цены';
   if(ta)ta.hidden=NOPRICE||!tabOk('abc');
   if(to)to.hidden=true;
-  if(tk){tk.hidden=!(tabOk('calc')||ttkCloudOn());tk.setAttribute('data-cloud',ttkCloudOn()?'1':'0');}
+  if(tk){tk.hidden=!(tabOk('calc')||ttkCloudOn());tk.setAttribute('data-cloud',ttkCloudOn()?'1':'0');tk.textContent=syChef()?'ТТК в облаке':'ТТК и калькуляции';}
   var tb=$('#tabBase');if(tb)tb.hidden=!tabOk('base');
   var tfc=$('#tabFc');if(tfc)tfc.hidden=!(S.mode==='local'&&!guestOn()&&!NOPRICE&&tabOk('fc'));
   var tr=$('#tabRev'),td=$('#tabDir');
@@ -195,6 +195,7 @@ function renderAll(){
   if(NOPRICE){if(S.tab==='abc'||S.tab==='op1')S.tab='menu';if(S.bsub==='price')S.bsub='kbzhu';}
   if(!tabOk(S.tab))S.tab='menu';
   if(syMgr())S.bsub='price';
+  if(syViewer()&&S.bsub==='price')S.bsub='kbzhu';      /* v103: «Цены и динамика» (история, карантин) шефу не открывается */
   renderTabs();renderStatus();renderRegionSel();
   var v=$('#view');
   if(!S.loaded.ingredients||!S.loaded.recipes){v.innerHTML='<p class="muted">Загружаю рецепты и базу сырья…</p>';return;}
@@ -236,6 +237,8 @@ function renderAll(){
     if(ta)ta.placeholder='Лук репчатый\t1,4\t0\t9\tТаблицы состава\nБатон нарезной\t7,5\t2,9\t51,4\tЭтикетка';
   }
   if(uiRO())$$('#view [data-edit]').forEach(function(el){el.disabled=true;});
+  if(typeof roleBarHtml==='function')v.insertAdjacentHTML('afterbegin',roleBarHtml());      /* v103: «Только просмотр», плашка редактора, обсуждения */
+  if(syMgr()&&S.tab==='base'&&S.pview&&S.pview!=='tbl')$$('#view [data-edit]').forEach(function(el){el.disabled=true;});      /* тер. управляющий: «Цены и динамика» только просмотр */
   if(S.tab==='base'&&S.bsub==='price'&&(S.pview==='an'||S.pview==='obj'))pChartsDraw();
   restoreFocus(keep);
 }
