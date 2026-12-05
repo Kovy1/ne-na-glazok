@@ -867,6 +867,24 @@ td.sups b{font-weight:500}
 .spin summary{cursor:pointer}
 .spin ul{margin:4px 0 0;padding-left:18px}
 @media (max-width:700px){.sprow{grid-template-columns:minmax(0,1fr)}}
+/* этап 4: смешанные номенклатуры */
+.nmcov{margin:12px 0 4px}
+.nmcov .kv{margin-top:6px}
+.nmgrp{border:1px solid var(--line);border-radius:8px;padding:12px;margin:10px 0}
+.nmgrp.open{border-color:var(--bad)}
+.nmgh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.nmgh .h3{margin:0}
+.nmwhy{margin:6px 0;font-size:13px}
+.nmpos{border-top:1px solid var(--line);padding:8px 0;display:grid;gap:4px}
+.nmpn b{font-weight:600}
+.nmpn small,.nmps small,.nmpst small,.nmdf small{display:block;color:var(--ink-2);font-size:12px}
+.nmpd{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}
+.nmpst{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.nmask{border:1px solid var(--warn);background:var(--warn-soft);border-radius:8px;padding:10px 12px;margin:10px 0}
+.nmask p{margin:0 0 6px}
+.nmre{display:inline-flex;gap:6px;align-items:center;min-width:240px;flex:1 1 240px}
+.nmre .ipick{flex:1}
+.nmsub{margin:16px 0 6px}
 /*SKIN-START*/
 :root{--hero-a:#0b5a53; --hero-b:#118074; --r:14px;
   --sh1:0 1px 2px rgba(16,40,50,.05),0 10px 28px -14px rgba(16,40,50,.20);
@@ -2269,7 +2287,7 @@ html.testmode .tabs{top:82px}
 <input type="file" id="syUpFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>
 <div class="toast-wrap" aria-live="polite"><div class="toast" id="toast"></div></div>
 
-<script>window.KBZHU_SEED={"ings":{"baton":{"c":51.4,"f":2.9,"kind":"label","name":"Батон нарезной (хлеб пшеничный)","p":7.5,"source":"Этикетка: Батон нарезной, ООО «Сергиево-Посадский хлебокомбинат», 265 ккал на 100 г (фото пользователя)","aliases":["хлеб пшеничный"]},"file-kurinoe":{"c":0,"f":1.8,"kind":"table","loss":{"bake":20,"boil":25,"cold":2,"fry":20,"stew":30},"name":"Филе грудки ц/б с/м","p":22.3,"source":"Таблица пользователя: «Филе грудки ц/б с/м» принято как «Филе куриное» из ТТК №14 (ккал в таблице: 105)","aliases":["филе куриное зам","филе грудки ц б с м вес"]},"luk":{"c":8.2,"f":0.2,"kind":"table","loss":{"bake":10,"boil":null,"cold":0,"fry":30,"stew":15},"name":"Лук репчатый очищ. вак.","p":1.4,"source":"Таблица пользователя (ккал в таблице: 41)","aliases":["лук репчатый свеж цел очищ вак","лук репчатый свеж цел очищ вес вак"]},"maslo-podsolnechnoe":{"c":0,"f":99.9,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Масло подсолнечное раф.","p":0,"source":"Таблица пользователя (ккал в таблице: 899)","aliases":["масло подсолнечное раф дез","масло подсолнечное для смазки листов","масло подсолнечное раф дез фас пл бут"]},"perets":{"c":38.6,"f":3.3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Перец черный молотый","p":10,"source":"Таблица пользователя (ккал в таблице: 251)","aliases":["перец черный молотый","перец черный молотый фас 50г бум пак"]},"shea-govyadina":{"c":0,"f":7,"kind":"estimate","name":"Шея говяжья","p":20,"source":"Ориентир: значение для постной говядины, не сверено. Жирность шеи сильно влияет на результат, например 18,9 / 12,4 для более жирной","aliases":["шея говяжья зам"]},"sol":{"c":0,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соль поваренная","p":0,"source":"Таблица пользователя (ккал в таблице: 0)","aliases":["соль поваренная пищевая","соль поваренная пищевая помол 1 вес"]},"tbl-001":{"c":51,"f":1.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Багет","p":7.5,"source":"Таблица пользователя (ккал в таблице: 260)"},"tbl-002":{"c":0.8,"f":1.1,"kind":"table","loss":{"bake":10,"boil":20,"cold":45,"fry":null,"stew":null},"name":"Креветки (замороженные)","p":18.2,"source":"Таблица пользователя (ккал в таблице: 87)"},"tbl-003":{"c":3.5,"f":30,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сыр Креметто","p":6,"source":"Таблица пользователя (ккал в таблице: 310)"},"tbl-004":{"c":3.3,"f":2,"kind":"table","loss":{"bake":10,"boil":15,"cold":30,"fry":null,"stew":10},"name":"Мидии (замороженные)","p":11.5,"source":"Таблица пользователя (ккал в таблице: 77)"},"tbl-005":{"c":4,"f":0.4,"kind":"table","loss":{"bake":null,"boil":null,"cold":5,"fry":null,"stew":null},"name":"Микрозелень","p":2.5,"source":"Таблица пользователя (ккал в таблице: 30)"},"tbl-006":{"c":3.8,"f":0.2,"kind":"table","loss":{"bake":10,"boil":null,"cold":2,"fry":null,"stew":null},"name":"Помидоры черри","p":1.1,"source":"Таблица пользователя (ккал в таблице: 24)"},"tbl-007":{"c":0,"f":90,"kind":"table","loss":{"bake":null,"boil":null,"cold":2,"fry":null,"stew":null},"name":"Сало соленое","p":1.4,"source":"Таблица пользователя (ккал в таблице: 816)"},"tbl-008":{"c":0,"f":31,"kind":"table","loss":{"bake":35,"boil":35,"cold":15,"fry":35,"stew":40},"name":"Свинина (шея)","p":13.6,"source":"Таблица пользователя (ккал в таблице: 334)"},"tbl-009":{"c":0,"f":23,"kind":"table","loss":{"bake":30,"boil":35,"cold":30,"fry":30,"stew":40},"name":"Свиные ребра","p":14.5,"source":"Таблица пользователя (ккал в таблице: 265)"},"tbl-010":{"c":0,"f":1,"kind":"table","loss":{"bake":20,"boil":20,"cold":40,"fry":25,"stew":20},"name":"Тунец","p":23,"source":"Таблица пользователя (ккал в таблице: 101)"},"tbl-011":{"c":0,"f":32,"kind":"table","loss":{"bake":null,"boil":null,"cold":null,"fry":null,"stew":null},"name":"Шпроты консервированные","p":17.5,"source":"Таблица пользователя (ккал в таблице: 363)"},"tbl-012":{"c":14,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Ананас конс. фас ж/б","p":0.4,"source":"Таблица пользователя (ккал в таблице: 60)"},"tbl-013":{"c":8.1,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":30,"fry":null,"stew":null},"name":"Апельсин","p":0.9,"source":"Таблица пользователя (ккал в таблице: 36)"},"tbl-014":{"c":4.5,"f":0.1,"kind":"table","loss":{"bake":20,"boil":null,"cold":10,"fry":20,"stew":15},"name":"Баклажан свежий","p":1.2,"source":"Таблица пользователя (ккал в таблице: 24)","aliases":["баклажан свеж цел н очищ н мыт вес"]},"tbl-015":{"c":7.5,"f":6,"kind":"table","loss":{"bake":5,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Бешамель №649","p":3.5,"source":"Таблица пользователя (ккал в таблице: 96)"},"tbl-016":{"c":0.3,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Бульон куриный","p":2,"source":"Таблица пользователя (ккал в таблице: 15)"},"tbl-017":{"c":12.6,"f":0.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Ванилин фас 1,5г","p":0.1,"source":"Таблица пользователя (ккал в таблице: 51)","aliases":["ванилин фас 1 5г п п"]},"tbl-018":{"c":32,"f":4.5,"kind":"table","loss":{"bake":null,"boil":10,"cold":0,"fry":8,"stew":null},"name":"Вареники с картофелем зам.","p":5.5,"source":"Таблица пользователя (ккал в таблице: 190)","aliases":["вареники с картофелем замор вес"]},"tbl-019":{"c":33,"f":4,"kind":"table","loss":{"bake":null,"boil":10,"cold":0,"fry":8,"stew":null},"name":"Вареники с картофелем и луком зам.","p":5,"source":"Таблица пользователя (ккал в таблице: 188)","aliases":["вареники с картофелем и луком зам вес"]},"tbl-020":{"c":30,"f":7,"kind":"table","loss":{"bake":null,"boil":10,"cold":0,"fry":8,"stew":null},"name":"Вареники с творогом зам.","p":9,"source":"Таблица пользователя (ккал в таблице: 218)","aliases":["вареники с творогом зам вес"]},"tbl-021":{"c":1.5,"f":18,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Ветчина свиная \"Закусочная\"","p":14,"source":"Таблица пользователя (ккал в таблице: 224)","aliases":["ветчина свиная закусочная вес"]},"tbl-022":{"c":10.5,"f":0.3,"kind":"table","loss":{"bake":null,"boil":null,"cold":10,"fry":null,"stew":null},"name":"Вишня замор. цел.","p":0.8,"source":"Таблица пользователя (ккал в таблице: 50)","aliases":["вишня замор цел вес"]},"tbl-023":{"c":0,"f":14,"kind":"table","loss":{"bake":35,"boil":38,"cold":2,"fry":35,"stew":40},"name":"Говядина лопатка б/к с/м","p":18.6,"source":"Таблица пользователя (ккал в таблице: 200)","aliases":["говядина лопатка б к с м фас"]},"tbl-024":{"c":0,"f":6,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Горбуша в с/с конс.","p":20,"source":"Таблица пользователя (ккал в таблице: 134)","aliases":["горбуша в собственном соку конс фас 250г ж б"]},"tbl-025":{"c":49,"f":1.2,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Горох шлифованный колотый","p":23,"source":"Таблица пользователя (ккал в таблице: 299)","aliases":["горох шлифованный колотый 1с вес"]},"tbl-026":{"c":6.5,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Горошек зеленый конс.","p":3.1,"source":"Таблица пользователя (ккал в таблице: 40)","aliases":["горошек зеленый конс фас ж б"]},"tbl-027":{"c":12,"f":6.4,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Горчица","p":5.7,"source":"Таблица пользователя (ккал в таблице: 128)","aliases":["горчица вес а"]},"tbl-028":{"c":0.4,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Грибы резаные конс.","p":2.5,"source":"Таблица пользователя (ккал в таблице: 21)","aliases":["грибы резаные конс фас ж б"]},"tbl-029":{"c":0,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Грудка куриная копченая","p":18,"source":"Таблица пользователя (ккал в таблице: 117)","aliases":["грудка куриная копченая вес"]},"tbl-030":{"c":3,"f":17,"kind":"table","loss":{"bake":null,"boil":null,"cold":5,"fry":null,"stew":35},"name":"Гуляш из говядины с/м","p":15,"source":"Таблица пользователя (ккал в таблице: 225)","aliases":["гуляш из говядины с м вес"]},"tbl-031":{"c":62,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Джем \"Абрикос\"","p":0.5,"source":"Таблица пользователя (ккал в таблице: 250)","aliases":["джем абрикос конс вес"]},"tbl-032":{"c":63,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Джем \"Вишня\"","p":0.4,"source":"Таблица пользователя (ккал в таблице: 252)","aliases":["джем вишня конс вес"]},"tbl-033":{"c":62.5,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Джем в ассортименте","p":0.5,"source":"Таблица пользователя (ккал в таблице: 251)","aliases":["джем в ассортименте конс вес"]},"tbl-034":{"c":26,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":12,"stew":null},"name":"Дольки (картофельные, зам.)","p":2.3,"source":"Таблица пользователя (ккал в таблице: 160)","aliases":["дольки"]},"tbl-035":{"c":12,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Дрожжи хлебопекарные сухие","p":40,"source":"Таблица пользователя (ккал в таблице: 253)","aliases":["дрожжи хлебопекарные сух вес п п"]},"tbl-036":{"c":0.7,"f":0.4,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Желатин","p":87.2,"source":"Таблица пользователя (ккал в таблице: 355)"},"tbl-037":{"c":30,"f":12,"kind":"table","loss":{"bake":15,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Закрытая пицца с курицей и сыром зам.","p":10,"source":"Таблица пользователя (ккал в таблице: 270)","aliases":["закрытая пицца с курицей и сыром 100г зам"]},"tbl-038":{"c":5,"f":25,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Заправка с-т Класич ТТК979","p":1,"source":"Таблица пользователя (ккал в таблице: 240)"},"tbl-039":{"c":8,"f":8,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Зернистая горчица","p":6.5,"source":"Таблица пользователя (ккал в таблице: 130)"},"tbl-040":{"c":17,"f":22,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Зира","p":17.8,"source":"Таблица пользователя (ккал в таблице: 333)","aliases":["зира фас бум пак"]},"tbl-041":{"c":0,"f":15,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Икра лососевая зернистая","p":32,"source":"Таблица пользователя (ккал в таблице: 263)","aliases":["икра лососевая зернистая а"]},"tbl-042":{"c":4.6,"f":0.3,"kind":"table","loss":{"bake":20,"boil":null,"cold":15,"fry":20,"stew":15},"name":"Кабачок свежий","p":0.6,"source":"Таблица пользователя (ккал в таблице: 24)","aliases":["кабачок свеж цел н очищ н мыт вес"]},"tbl-043":{"c":0,"f":2.2,"kind":"table","loss":{"bake":null,"boil":20,"cold":30,"fry":25,"stew":null},"name":"Кальмар с/м","p":18,"source":"Таблица пользователя (ккал в таблице: 92)","aliases":["кальмар с м вес а"]},"tbl-044":{"c":4,"f":0.4,"kind":"table","loss":{"bake":15,"boil":10,"cold":5,"fry":15,"stew":10},"name":"Капуста брокколи с/м","p":2.8,"source":"Таблица пользователя (ккал в таблице: 28)","aliases":["капуста брокколи с м рез очищ вес"]},"tbl-045":{"c":2.2,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Капуста квашеная","p":1.8,"source":"Таблица пользователя (ккал в таблице: 19)","aliases":["капуста кваш фас ведро"]},"tbl-046":{"c":5.1,"f":0,"kind":"table","loss":{"bake":10,"boil":null,"cold":20,"fry":null,"stew":10},"name":"Капуста краснокочанная свеж.","p":1.3,"source":"Таблица пользователя (ккал в таблице: 26)","aliases":["капуста краснокочанная свеж цел н очищ н мыт вес"]},"tbl-047":{"c":3,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Капуста морская","p":0.9,"source":"Таблица пользователя (ккал в таблице: 18)"},"tbl-048":{"c":2,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":20,"fry":null,"stew":null},"name":"Капуста пекинская свеж.","p":1.2,"source":"Таблица пользователя (ккал в таблице: 16)","aliases":["капуста пекинская свеж цел н очищ н мыт вес"]},"tbl-049":{"c":4.7,"f":0.1,"kind":"table","loss":{"bake":15,"boil":10,"cold":20,"fry":20,"stew":15},"name":"Капуста свежая белокочанная","p":1.8,"source":"Таблица пользователя (ккал в таблице: 27)","aliases":["капуста свеж цел н очищ н мыт вес"]},"tbl-050":{"c":3.5,"f":0.3,"kind":"table","loss":{"bake":15,"boil":12,"cold":10,"fry":20,"stew":12},"name":"Капуста цветная с/м","p":2.5,"source":"Таблица пользователя (ккал в таблице: 26)","aliases":["капуста цветная с м рез очищ мыт вес"]},"tbl-051":{"c":16.3,"f":0.4,"kind":"table","loss":{"bake":20,"boil":10,"cold":28,"fry":30,"stew":15},"name":"Картофель свежий","p":2,"source":"Таблица пользователя (ккал в таблице: 77)","aliases":["картофель свеж цел н очищ н мыт вес"]},"tbl-052":{"c":16.3,"f":0.4,"kind":"table","loss":{"bake":20,"boil":10,"cold":0,"fry":30,"stew":15},"name":"Картофель свежий очищ. вак.","p":2,"source":"Таблица пользователя (ккал в таблице: 77)","aliases":["картофель свеж цел очищ вес вак"]},"tbl-053":{"c":26,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":12,"stew":null},"name":"Картофельные дольки (зам.)","p":2.3,"source":"Таблица пользователя (ккал в таблице: 160)","aliases":["картофельные дольки"]},"tbl-054":{"c":5,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Квас","p":0.2,"source":"Таблица пользователя (ккал в таблице: 20)","aliases":["квас фас пл бут"]},"tbl-055":{"c":23,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Кетчуп томатный","p":1.7,"source":"Таблица пользователя (ккал в таблице: 101)","aliases":["кетчуп томатный вес"]},"tbl-056":{"c":3.7,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":15,"fry":null,"stew":null},"name":"Кинза свежая","p":2.1,"source":"Таблица пользователя (ккал в таблице: 27)","aliases":["кинза свеж цел н очищ н мыт вес"]},"tbl-057":{"c":13,"f":18,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Кориандр сушёный","p":12,"source":"Таблица пользователя (ккал в таблице: 262)","aliases":["кориандр суш фас пач"]},"tbl-058":{"c":27.5,"f":1.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Корица молотая","p":3.9,"source":"Таблица пользователя (ккал в таблице: 247)","aliases":["корица молотая вес"]},"tbl-059":{"c":0,"f":4,"kind":"table","loss":{"bake":null,"boil":null,"cold":100,"fry":null,"stew":null},"name":"Кость говяжья с/м","p":2.5,"source":"Таблица пользователя (ккал в таблице: 46)","aliases":["кость говяжья с м вес"]},"tbl-060":{"c":0,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":100,"fry":null,"stew":null},"name":"Кость куриная с/м","p":3,"source":"Таблица пользователя (ккал в таблице: 57)","aliases":["кость куриная с м вес"]},"tbl-061":{"c":0,"f":4.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":100,"fry":null,"stew":null},"name":"Кость пищевая с/м","p":2.8,"source":"Таблица пользователя (ккал в таблице: 52)","aliases":["кость пищевая с м вес"]},"tbl-062":{"c":15,"f":4,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Крабовые палочки зам.","p":7,"source":"Таблица пользователя (ккал в таблице: 124)","aliases":["крабовые палочки зам кор"]},"tbl-063":{"c":0,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Краситель пищевой","p":0,"source":"Таблица пользователя (ккал в таблице: 0)","aliases":["краситель пищевой вес пач"]},"tbl-064":{"c":79.6,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Крахмал","p":0.1,"source":"Таблица пользователя (ккал в таблице: 318)","aliases":["крахмал сух вес"]},"tbl-065":{"c":69,"f":1.3,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Крупа булгур","p":12.3,"source":"Таблица пользователя (ккал в таблице: 342)","aliases":["крупа булгур фас пач"]},"tbl-066":{"c":62.1,"f":3.3,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Крупа гречневая ядрица","p":12.6,"source":"Таблица пользователя (ккал в таблице: 335)","aliases":["крупа гречневая ядрица вес"]},"tbl-067":{"c":60,"f":6,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Крупа овсяная","p":12,"source":"Таблица пользователя (ккал в таблице: 342)","aliases":["крупа овсяная вес а"]},"tbl-068":{"c":66,"f":1.1,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Крупа перловая","p":9.3,"source":"Таблица пользователя (ккал в таблице: 315)","aliases":["крупа перловая 1с вес"]},"tbl-069":{"c":66.5,"f":3.8,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Крупа пшено","p":11.5,"source":"Таблица пользователя (ккал в таблице: 348)","aliases":["крупа пшено 1с вес а"]},"tbl-070":{"c":74,"f":1,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Крупа рисовая","p":7,"source":"Таблица пользователя (ккал в таблице: 333)","aliases":["крупа рисовая вес"]},"tbl-071":{"c":22,"f":1.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Кукуруза конс.","p":2.5,"source":"Таблица пользователя (ккал в таблице: 112)","aliases":["кукуруза конс фас ж б"]},"tbl-072":{"c":12.2,"f":48.7,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Кунжут белый","p":19.4,"source":"Таблица пользователя (ккал в таблице: 565)","aliases":["кунжут белый вес а"]},"tbl-073":{"c":1.5,"f":20,"kind":"table","loss":{"bake":20,"boil":10,"cold":0,"fry":25,"stew":20},"name":"Купат куриный","p":13,"source":"Таблица пользователя (ккал в таблице: 238)"},"tbl-074":{"c":1,"f":28,"kind":"table","loss":{"bake":20,"boil":10,"cold":0,"fry":25,"stew":20},"name":"Купат свиной","p":11.5,"source":"Таблица пользователя (ккал в таблице: 302)"},"tbl-075":{"c":44,"f":3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Куркума молотая","p":8,"source":"Таблица пользователя (ккал в таблице: 235)","aliases":["куркума молотая вес"]},"tbl-076":{"c":48.5,"f":8.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Лавровый лист","p":7.6,"source":"Таблица пользователя (ккал в таблице: 313)","aliases":["лавровый лист сух фас 20г бум пак"]},"tbl-077":{"c":3,"f":0.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":40,"fry":null,"stew":null},"name":"Лимон","p":0.9,"source":"Таблица пользователя (ккал в таблице: 16)"},"tbl-078":{"c":0,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Лимонная кислота","p":0,"source":"Таблица пользователя (ккал в таблице: 0)","aliases":["лимонная кислота сух фас 50г бум пак"]},"tbl-079":{"c":0,"f":8.1,"kind":"table","loss":{"bake":20,"boil":20,"cold":35,"fry":25,"stew":null},"name":"Лосось с/м","p":20,"source":"Таблица пользователя (ккал в таблице: 153)","aliases":["лось см"]},"tbl-080":{"c":0,"f":12,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Лосось слабосоленый (СС)","p":22,"source":"Таблица пользователя (ккал в таблице: 202)","aliases":["лось сс"]},"tbl-081":{"c":3.5,"f":0.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":20,"fry":null,"stew":null},"name":"Лук зеленый свежий","p":1.3,"source":"Таблица пользователя (ккал в таблице: 20)","aliases":["лук зеленый свеж цел н очищ н мыт вес"]},"tbl-082":{"c":8.2,"f":0.2,"kind":"table","loss":{"bake":10,"boil":null,"cold":16,"fry":30,"stew":15},"name":"Лук репчатый свежий","p":1.4,"source":"Таблица пользователя (ккал в таблице: 41)","aliases":["лук репчатый свеж цел н очищ н мыт вес"]},"tbl-084":{"c":30,"f":8,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":15,"stew":null},"name":"Луковые кольца (зам.)","p":3,"source":"Таблица пользователя (ккал в таблице: 200)","aliases":["луковые кольца"]},"tbl-085":{"c":3,"f":67,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Майонез","p":1.1,"source":"Таблица пользователя (ккал в таблице: 619)","aliases":["майонез фас 760г ведро а"]},"tbl-086":{"c":23.8,"f":41,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Мак пищевой","p":17.5,"source":"Таблица пользователя (ккал в таблице: 536)","aliases":["мак пищевой вес"]},"tbl-087":{"c":70,"f":2,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Макароны \"Лапша домашняя\"","p":11,"source":"Таблица пользователя (ккал в таблице: 340)","aliases":["макаронные изделия лапша домашняя вес"]},"tbl-088":{"c":72,"f":1.1,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Макароны (бантики)","p":10.4,"source":"Таблица пользователя (ккал в таблице: 337)","aliases":["макаронные изделия бантики вес"]},"tbl-089":{"c":74,"f":1,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Макароны (вермишель)","p":10,"source":"Таблица пользователя (ккал в таблице: 345)","aliases":["макаронные изделия вермишель вес а"]},"tbl-090":{"c":71,"f":1.2,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Макароны (рожки, перья)","p":10.5,"source":"Таблица пользователя (ккал в таблице: 338)","aliases":["макаронные изделия рожки перья вес а"]},"tbl-091":{"c":72.5,"f":1.1,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Макароны (спагетти)","p":10.5,"source":"Таблица пользователя (ккал в таблице: 341)","aliases":["макаронные изделия спагетти вес а"]},"tbl-092":{"c":1,"f":60,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Маргарин столовый 60%","p":0.5,"source":"Таблица пользователя (ккал в таблице: 546)","aliases":["маргарин столовый вес 60"]},"tbl-093":{"c":5.5,"f":16,"kind":"table","loss":{"bake":null,"boil":null,"cold":10,"fry":null,"stew":null},"name":"Маслины конс.","p":1.8,"source":"Таблица пользователя (ккал в таблице: 175)","aliases":["маслины конс фас 400г ж б"]},"tbl-094":{"c":0,"f":99.9,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Масло горчичное","p":0,"source":"Таблица пользователя (ккал в таблице: 899)","aliases":["масло горчичное фас пл бут"]},"tbl-096":{"c":1.3,"f":72.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Масло сладко-сливочное 72,5%","p":0.8,"source":"Таблица пользователя (ккал в таблице: 665)","aliases":["масло сладко сливочное н сол вес 72 5"]},"tbl-097":{"c":80.2,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Мед","p":0.8,"source":"Таблица пользователя (ккал в таблице: 328)","aliases":["мед вес а"]},"tbl-098":{"c":0,"f":0.9,"kind":"table","loss":{"bake":15,"boil":20,"cold":45,"fry":20,"stew":null},"name":"Минтай б/г с/м","p":15.9,"source":"Таблица пользователя (ккал в таблице: 72)","aliases":["минтай б г с м фас а"]},"tbl-099":{"c":4.7,"f":2.5,"kind":"table","loss":{"bake":null,"boil":5,"cold":0,"fry":null,"stew":null},"name":"Молоко питьевое 2,5%","p":2.8,"source":"Таблица пользователя (ккал в таблице: 53)","aliases":["молоко питьевое фас 2 5"]},"tbl-100":{"c":56,"f":8,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Молоко сгущеное 7%","p":6.8,"source":"Таблица пользователя (ккал в таблице: 324)","aliases":["молоко сгущеное вес пл бут 7"]},"tbl-101":{"c":4.7,"f":3.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Молоко ультрапаст. 3,2%","p":3,"source":"Таблица пользователя (ккал в таблице: 59)","aliases":["молоко ультрапастеризованное нормализованное фас 3 2"]},"tbl-102":{"c":6.9,"f":0.1,"kind":"table","loss":{"bake":20,"boil":8,"cold":0,"fry":30,"stew":20},"name":"Морковь свеж. очищ. вак.","p":1.3,"source":"Таблица пользователя (ккал в таблице: 34)","aliases":["морковь свеж цел очищ вес вак"]},"tbl-103":{"c":70,"f":1.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Мука пшеничная в/с","p":10.3,"source":"Таблица пользователя (ккал в таблице: 332)","aliases":["мука пшеничная хлебопекарная в с вес а"]},"tbl-104":{"c":4.5,"f":7,"kind":"table","loss":{"bake":null,"boil":null,"cold":5,"fry":null,"stew":null},"name":"Облепиха с/м","p":0.9,"source":"Таблица пользователя (ккал в таблице: 80)","aliases":["облепиха вес с м цел"]},"tbl-105":{"c":2.5,"f":0.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":5,"fry":null,"stew":null},"name":"Огурец свежий","p":0.8,"source":"Таблица пользователя (ккал в таблице: 14)","aliases":["огурец свеж цел н очищ н мыт вес"]},"tbl-106":{"c":1.2,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Огурец солёный","p":0.8,"source":"Таблица пользователя (ккал в таблице: 11)","aliases":["огурец сол цел фас ведро"]},"tbl-107":{"c":0,"f":8,"kind":"table","loss":{"bake":20,"boil":30,"cold":8,"fry":25,"stew":30},"name":"Окорочок куриный б/к","p":17.5,"source":"Таблица пользователя (ккал в таблице: 142)","aliases":["ококорок куриный б к"]},"tbl-108":{"c":34,"f":13,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Паприка красная сладкая","p":14,"source":"Таблица пользователя (ккал в таблице: 309)","aliases":["паприка красная сладкая вес"]},"tbl-109":{"c":73,"f":1,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Паста \"Ризони\"","p":10,"source":"Таблица пользователя (ккал в таблице: 340)"},"tbl-110":{"c":18,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Паста томатная конс.","p":4.8,"source":"Таблица пользователя (ккал в таблице: 99)","aliases":["паста томатная конс фас 1000г с б"]},"tbl-111":{"c":5.3,"f":0.1,"kind":"table","loss":{"bake":15,"boil":null,"cold":25,"fry":10,"stew":10},"name":"Перец болгарский красный свеж.","p":1.3,"source":"Таблица пользователя (ккал в таблице: 27)","aliases":["перец болгарский красный свеж цел н очищ н мыт вес"]},"tbl-112":{"c":30,"f":17,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Перец красный молотый","p":12,"source":"Таблица пользователя (ккал в таблице: 321)","aliases":["перец красный молотый фас бум пак кг"]},"tbl-114":{"c":6.3,"f":0.4,"kind":"table","loss":{"bake":null,"boil":null,"cold":20,"fry":null,"stew":null},"name":"Петрушка свежая","p":3.7,"source":"Таблица пользователя (ккал в таблице: 47)","aliases":["петрушка свеж цел н очищ н мыт вес"]},"tbl-115":{"c":4.7,"f":3.1,"kind":"table","loss":{"bake":30,"boil":35,"cold":5,"fry":30,"stew":35},"name":"Печень говяжья с/м","p":17.4,"source":"Таблица пользователя (ккал в таблице: 116)","aliases":["печень говяжья цел с м фас"]},"tbl-116":{"c":1.5,"f":5,"kind":"table","loss":{"bake":25,"boil":30,"cold":5,"fry":25,"stew":30},"name":"Печень куриная зам.","p":19,"source":"Таблица пользователя (ккал в таблице: 128)","aliases":["печень куриная зам вес"]},"tbl-117":{"c":38,"f":15,"kind":"table","loss":{"bake":10,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Пирожок слоеный с яблоком/апельсином 100г","p":4.5,"source":"Таблица пользователя (ккал в таблице: 305)","aliases":["пирожок слоеный с яблоком и апельсином 100г зам"]},"tbl-118":{"c":64,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Повидло","p":0.4,"source":"Таблица пользователя (ккал в таблице: 256)","aliases":["повидло вес"]},"tbl-119":{"c":3.9,"f":0.2,"kind":"table","loss":{"bake":15,"boil":null,"cold":2,"fry":null,"stew":5},"name":"Помидор свежий","p":0.9,"source":"Таблица пользователя (ккал в таблице: 22)","aliases":["помидор свеж цел н очищ н мыт вес"]},"tbl-120":{"c":95,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Посыпка кондитерская","p":0.5,"source":"Таблица пользователя (ккал в таблице: 380)"},"tbl-121":{"c":45,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Приправа для плова","p":10,"source":"Таблица пользователя (ккал в таблице: 265)","aliases":["приправа для плова суш фас пач"]},"tbl-122":{"c":30,"f":14,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Приправа карри","p":13,"source":"Таблица пользователя (ккал в таблице: 298)","aliases":["приправа карри молотая вес"]},"tbl-123":{"c":35,"f":4,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Приправа Хмели-Сунели","p":8,"source":"Таблица пользователя (ккал в таблице: 208)","aliases":["приправа хмели сунели суш фас пач"]},"tbl-124":{"c":25,"f":7,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Прованские травы","p":5,"source":"Таблица пользователя (ккал в таблице: 183)","aliases":["прованские травы сушеные вес"]},"tbl-125":{"c":3,"f":20,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Продукт плавленный","p":12,"source":"Таблица пользователя (ккал в таблице: 240)","aliases":["продукт плавленный фас пач а"]},"tbl-126":{"c":30,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Разрыхлитель теста","p":0.1,"source":"Таблица пользователя (ккал в таблице: 120)","aliases":["разрыхлитель теста фас пач"]},"tbl-127":{"c":3.4,"f":0.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":20,"fry":null,"stew":null},"name":"Редис свежий","p":1.2,"source":"Таблица пользователя (ккал в таблице: 19)","aliases":["редис свеж цел н очищ н мыт вес"]},"tbl-128":{"c":0,"f":18,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сардина конс. 245г","p":17,"source":"Таблица пользователя (ккал в таблице: 230)","aliases":["сардина конс фас 245 ж б"]},"tbl-129":{"c":99.8,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сахар-песок","p":0,"source":"Таблица пользователя (ккал в таблице: 399)","aliases":["сахар песок вес"]},"tbl-130":{"c":99.5,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сахарная пудра","p":0,"source":"Таблица пользователя (ккал в таблице: 398)","aliases":["сахарная пудра вес"]},"tbl-131":{"c":9,"f":0.1,"kind":"table","loss":{"bake":20,"boil":20,"cold":0,"fry":25,"stew":20},"name":"Свекла свеж. очищ. вак.","p":1.5,"source":"Таблица пользователя (ккал в таблице: 42)","aliases":["свекла свеж цел очищ вес вак"]},"tbl-132":{"c":0,"f":23,"kind":"table","loss":{"bake":30,"boil":35,"cold":3,"fry":30,"stew":40},"name":"Свинина карбонат б/к зам.","p":16,"source":"Таблица пользователя (ккал в таблице: 271)","aliases":["свинина карбонат б к замор вес"]},"tbl-133":{"c":0,"f":12.3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сельдь филе с/с","p":17.5,"source":"Таблица пользователя (ккал в таблице: 181)","aliases":["сельдь филе с с фас ведро а"]},"tbl-134":{"c":70,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сироп в ассортименте","p":0,"source":"Таблица пользователя (ккал в таблице: 280)","aliases":["сироп в ас те"]},"tbl-135":{"c":50,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сладкий чили (соус)","p":0.7,"source":"Таблица пользователя (ккал в таблице: 207)","aliases":["сладкий чили"]},"tbl-136":{"c":4,"f":22,"kind":"table","loss":{"bake":5,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сливки 22%","p":2.5,"source":"Таблица пользователя (ккал в таблице: 220)","aliases":["сливки ультрапак фас пач 22"]},"tbl-137":{"c":4,"f":10,"kind":"table","loss":{"bake":5,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сливки 10% (А)","p":3,"source":"Таблица пользователя (ккал в таблице: 118)","aliases":["сливки ультрапаст фас пач 10 а"]},"tbl-138":{"c":6,"f":0.3,"kind":"table","loss":{"bake":15,"boil":10,"cold":0,"fry":15,"stew":10},"name":"Смесь овощная Мексиканская зам.","p":2.5,"source":"Таблица пользователя (ккал в таблице: 38)","aliases":["смесь овощная мексиканская замор вес"]},"tbl-139":{"c":3.2,"f":15,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сметана 15%","p":2.8,"source":"Таблица пользователя (ккал в таблице: 159)","aliases":["сметана фас п п 15"]},"tbl-140":{"c":7.3,"f":0.4,"kind":"table","loss":{"bake":null,"boil":null,"cold":5,"fry":null,"stew":null},"name":"Смородина черная с/м","p":1,"source":"Таблица пользователя (ккал в таблице: 40)","aliases":["смородина черная с м цел вес"]},"tbl-141":{"c":3.5,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сок томатный","p":1,"source":"Таблица пользователя (ккал в таблице: 18)","aliases":["сок томатный фас 1л кор"]},"tbl-143":{"c":1.8,"f":22,"kind":"table","loss":{"bake":null,"boil":10,"cold":0,"fry":15,"stew":null},"name":"Сосиски Классические","p":10.5,"source":"Таблица пользователя (ккал в таблице: 248)","aliases":["сосиски классические вес"]},"tbl-144":{"c":35,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус Барбекю","p":1,"source":"Таблица пользователя (ккал в таблице: 148)","aliases":["соус барбекю вес а"]},"tbl-145":{"c":15,"f":10,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус горчичный","p":2,"source":"Таблица пользователя (ккал в таблице: 158)"},"tbl-146":{"c":12,"f":8,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус из черного перца","p":1.5,"source":"Таблица пользователя (ккал в таблице: 126)","aliases":["соус из черного перца фас пач а"]},"tbl-147":{"c":40,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус кисло-сладкий","p":0.5,"source":"Таблица пользователя (ккал в таблице: 164)","aliases":["соус кисло сладкий фас пач"]},"tbl-148":{"c":7,"f":3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус овощной ТТК751","p":1,"source":"Таблица пользователя (ккал в таблице: 59)"},"tbl-149":{"c":5,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус соевый","p":7,"source":"Таблица пользователя (ккал в таблице: 48)","aliases":["соус соевый фас а"]},"tbl-150":{"c":5,"f":18,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус Сырный","p":2,"source":"Таблица пользователя (ккал в таблице: 190)","aliases":["соус сырный вес"]},"tbl-151":{"c":20,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус Сэн-сой","p":1,"source":"Таблица пользователя (ккал в таблице: 129)","aliases":["соус сэн сой вес"]},"tbl-152":{"c":25,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус тыквенно-медовый №1","p":1,"source":"Таблица пользователя (ккал в таблице: 149)"},"tbl-153":{"c":38,"f":0.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус Унаги","p":1.5,"source":"Таблица пользователя (ккал в таблице: 158)","aliases":["соус унаги л"]},"tbl-154":{"c":48,"f":0.3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус Чили сладкий","p":0.5,"source":"Таблица пользователя (ккал в таблице: 196)","aliases":["соус чили сладкий фас пач а"]},"tbl-155":{"c":68,"f":2.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сухари панировочные","p":10,"source":"Таблица пользователя (ккал в таблице: 335)","aliases":["сухари панировочные вес а"]},"tbl-156":{"c":66,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сухофрукты (изюм)","p":2.5,"source":"Таблица пользователя (ккал в таблице: 280)","aliases":["сухофрукты изюм вес"]},"tbl-157":{"c":53,"f":0.3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сухофрукты (курага)","p":5.2,"source":"Таблица пользователя (ккал в таблице: 232)","aliases":["сухофрукты курага вес"]},"tbl-158":{"c":2,"f":22,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сыр \"Фетакса\" 45%","p":12,"source":"Таблица пользователя (ккал в таблице: 254)","aliases":["сыр фетакса вес 45"]},"tbl-159":{"c":2.5,"f":24,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сыр плавленный Дружба","p":11,"source":"Таблица пользователя (ккал в таблице: 268)","aliases":["сыр плавленный дружба вес а"]},"tbl-160":{"c":0,"f":29,"kind":"table","loss":{"bake":10,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сыр Российский 50%","p":23,"source":"Таблица пользователя (ккал в таблице: 353)","aliases":["сыр российский вес 50 а"]},"tbl-161":{"c":3.5,"f":25,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сыр творожный","p":7,"source":"Таблица пользователя (ккал в таблице: 267)","aliases":["сыр творожный вес"]},"tbl-162":{"c":25,"f":18,"kind":"table","loss":{"bake":10,"boil":null,"cold":0,"fry":10,"stew":null},"name":"Сырные палочки (зам.)","p":10,"source":"Таблица пользователя (ккал в таблице: 302)","aliases":["сырные палочки"]},"tbl-163":{"c":2,"f":9,"kind":"table","loss":{"bake":10,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Творог 9%","p":16.7,"source":"Таблица пользователя (ккал в таблице: 155)","aliases":["творог вес 9"]},"tbl-164":{"c":48,"f":10,"kind":"table","loss":{"bake":15,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Тесто сдобное","p":7,"source":"Таблица пользователя (ккал в таблице: 310)"},"tbl-165":{"c":42,"f":20,"kind":"table","loss":{"bake":15,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Тесто слоеное","p":6,"source":"Таблица пользователя (ккал в таблице: 372)"},"tbl-166":{"c":4.4,"f":0.1,"kind":"table","loss":{"bake":20,"boil":10,"cold":25,"fry":25,"stew":15},"name":"Тыква свежая","p":1,"source":"Таблица пользователя (ккал в таблице: 22)","aliases":["тыква свеж цел н очищ н мыт вес"]},"tbl-167":{"c":4.1,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":20,"fry":null,"stew":null},"name":"Укроп свежий","p":2.5,"source":"Таблица пользователя (ккал в таблице: 31)","aliases":["укроп свеж цел н очищ н мыт вес"]},"tbl-168":{"c":0.5,"f":15,"kind":"table","loss":{"bake":30,"boil":35,"cold":2,"fry":30,"stew":40},"name":"Фарш говяжий зам.","p":17,"source":"Таблица пользователя (ккал в таблице: 203)","aliases":["фарш говяжий замор вес"]},"tbl-169":{"c":8,"f":18,"kind":"table","loss":{"bake":30,"boil":35,"cold":0,"fry":30,"stew":40},"name":"Фарш для тефтелей 735","p":14,"source":"Таблица пользователя (ккал в таблице: 250)"},"tbl-170":{"c":0.5,"f":10,"kind":"table","loss":{"bake":25,"boil":30,"cold":2,"fry":25,"stew":35},"name":"Фарш куриный с/м","p":16,"source":"Таблица пользователя (ккал в таблице: 156)","aliases":["фарш куриный с м вес"]},"tbl-171":{"c":47,"f":2,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Фасоль сухая","p":21,"source":"Таблица пользователя (ккал в таблице: 290)","aliases":["фасоль вес"]},"tbl-172":{"c":15,"f":0.4,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Фасоль красная конс.","p":7.5,"source":"Таблица пользователя (ккал в таблице: 98)","aliases":["фасоль красная с с конс фас ж б"]},"tbl-173":{"c":3.6,"f":0.2,"kind":"table","loss":{"bake":12,"boil":10,"cold":5,"fry":12,"stew":10},"name":"Фасоль стручковая зам.","p":2,"source":"Таблица пользователя (ккал в таблице: 24)","aliases":["фасоль стручковая зам рез фас упак"]},"tbl-175":{"c":0,"f":1.5,"kind":"table","loss":{"bake":15,"boil":15,"cold":20,"fry":20,"stew":null},"name":"Филе морского языка с/м","p":16.5,"source":"Таблица пользователя (ккал в таблице: 80)","aliases":["филе морского языка с м вес а"]},"tbl-176":{"c":0,"f":3.8,"kind":"table","loss":{"bake":20,"boil":20,"cold":30,"fry":25,"stew":null},"name":"Форель","p":19.2,"source":"Таблица пользователя (ккал в таблице: 111)"},"tbl-177":{"c":40,"f":1.3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Хлеб бородинский","p":7,"source":"Таблица пользователя (ккал в таблице: 200)"},"tbl-178":{"c":48,"f":1,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Хлеб пшеничный сп.","p":8,"source":"Таблица пользователя (ккал в таблице: 238)","aliases":["хлеб пшен сп"]},"tbl-179":{"c":0.2,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Чай зеленый Гринфилд 1пак","p":0.5,"source":"Таблица пользователя (ккал в таблице: 3)"},"tbl-180":{"c":29.9,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":15,"fry":null,"stew":null},"name":"Чеснок свежий","p":6.5,"source":"Таблица пользователя (ккал в таблице: 149)","aliases":["чеснок свеж цел н очищ н мыт вес"]},"tbl-181":{"c":72,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Чеснок сушеный","p":16,"source":"Таблица пользователя (ккал в таблице: 356)","aliases":["чеснок сушеный вес"]},"tbl-182":{"c":0.1,"f":1,"kind":"table","loss":{"bake":25,"boil":20,"cold":5,"fry":30,"stew":20},"name":"Шампиньоны свежие","p":4.3,"source":"Таблица пользователя (ккал в таблице: 24)","aliases":["шампиньоны свеж цел н очищ н мыт вес"]},"tbl-183":{"c":9.8,"f":0.4,"kind":"table","loss":{"bake":10,"boil":null,"cold":10,"fry":null,"stew":5},"name":"Яблоко свежее","p":0.4,"source":"Таблица пользователя (ккал в таблице: 47)","aliases":["яблоко свеж цел н очищ н мыт вес"]},"tbl-184":{"c":0.2,"f":12.1,"kind":"table","loss":{"bake":30,"boil":35,"cold":8,"fry":null,"stew":35},"name":"Язык говяжий с/м","p":13.6,"source":"Таблица пользователя (ккал в таблице: 164)","aliases":["язык говяжий с м фас"]},"voda":{"c":0,"f":0,"kind":"table","name":"Вода питьевая","p":0,"source":"Принято 0","aliases":["вода питьевая","вода питьевая в хлеб"]},"yaytso":{"c":0.7,"f":11.5,"kind":"table","loss":{"bake":null,"boil":10,"cold":12,"fry":null,"stew":null},"name":"Яйцо куриное кат.1","p":12.7,"source":"Таблица пользователя (ккал в таблице: 157)","aliases":["яйца куриные","яйцо куриное кат 1 охл а"]}},"recipes":{}};window.KBZHU_RELEASE=1;window.KBZHU_BUILD=202612030237;window.KBZHU_URL="https://script.google.com/macros/s/AKfycbwZw800m1ZmF4tA5KXb4PcdbIvxwUeGg-A9hytwud8wHvq6v5Q_PKWDDD1Jcm1LR1yQsw/exec";</script>
+<script>window.KBZHU_SEED={"ings":{"baton":{"c":51.4,"f":2.9,"kind":"label","name":"Батон нарезной (хлеб пшеничный)","p":7.5,"source":"Этикетка: Батон нарезной, ООО «Сергиево-Посадский хлебокомбинат», 265 ккал на 100 г (фото пользователя)","aliases":["хлеб пшеничный"]},"file-kurinoe":{"c":0,"f":1.8,"kind":"table","loss":{"bake":20,"boil":25,"cold":2,"fry":20,"stew":30},"name":"Филе грудки ц/б с/м","p":22.3,"source":"Таблица пользователя: «Филе грудки ц/б с/м» принято как «Филе куриное» из ТТК №14 (ккал в таблице: 105)","aliases":["филе куриное зам","филе грудки ц б с м вес"]},"luk":{"c":8.2,"f":0.2,"kind":"table","loss":{"bake":10,"boil":null,"cold":0,"fry":30,"stew":15},"name":"Лук репчатый очищ. вак.","p":1.4,"source":"Таблица пользователя (ккал в таблице: 41)","aliases":["лук репчатый свеж цел очищ вак","лук репчатый свеж цел очищ вес вак"]},"maslo-podsolnechnoe":{"c":0,"f":99.9,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Масло подсолнечное раф.","p":0,"source":"Таблица пользователя (ккал в таблице: 899)","aliases":["масло подсолнечное раф дез","масло подсолнечное для смазки листов","масло подсолнечное раф дез фас пл бут"]},"perets":{"c":38.6,"f":3.3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Перец черный молотый","p":10,"source":"Таблица пользователя (ккал в таблице: 251)","aliases":["перец черный молотый","перец черный молотый фас 50г бум пак"]},"shea-govyadina":{"c":0,"f":7,"kind":"estimate","name":"Шея говяжья","p":20,"source":"Ориентир: значение для постной говядины, не сверено. Жирность шеи сильно влияет на результат, например 18,9 / 12,4 для более жирной","aliases":["шея говяжья зам"]},"sol":{"c":0,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соль поваренная","p":0,"source":"Таблица пользователя (ккал в таблице: 0)","aliases":["соль поваренная пищевая","соль поваренная пищевая помол 1 вес"]},"tbl-001":{"c":51,"f":1.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Багет","p":7.5,"source":"Таблица пользователя (ккал в таблице: 260)"},"tbl-002":{"c":0.8,"f":1.1,"kind":"table","loss":{"bake":10,"boil":20,"cold":45,"fry":null,"stew":null},"name":"Креветки (замороженные)","p":18.2,"source":"Таблица пользователя (ккал в таблице: 87)"},"tbl-003":{"c":3.5,"f":30,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сыр Креметто","p":6,"source":"Таблица пользователя (ккал в таблице: 310)"},"tbl-004":{"c":3.3,"f":2,"kind":"table","loss":{"bake":10,"boil":15,"cold":30,"fry":null,"stew":10},"name":"Мидии (замороженные)","p":11.5,"source":"Таблица пользователя (ккал в таблице: 77)"},"tbl-005":{"c":4,"f":0.4,"kind":"table","loss":{"bake":null,"boil":null,"cold":5,"fry":null,"stew":null},"name":"Микрозелень","p":2.5,"source":"Таблица пользователя (ккал в таблице: 30)"},"tbl-006":{"c":3.8,"f":0.2,"kind":"table","loss":{"bake":10,"boil":null,"cold":2,"fry":null,"stew":null},"name":"Помидоры черри","p":1.1,"source":"Таблица пользователя (ккал в таблице: 24)"},"tbl-007":{"c":0,"f":90,"kind":"table","loss":{"bake":null,"boil":null,"cold":2,"fry":null,"stew":null},"name":"Сало соленое","p":1.4,"source":"Таблица пользователя (ккал в таблице: 816)"},"tbl-008":{"c":0,"f":31,"kind":"table","loss":{"bake":35,"boil":35,"cold":15,"fry":35,"stew":40},"name":"Свинина (шея)","p":13.6,"source":"Таблица пользователя (ккал в таблице: 334)"},"tbl-009":{"c":0,"f":23,"kind":"table","loss":{"bake":30,"boil":35,"cold":30,"fry":30,"stew":40},"name":"Свиные ребра","p":14.5,"source":"Таблица пользователя (ккал в таблице: 265)"},"tbl-010":{"c":0,"f":1,"kind":"table","loss":{"bake":20,"boil":20,"cold":40,"fry":25,"stew":20},"name":"Тунец","p":23,"source":"Таблица пользователя (ккал в таблице: 101)"},"tbl-011":{"c":0,"f":32,"kind":"table","loss":{"bake":null,"boil":null,"cold":null,"fry":null,"stew":null},"name":"Шпроты консервированные","p":17.5,"source":"Таблица пользователя (ккал в таблице: 363)"},"tbl-012":{"c":14,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Ананас конс. фас ж/б","p":0.4,"source":"Таблица пользователя (ккал в таблице: 60)"},"tbl-013":{"c":8.1,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":30,"fry":null,"stew":null},"name":"Апельсин","p":0.9,"source":"Таблица пользователя (ккал в таблице: 36)"},"tbl-014":{"c":4.5,"f":0.1,"kind":"table","loss":{"bake":20,"boil":null,"cold":10,"fry":20,"stew":15},"name":"Баклажан свежий","p":1.2,"source":"Таблица пользователя (ккал в таблице: 24)","aliases":["баклажан свеж цел н очищ н мыт вес"]},"tbl-015":{"c":7.5,"f":6,"kind":"table","loss":{"bake":5,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Бешамель №649","p":3.5,"source":"Таблица пользователя (ккал в таблице: 96)"},"tbl-016":{"c":0.3,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Бульон куриный","p":2,"source":"Таблица пользователя (ккал в таблице: 15)"},"tbl-017":{"c":12.6,"f":0.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Ванилин фас 1,5г","p":0.1,"source":"Таблица пользователя (ккал в таблице: 51)","aliases":["ванилин фас 1 5г п п"]},"tbl-018":{"c":32,"f":4.5,"kind":"table","loss":{"bake":null,"boil":10,"cold":0,"fry":8,"stew":null},"name":"Вареники с картофелем зам.","p":5.5,"source":"Таблица пользователя (ккал в таблице: 190)","aliases":["вареники с картофелем замор вес"]},"tbl-019":{"c":33,"f":4,"kind":"table","loss":{"bake":null,"boil":10,"cold":0,"fry":8,"stew":null},"name":"Вареники с картофелем и луком зам.","p":5,"source":"Таблица пользователя (ккал в таблице: 188)","aliases":["вареники с картофелем и луком зам вес"]},"tbl-020":{"c":30,"f":7,"kind":"table","loss":{"bake":null,"boil":10,"cold":0,"fry":8,"stew":null},"name":"Вареники с творогом зам.","p":9,"source":"Таблица пользователя (ккал в таблице: 218)","aliases":["вареники с творогом зам вес"]},"tbl-021":{"c":1.5,"f":18,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Ветчина свиная \"Закусочная\"","p":14,"source":"Таблица пользователя (ккал в таблице: 224)","aliases":["ветчина свиная закусочная вес"]},"tbl-022":{"c":10.5,"f":0.3,"kind":"table","loss":{"bake":null,"boil":null,"cold":10,"fry":null,"stew":null},"name":"Вишня замор. цел.","p":0.8,"source":"Таблица пользователя (ккал в таблице: 50)","aliases":["вишня замор цел вес"]},"tbl-023":{"c":0,"f":14,"kind":"table","loss":{"bake":35,"boil":38,"cold":2,"fry":35,"stew":40},"name":"Говядина лопатка б/к с/м","p":18.6,"source":"Таблица пользователя (ккал в таблице: 200)","aliases":["говядина лопатка б к с м фас"]},"tbl-024":{"c":0,"f":6,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Горбуша в с/с конс.","p":20,"source":"Таблица пользователя (ккал в таблице: 134)","aliases":["горбуша в собственном соку конс фас 250г ж б"]},"tbl-025":{"c":49,"f":1.2,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Горох шлифованный колотый","p":23,"source":"Таблица пользователя (ккал в таблице: 299)","aliases":["горох шлифованный колотый 1с вес"]},"tbl-026":{"c":6.5,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Горошек зеленый конс.","p":3.1,"source":"Таблица пользователя (ккал в таблице: 40)","aliases":["горошек зеленый конс фас ж б"]},"tbl-027":{"c":12,"f":6.4,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Горчица","p":5.7,"source":"Таблица пользователя (ккал в таблице: 128)","aliases":["горчица вес а"]},"tbl-028":{"c":0.4,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Грибы резаные конс.","p":2.5,"source":"Таблица пользователя (ккал в таблице: 21)","aliases":["грибы резаные конс фас ж б"]},"tbl-029":{"c":0,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Грудка куриная копченая","p":18,"source":"Таблица пользователя (ккал в таблице: 117)","aliases":["грудка куриная копченая вес"]},"tbl-030":{"c":3,"f":17,"kind":"table","loss":{"bake":null,"boil":null,"cold":5,"fry":null,"stew":35},"name":"Гуляш из говядины с/м","p":15,"source":"Таблица пользователя (ккал в таблице: 225)","aliases":["гуляш из говядины с м вес"]},"tbl-031":{"c":62,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Джем \"Абрикос\"","p":0.5,"source":"Таблица пользователя (ккал в таблице: 250)","aliases":["джем абрикос конс вес"]},"tbl-032":{"c":63,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Джем \"Вишня\"","p":0.4,"source":"Таблица пользователя (ккал в таблице: 252)","aliases":["джем вишня конс вес"]},"tbl-033":{"c":62.5,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Джем в ассортименте","p":0.5,"source":"Таблица пользователя (ккал в таблице: 251)","aliases":["джем в ассортименте конс вес"]},"tbl-034":{"c":26,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":12,"stew":null},"name":"Дольки (картофельные, зам.)","p":2.3,"source":"Таблица пользователя (ккал в таблице: 160)","aliases":["дольки"]},"tbl-035":{"c":12,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Дрожжи хлебопекарные сухие","p":40,"source":"Таблица пользователя (ккал в таблице: 253)","aliases":["дрожжи хлебопекарные сух вес п п"]},"tbl-036":{"c":0.7,"f":0.4,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Желатин","p":87.2,"source":"Таблица пользователя (ккал в таблице: 355)"},"tbl-037":{"c":30,"f":12,"kind":"table","loss":{"bake":15,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Закрытая пицца с курицей и сыром зам.","p":10,"source":"Таблица пользователя (ккал в таблице: 270)","aliases":["закрытая пицца с курицей и сыром 100г зам"]},"tbl-038":{"c":5,"f":25,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Заправка с-т Класич ТТК979","p":1,"source":"Таблица пользователя (ккал в таблице: 240)"},"tbl-039":{"c":8,"f":8,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Зернистая горчица","p":6.5,"source":"Таблица пользователя (ккал в таблице: 130)"},"tbl-040":{"c":17,"f":22,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Зира","p":17.8,"source":"Таблица пользователя (ккал в таблице: 333)","aliases":["зира фас бум пак"]},"tbl-041":{"c":0,"f":15,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Икра лососевая зернистая","p":32,"source":"Таблица пользователя (ккал в таблице: 263)","aliases":["икра лососевая зернистая а"]},"tbl-042":{"c":4.6,"f":0.3,"kind":"table","loss":{"bake":20,"boil":null,"cold":15,"fry":20,"stew":15},"name":"Кабачок свежий","p":0.6,"source":"Таблица пользователя (ккал в таблице: 24)","aliases":["кабачок свеж цел н очищ н мыт вес"]},"tbl-043":{"c":0,"f":2.2,"kind":"table","loss":{"bake":null,"boil":20,"cold":30,"fry":25,"stew":null},"name":"Кальмар с/м","p":18,"source":"Таблица пользователя (ккал в таблице: 92)","aliases":["кальмар с м вес а"]},"tbl-044":{"c":4,"f":0.4,"kind":"table","loss":{"bake":15,"boil":10,"cold":5,"fry":15,"stew":10},"name":"Капуста брокколи с/м","p":2.8,"source":"Таблица пользователя (ккал в таблице: 28)","aliases":["капуста брокколи с м рез очищ вес"]},"tbl-045":{"c":2.2,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Капуста квашеная","p":1.8,"source":"Таблица пользователя (ккал в таблице: 19)","aliases":["капуста кваш фас ведро"]},"tbl-046":{"c":5.1,"f":0,"kind":"table","loss":{"bake":10,"boil":null,"cold":20,"fry":null,"stew":10},"name":"Капуста краснокочанная свеж.","p":1.3,"source":"Таблица пользователя (ккал в таблице: 26)","aliases":["капуста краснокочанная свеж цел н очищ н мыт вес"]},"tbl-047":{"c":3,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Капуста морская","p":0.9,"source":"Таблица пользователя (ккал в таблице: 18)"},"tbl-048":{"c":2,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":20,"fry":null,"stew":null},"name":"Капуста пекинская свеж.","p":1.2,"source":"Таблица пользователя (ккал в таблице: 16)","aliases":["капуста пекинская свеж цел н очищ н мыт вес"]},"tbl-049":{"c":4.7,"f":0.1,"kind":"table","loss":{"bake":15,"boil":10,"cold":20,"fry":20,"stew":15},"name":"Капуста свежая белокочанная","p":1.8,"source":"Таблица пользователя (ккал в таблице: 27)","aliases":["капуста свеж цел н очищ н мыт вес"]},"tbl-050":{"c":3.5,"f":0.3,"kind":"table","loss":{"bake":15,"boil":12,"cold":10,"fry":20,"stew":12},"name":"Капуста цветная с/м","p":2.5,"source":"Таблица пользователя (ккал в таблице: 26)","aliases":["капуста цветная с м рез очищ мыт вес"]},"tbl-051":{"c":16.3,"f":0.4,"kind":"table","loss":{"bake":20,"boil":10,"cold":28,"fry":30,"stew":15},"name":"Картофель свежий","p":2,"source":"Таблица пользователя (ккал в таблице: 77)","aliases":["картофель свеж цел н очищ н мыт вес"]},"tbl-052":{"c":16.3,"f":0.4,"kind":"table","loss":{"bake":20,"boil":10,"cold":0,"fry":30,"stew":15},"name":"Картофель свежий очищ. вак.","p":2,"source":"Таблица пользователя (ккал в таблице: 77)","aliases":["картофель свеж цел очищ вес вак"]},"tbl-053":{"c":26,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":12,"stew":null},"name":"Картофельные дольки (зам.)","p":2.3,"source":"Таблица пользователя (ккал в таблице: 160)","aliases":["картофельные дольки"]},"tbl-054":{"c":5,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Квас","p":0.2,"source":"Таблица пользователя (ккал в таблице: 20)","aliases":["квас фас пл бут"]},"tbl-055":{"c":23,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Кетчуп томатный","p":1.7,"source":"Таблица пользователя (ккал в таблице: 101)","aliases":["кетчуп томатный вес"]},"tbl-056":{"c":3.7,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":15,"fry":null,"stew":null},"name":"Кинза свежая","p":2.1,"source":"Таблица пользователя (ккал в таблице: 27)","aliases":["кинза свеж цел н очищ н мыт вес"]},"tbl-057":{"c":13,"f":18,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Кориандр сушёный","p":12,"source":"Таблица пользователя (ккал в таблице: 262)","aliases":["кориандр суш фас пач"]},"tbl-058":{"c":27.5,"f":1.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Корица молотая","p":3.9,"source":"Таблица пользователя (ккал в таблице: 247)","aliases":["корица молотая вес"]},"tbl-059":{"c":0,"f":4,"kind":"table","loss":{"bake":null,"boil":null,"cold":100,"fry":null,"stew":null},"name":"Кость говяжья с/м","p":2.5,"source":"Таблица пользователя (ккал в таблице: 46)","aliases":["кость говяжья с м вес"]},"tbl-060":{"c":0,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":100,"fry":null,"stew":null},"name":"Кость куриная с/м","p":3,"source":"Таблица пользователя (ккал в таблице: 57)","aliases":["кость куриная с м вес"]},"tbl-061":{"c":0,"f":4.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":100,"fry":null,"stew":null},"name":"Кость пищевая с/м","p":2.8,"source":"Таблица пользователя (ккал в таблице: 52)","aliases":["кость пищевая с м вес"]},"tbl-062":{"c":15,"f":4,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Крабовые палочки зам.","p":7,"source":"Таблица пользователя (ккал в таблице: 124)","aliases":["крабовые палочки зам кор"]},"tbl-063":{"c":0,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Краситель пищевой","p":0,"source":"Таблица пользователя (ккал в таблице: 0)","aliases":["краситель пищевой вес пач"]},"tbl-064":{"c":79.6,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Крахмал","p":0.1,"source":"Таблица пользователя (ккал в таблице: 318)","aliases":["крахмал сух вес"]},"tbl-065":{"c":69,"f":1.3,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Крупа булгур","p":12.3,"source":"Таблица пользователя (ккал в таблице: 342)","aliases":["крупа булгур фас пач"]},"tbl-066":{"c":62.1,"f":3.3,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Крупа гречневая ядрица","p":12.6,"source":"Таблица пользователя (ккал в таблице: 335)","aliases":["крупа гречневая ядрица вес"]},"tbl-067":{"c":60,"f":6,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Крупа овсяная","p":12,"source":"Таблица пользователя (ккал в таблице: 342)","aliases":["крупа овсяная вес а"]},"tbl-068":{"c":66,"f":1.1,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Крупа перловая","p":9.3,"source":"Таблица пользователя (ккал в таблице: 315)","aliases":["крупа перловая 1с вес"]},"tbl-069":{"c":66.5,"f":3.8,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Крупа пшено","p":11.5,"source":"Таблица пользователя (ккал в таблице: 348)","aliases":["крупа пшено 1с вес а"]},"tbl-070":{"c":74,"f":1,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Крупа рисовая","p":7,"source":"Таблица пользователя (ккал в таблице: 333)","aliases":["крупа рисовая вес"]},"tbl-071":{"c":22,"f":1.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Кукуруза конс.","p":2.5,"source":"Таблица пользователя (ккал в таблице: 112)","aliases":["кукуруза конс фас ж б"]},"tbl-072":{"c":12.2,"f":48.7,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Кунжут белый","p":19.4,"source":"Таблица пользователя (ккал в таблице: 565)","aliases":["кунжут белый вес а"]},"tbl-073":{"c":1.5,"f":20,"kind":"table","loss":{"bake":20,"boil":10,"cold":0,"fry":25,"stew":20},"name":"Купат куриный","p":13,"source":"Таблица пользователя (ккал в таблице: 238)"},"tbl-074":{"c":1,"f":28,"kind":"table","loss":{"bake":20,"boil":10,"cold":0,"fry":25,"stew":20},"name":"Купат свиной","p":11.5,"source":"Таблица пользователя (ккал в таблице: 302)"},"tbl-075":{"c":44,"f":3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Куркума молотая","p":8,"source":"Таблица пользователя (ккал в таблице: 235)","aliases":["куркума молотая вес"]},"tbl-076":{"c":48.5,"f":8.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Лавровый лист","p":7.6,"source":"Таблица пользователя (ккал в таблице: 313)","aliases":["лавровый лист сух фас 20г бум пак"]},"tbl-077":{"c":3,"f":0.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":40,"fry":null,"stew":null},"name":"Лимон","p":0.9,"source":"Таблица пользователя (ккал в таблице: 16)"},"tbl-078":{"c":0,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Лимонная кислота","p":0,"source":"Таблица пользователя (ккал в таблице: 0)","aliases":["лимонная кислота сух фас 50г бум пак"]},"tbl-079":{"c":0,"f":8.1,"kind":"table","loss":{"bake":20,"boil":20,"cold":35,"fry":25,"stew":null},"name":"Лосось с/м","p":20,"source":"Таблица пользователя (ккал в таблице: 153)","aliases":["лось см"]},"tbl-080":{"c":0,"f":12,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Лосось слабосоленый (СС)","p":22,"source":"Таблица пользователя (ккал в таблице: 202)","aliases":["лось сс"]},"tbl-081":{"c":3.5,"f":0.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":20,"fry":null,"stew":null},"name":"Лук зеленый свежий","p":1.3,"source":"Таблица пользователя (ккал в таблице: 20)","aliases":["лук зеленый свеж цел н очищ н мыт вес"]},"tbl-082":{"c":8.2,"f":0.2,"kind":"table","loss":{"bake":10,"boil":null,"cold":16,"fry":30,"stew":15},"name":"Лук репчатый свежий","p":1.4,"source":"Таблица пользователя (ккал в таблице: 41)","aliases":["лук репчатый свеж цел н очищ н мыт вес"]},"tbl-084":{"c":30,"f":8,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":15,"stew":null},"name":"Луковые кольца (зам.)","p":3,"source":"Таблица пользователя (ккал в таблице: 200)","aliases":["луковые кольца"]},"tbl-085":{"c":3,"f":67,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Майонез","p":1.1,"source":"Таблица пользователя (ккал в таблице: 619)","aliases":["майонез фас 760г ведро а"]},"tbl-086":{"c":23.8,"f":41,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Мак пищевой","p":17.5,"source":"Таблица пользователя (ккал в таблице: 536)","aliases":["мак пищевой вес"]},"tbl-087":{"c":70,"f":2,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Макароны \"Лапша домашняя\"","p":11,"source":"Таблица пользователя (ккал в таблице: 340)","aliases":["макаронные изделия лапша домашняя вес"]},"tbl-088":{"c":72,"f":1.1,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Макароны (бантики)","p":10.4,"source":"Таблица пользователя (ккал в таблице: 337)","aliases":["макаронные изделия бантики вес"]},"tbl-089":{"c":74,"f":1,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Макароны (вермишель)","p":10,"source":"Таблица пользователя (ккал в таблице: 345)","aliases":["макаронные изделия вермишель вес а"]},"tbl-090":{"c":71,"f":1.2,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Макароны (рожки, перья)","p":10.5,"source":"Таблица пользователя (ккал в таблице: 338)","aliases":["макаронные изделия рожки перья вес а"]},"tbl-091":{"c":72.5,"f":1.1,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Макароны (спагетти)","p":10.5,"source":"Таблица пользователя (ккал в таблице: 341)","aliases":["макаронные изделия спагетти вес а"]},"tbl-092":{"c":1,"f":60,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Маргарин столовый 60%","p":0.5,"source":"Таблица пользователя (ккал в таблице: 546)","aliases":["маргарин столовый вес 60"]},"tbl-093":{"c":5.5,"f":16,"kind":"table","loss":{"bake":null,"boil":null,"cold":10,"fry":null,"stew":null},"name":"Маслины конс.","p":1.8,"source":"Таблица пользователя (ккал в таблице: 175)","aliases":["маслины конс фас 400г ж б"]},"tbl-094":{"c":0,"f":99.9,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Масло горчичное","p":0,"source":"Таблица пользователя (ккал в таблице: 899)","aliases":["масло горчичное фас пл бут"]},"tbl-096":{"c":1.3,"f":72.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Масло сладко-сливочное 72,5%","p":0.8,"source":"Таблица пользователя (ккал в таблице: 665)","aliases":["масло сладко сливочное н сол вес 72 5"]},"tbl-097":{"c":80.2,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Мед","p":0.8,"source":"Таблица пользователя (ккал в таблице: 328)","aliases":["мед вес а"]},"tbl-098":{"c":0,"f":0.9,"kind":"table","loss":{"bake":15,"boil":20,"cold":45,"fry":20,"stew":null},"name":"Минтай б/г с/м","p":15.9,"source":"Таблица пользователя (ккал в таблице: 72)","aliases":["минтай б г с м фас а"]},"tbl-099":{"c":4.7,"f":2.5,"kind":"table","loss":{"bake":null,"boil":5,"cold":0,"fry":null,"stew":null},"name":"Молоко питьевое 2,5%","p":2.8,"source":"Таблица пользователя (ккал в таблице: 53)","aliases":["молоко питьевое фас 2 5"]},"tbl-100":{"c":56,"f":8,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Молоко сгущеное 7%","p":6.8,"source":"Таблица пользователя (ккал в таблице: 324)","aliases":["молоко сгущеное вес пл бут 7"]},"tbl-101":{"c":4.7,"f":3.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Молоко ультрапаст. 3,2%","p":3,"source":"Таблица пользователя (ккал в таблице: 59)","aliases":["молоко ультрапастеризованное нормализованное фас 3 2"]},"tbl-102":{"c":6.9,"f":0.1,"kind":"table","loss":{"bake":20,"boil":8,"cold":0,"fry":30,"stew":20},"name":"Морковь свеж. очищ. вак.","p":1.3,"source":"Таблица пользователя (ккал в таблице: 34)","aliases":["морковь свеж цел очищ вес вак"]},"tbl-103":{"c":70,"f":1.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Мука пшеничная в/с","p":10.3,"source":"Таблица пользователя (ккал в таблице: 332)","aliases":["мука пшеничная хлебопекарная в с вес а"]},"tbl-104":{"c":4.5,"f":7,"kind":"table","loss":{"bake":null,"boil":null,"cold":5,"fry":null,"stew":null},"name":"Облепиха с/м","p":0.9,"source":"Таблица пользователя (ккал в таблице: 80)","aliases":["облепиха вес с м цел"]},"tbl-105":{"c":2.5,"f":0.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":5,"fry":null,"stew":null},"name":"Огурец свежий","p":0.8,"source":"Таблица пользователя (ккал в таблице: 14)","aliases":["огурец свеж цел н очищ н мыт вес"]},"tbl-106":{"c":1.2,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Огурец солёный","p":0.8,"source":"Таблица пользователя (ккал в таблице: 11)","aliases":["огурец сол цел фас ведро"]},"tbl-107":{"c":0,"f":8,"kind":"table","loss":{"bake":20,"boil":30,"cold":8,"fry":25,"stew":30},"name":"Окорочок куриный б/к","p":17.5,"source":"Таблица пользователя (ккал в таблице: 142)","aliases":["ококорок куриный б к"]},"tbl-108":{"c":34,"f":13,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Паприка красная сладкая","p":14,"source":"Таблица пользователя (ккал в таблице: 309)","aliases":["паприка красная сладкая вес"]},"tbl-109":{"c":73,"f":1,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Паста \"Ризони\"","p":10,"source":"Таблица пользователя (ккал в таблице: 340)"},"tbl-110":{"c":18,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Паста томатная конс.","p":4.8,"source":"Таблица пользователя (ккал в таблице: 99)","aliases":["паста томатная конс фас 1000г с б"]},"tbl-111":{"c":5.3,"f":0.1,"kind":"table","loss":{"bake":15,"boil":null,"cold":25,"fry":10,"stew":10},"name":"Перец болгарский красный свеж.","p":1.3,"source":"Таблица пользователя (ккал в таблице: 27)","aliases":["перец болгарский красный свеж цел н очищ н мыт вес"]},"tbl-112":{"c":30,"f":17,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Перец красный молотый","p":12,"source":"Таблица пользователя (ккал в таблице: 321)","aliases":["перец красный молотый фас бум пак кг"]},"tbl-114":{"c":6.3,"f":0.4,"kind":"table","loss":{"bake":null,"boil":null,"cold":20,"fry":null,"stew":null},"name":"Петрушка свежая","p":3.7,"source":"Таблица пользователя (ккал в таблице: 47)","aliases":["петрушка свеж цел н очищ н мыт вес"]},"tbl-115":{"c":4.7,"f":3.1,"kind":"table","loss":{"bake":30,"boil":35,"cold":5,"fry":30,"stew":35},"name":"Печень говяжья с/м","p":17.4,"source":"Таблица пользователя (ккал в таблице: 116)","aliases":["печень говяжья цел с м фас"]},"tbl-116":{"c":1.5,"f":5,"kind":"table","loss":{"bake":25,"boil":30,"cold":5,"fry":25,"stew":30},"name":"Печень куриная зам.","p":19,"source":"Таблица пользователя (ккал в таблице: 128)","aliases":["печень куриная зам вес"]},"tbl-117":{"c":38,"f":15,"kind":"table","loss":{"bake":10,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Пирожок слоеный с яблоком/апельсином 100г","p":4.5,"source":"Таблица пользователя (ккал в таблице: 305)","aliases":["пирожок слоеный с яблоком и апельсином 100г зам"]},"tbl-118":{"c":64,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Повидло","p":0.4,"source":"Таблица пользователя (ккал в таблице: 256)","aliases":["повидло вес"]},"tbl-119":{"c":3.9,"f":0.2,"kind":"table","loss":{"bake":15,"boil":null,"cold":2,"fry":null,"stew":5},"name":"Помидор свежий","p":0.9,"source":"Таблица пользователя (ккал в таблице: 22)","aliases":["помидор свеж цел н очищ н мыт вес"]},"tbl-120":{"c":95,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Посыпка кондитерская","p":0.5,"source":"Таблица пользователя (ккал в таблице: 380)"},"tbl-121":{"c":45,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Приправа для плова","p":10,"source":"Таблица пользователя (ккал в таблице: 265)","aliases":["приправа для плова суш фас пач"]},"tbl-122":{"c":30,"f":14,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Приправа карри","p":13,"source":"Таблица пользователя (ккал в таблице: 298)","aliases":["приправа карри молотая вес"]},"tbl-123":{"c":35,"f":4,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Приправа Хмели-Сунели","p":8,"source":"Таблица пользователя (ккал в таблице: 208)","aliases":["приправа хмели сунели суш фас пач"]},"tbl-124":{"c":25,"f":7,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Прованские травы","p":5,"source":"Таблица пользователя (ккал в таблице: 183)","aliases":["прованские травы сушеные вес"]},"tbl-125":{"c":3,"f":20,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Продукт плавленный","p":12,"source":"Таблица пользователя (ккал в таблице: 240)","aliases":["продукт плавленный фас пач а"]},"tbl-126":{"c":30,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Разрыхлитель теста","p":0.1,"source":"Таблица пользователя (ккал в таблице: 120)","aliases":["разрыхлитель теста фас пач"]},"tbl-127":{"c":3.4,"f":0.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":20,"fry":null,"stew":null},"name":"Редис свежий","p":1.2,"source":"Таблица пользователя (ккал в таблице: 19)","aliases":["редис свеж цел н очищ н мыт вес"]},"tbl-128":{"c":0,"f":18,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сардина конс. 245г","p":17,"source":"Таблица пользователя (ккал в таблице: 230)","aliases":["сардина конс фас 245 ж б"]},"tbl-129":{"c":99.8,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сахар-песок","p":0,"source":"Таблица пользователя (ккал в таблице: 399)","aliases":["сахар песок вес"]},"tbl-130":{"c":99.5,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сахарная пудра","p":0,"source":"Таблица пользователя (ккал в таблице: 398)","aliases":["сахарная пудра вес"]},"tbl-131":{"c":9,"f":0.1,"kind":"table","loss":{"bake":20,"boil":20,"cold":0,"fry":25,"stew":20},"name":"Свекла свеж. очищ. вак.","p":1.5,"source":"Таблица пользователя (ккал в таблице: 42)","aliases":["свекла свеж цел очищ вес вак"]},"tbl-132":{"c":0,"f":23,"kind":"table","loss":{"bake":30,"boil":35,"cold":3,"fry":30,"stew":40},"name":"Свинина карбонат б/к зам.","p":16,"source":"Таблица пользователя (ккал в таблице: 271)","aliases":["свинина карбонат б к замор вес"]},"tbl-133":{"c":0,"f":12.3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сельдь филе с/с","p":17.5,"source":"Таблица пользователя (ккал в таблице: 181)","aliases":["сельдь филе с с фас ведро а"]},"tbl-134":{"c":70,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сироп в ассортименте","p":0,"source":"Таблица пользователя (ккал в таблице: 280)","aliases":["сироп в ас те"]},"tbl-135":{"c":50,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сладкий чили (соус)","p":0.7,"source":"Таблица пользователя (ккал в таблице: 207)","aliases":["сладкий чили"]},"tbl-136":{"c":4,"f":22,"kind":"table","loss":{"bake":5,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сливки 22%","p":2.5,"source":"Таблица пользователя (ккал в таблице: 220)","aliases":["сливки ультрапак фас пач 22"]},"tbl-137":{"c":4,"f":10,"kind":"table","loss":{"bake":5,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сливки 10% (А)","p":3,"source":"Таблица пользователя (ккал в таблице: 118)","aliases":["сливки ультрапаст фас пач 10 а"]},"tbl-138":{"c":6,"f":0.3,"kind":"table","loss":{"bake":15,"boil":10,"cold":0,"fry":15,"stew":10},"name":"Смесь овощная Мексиканская зам.","p":2.5,"source":"Таблица пользователя (ккал в таблице: 38)","aliases":["смесь овощная мексиканская замор вес"]},"tbl-139":{"c":3.2,"f":15,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сметана 15%","p":2.8,"source":"Таблица пользователя (ккал в таблице: 159)","aliases":["сметана фас п п 15"]},"tbl-140":{"c":7.3,"f":0.4,"kind":"table","loss":{"bake":null,"boil":null,"cold":5,"fry":null,"stew":null},"name":"Смородина черная с/м","p":1,"source":"Таблица пользователя (ккал в таблице: 40)","aliases":["смородина черная с м цел вес"]},"tbl-141":{"c":3.5,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сок томатный","p":1,"source":"Таблица пользователя (ккал в таблице: 18)","aliases":["сок томатный фас 1л кор"]},"tbl-143":{"c":1.8,"f":22,"kind":"table","loss":{"bake":null,"boil":10,"cold":0,"fry":15,"stew":null},"name":"Сосиски Классические","p":10.5,"source":"Таблица пользователя (ккал в таблице: 248)","aliases":["сосиски классические вес"]},"tbl-144":{"c":35,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус Барбекю","p":1,"source":"Таблица пользователя (ккал в таблице: 148)","aliases":["соус барбекю вес а"]},"tbl-145":{"c":15,"f":10,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус горчичный","p":2,"source":"Таблица пользователя (ккал в таблице: 158)"},"tbl-146":{"c":12,"f":8,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус из черного перца","p":1.5,"source":"Таблица пользователя (ккал в таблице: 126)","aliases":["соус из черного перца фас пач а"]},"tbl-147":{"c":40,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус кисло-сладкий","p":0.5,"source":"Таблица пользователя (ккал в таблице: 164)","aliases":["соус кисло сладкий фас пач"]},"tbl-148":{"c":7,"f":3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус овощной ТТК751","p":1,"source":"Таблица пользователя (ккал в таблице: 59)"},"tbl-149":{"c":5,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус соевый","p":7,"source":"Таблица пользователя (ккал в таблице: 48)","aliases":["соус соевый фас а"]},"tbl-150":{"c":5,"f":18,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус Сырный","p":2,"source":"Таблица пользователя (ккал в таблице: 190)","aliases":["соус сырный вес"]},"tbl-151":{"c":20,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус Сэн-сой","p":1,"source":"Таблица пользователя (ккал в таблице: 129)","aliases":["соус сэн сой вес"]},"tbl-152":{"c":25,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус тыквенно-медовый №1","p":1,"source":"Таблица пользователя (ккал в таблице: 149)"},"tbl-153":{"c":38,"f":0.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус Унаги","p":1.5,"source":"Таблица пользователя (ккал в таблице: 158)","aliases":["соус унаги л"]},"tbl-154":{"c":48,"f":0.3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус Чили сладкий","p":0.5,"source":"Таблица пользователя (ккал в таблице: 196)","aliases":["соус чили сладкий фас пач а"]},"tbl-155":{"c":68,"f":2.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сухари панировочные","p":10,"source":"Таблица пользователя (ккал в таблице: 335)","aliases":["сухари панировочные вес а"]},"tbl-156":{"c":66,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сухофрукты (изюм)","p":2.5,"source":"Таблица пользователя (ккал в таблице: 280)","aliases":["сухофрукты изюм вес"]},"tbl-157":{"c":53,"f":0.3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сухофрукты (курага)","p":5.2,"source":"Таблица пользователя (ккал в таблице: 232)","aliases":["сухофрукты курага вес"]},"tbl-158":{"c":2,"f":22,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сыр \"Фетакса\" 45%","p":12,"source":"Таблица пользователя (ккал в таблице: 254)","aliases":["сыр фетакса вес 45"]},"tbl-159":{"c":2.5,"f":24,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сыр плавленный Дружба","p":11,"source":"Таблица пользователя (ккал в таблице: 268)","aliases":["сыр плавленный дружба вес а"]},"tbl-160":{"c":0,"f":29,"kind":"table","loss":{"bake":10,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сыр Российский 50%","p":23,"source":"Таблица пользователя (ккал в таблице: 353)","aliases":["сыр российский вес 50 а"]},"tbl-161":{"c":3.5,"f":25,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сыр творожный","p":7,"source":"Таблица пользователя (ккал в таблице: 267)","aliases":["сыр творожный вес"]},"tbl-162":{"c":25,"f":18,"kind":"table","loss":{"bake":10,"boil":null,"cold":0,"fry":10,"stew":null},"name":"Сырные палочки (зам.)","p":10,"source":"Таблица пользователя (ккал в таблице: 302)","aliases":["сырные палочки"]},"tbl-163":{"c":2,"f":9,"kind":"table","loss":{"bake":10,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Творог 9%","p":16.7,"source":"Таблица пользователя (ккал в таблице: 155)","aliases":["творог вес 9"]},"tbl-164":{"c":48,"f":10,"kind":"table","loss":{"bake":15,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Тесто сдобное","p":7,"source":"Таблица пользователя (ккал в таблице: 310)"},"tbl-165":{"c":42,"f":20,"kind":"table","loss":{"bake":15,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Тесто слоеное","p":6,"source":"Таблица пользователя (ккал в таблице: 372)"},"tbl-166":{"c":4.4,"f":0.1,"kind":"table","loss":{"bake":20,"boil":10,"cold":25,"fry":25,"stew":15},"name":"Тыква свежая","p":1,"source":"Таблица пользователя (ккал в таблице: 22)","aliases":["тыква свеж цел н очищ н мыт вес"]},"tbl-167":{"c":4.1,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":20,"fry":null,"stew":null},"name":"Укроп свежий","p":2.5,"source":"Таблица пользователя (ккал в таблице: 31)","aliases":["укроп свеж цел н очищ н мыт вес"]},"tbl-168":{"c":0.5,"f":15,"kind":"table","loss":{"bake":30,"boil":35,"cold":2,"fry":30,"stew":40},"name":"Фарш говяжий зам.","p":17,"source":"Таблица пользователя (ккал в таблице: 203)","aliases":["фарш говяжий замор вес"]},"tbl-169":{"c":8,"f":18,"kind":"table","loss":{"bake":30,"boil":35,"cold":0,"fry":30,"stew":40},"name":"Фарш для тефтелей 735","p":14,"source":"Таблица пользователя (ккал в таблице: 250)"},"tbl-170":{"c":0.5,"f":10,"kind":"table","loss":{"bake":25,"boil":30,"cold":2,"fry":25,"stew":35},"name":"Фарш куриный с/м","p":16,"source":"Таблица пользователя (ккал в таблице: 156)","aliases":["фарш куриный с м вес"]},"tbl-171":{"c":47,"f":2,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Фасоль сухая","p":21,"source":"Таблица пользователя (ккал в таблице: 290)","aliases":["фасоль вес"]},"tbl-172":{"c":15,"f":0.4,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Фасоль красная конс.","p":7.5,"source":"Таблица пользователя (ккал в таблице: 98)","aliases":["фасоль красная с с конс фас ж б"]},"tbl-173":{"c":3.6,"f":0.2,"kind":"table","loss":{"bake":12,"boil":10,"cold":5,"fry":12,"stew":10},"name":"Фасоль стручковая зам.","p":2,"source":"Таблица пользователя (ккал в таблице: 24)","aliases":["фасоль стручковая зам рез фас упак"]},"tbl-175":{"c":0,"f":1.5,"kind":"table","loss":{"bake":15,"boil":15,"cold":20,"fry":20,"stew":null},"name":"Филе морского языка с/м","p":16.5,"source":"Таблица пользователя (ккал в таблице: 80)","aliases":["филе морского языка с м вес а"]},"tbl-176":{"c":0,"f":3.8,"kind":"table","loss":{"bake":20,"boil":20,"cold":30,"fry":25,"stew":null},"name":"Форель","p":19.2,"source":"Таблица пользователя (ккал в таблице: 111)"},"tbl-177":{"c":40,"f":1.3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Хлеб бородинский","p":7,"source":"Таблица пользователя (ккал в таблице: 200)"},"tbl-178":{"c":48,"f":1,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Хлеб пшеничный сп.","p":8,"source":"Таблица пользователя (ккал в таблице: 238)","aliases":["хлеб пшен сп"]},"tbl-179":{"c":0.2,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Чай зеленый Гринфилд 1пак","p":0.5,"source":"Таблица пользователя (ккал в таблице: 3)"},"tbl-180":{"c":29.9,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":15,"fry":null,"stew":null},"name":"Чеснок свежий","p":6.5,"source":"Таблица пользователя (ккал в таблице: 149)","aliases":["чеснок свеж цел н очищ н мыт вес"]},"tbl-181":{"c":72,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Чеснок сушеный","p":16,"source":"Таблица пользователя (ккал в таблице: 356)","aliases":["чеснок сушеный вес"]},"tbl-182":{"c":0.1,"f":1,"kind":"table","loss":{"bake":25,"boil":20,"cold":5,"fry":30,"stew":20},"name":"Шампиньоны свежие","p":4.3,"source":"Таблица пользователя (ккал в таблице: 24)","aliases":["шампиньоны свеж цел н очищ н мыт вес"]},"tbl-183":{"c":9.8,"f":0.4,"kind":"table","loss":{"bake":10,"boil":null,"cold":10,"fry":null,"stew":5},"name":"Яблоко свежее","p":0.4,"source":"Таблица пользователя (ккал в таблице: 47)","aliases":["яблоко свеж цел н очищ н мыт вес"]},"tbl-184":{"c":0.2,"f":12.1,"kind":"table","loss":{"bake":30,"boil":35,"cold":8,"fry":null,"stew":35},"name":"Язык говяжий с/м","p":13.6,"source":"Таблица пользователя (ккал в таблице: 164)","aliases":["язык говяжий с м фас"]},"voda":{"c":0,"f":0,"kind":"table","name":"Вода питьевая","p":0,"source":"Принято 0","aliases":["вода питьевая","вода питьевая в хлеб"]},"yaytso":{"c":0.7,"f":11.5,"kind":"table","loss":{"bake":null,"boil":10,"cold":12,"fry":null,"stew":null},"name":"Яйцо куриное кат.1","p":12.7,"source":"Таблица пользователя (ккал в таблице: 157)","aliases":["яйца куриные","яйцо куриное кат 1 охл а"]}},"recipes":{}};window.KBZHU_RELEASE=1;window.KBZHU_BUILD=202612050859;window.KBZHU_URL="https://script.google.com/macros/s/AKfycbwZw800m1ZmF4tA5KXb4PcdbIvxwUeGg-A9hytwud8wHvq6v5Q_PKWDDD1Jcm1LR1yQsw/exec";</script>
 <script>
 (function(){
 'use strict';
@@ -4236,6 +4254,7 @@ function normPh(d){
     var pv=nn(x.pv);if(pv>0)e.pv=round4(pv);
     if(x.da)e.da=1;      /* цена посчитана при допущении «1 л = 1 кг» */
     if(Array.isArray(x.pn)&&x.pn.length)e.pn=x.pn.slice(0,12).map(function(n){return String(n).slice(0,120);});
+    if(Array.isArray(x.pu)&&x.pu.length)e.pu=x.pu.slice(0,12).map(function(u){return C1_UNIT_NAME[u]?u:'';});      /* этап 4 (необязательное): единица 1С каждой позиции, как pn */
     (Array.isArray(x.ln)?x.ln:[]).slice(0,600).forEach(function(l){
       if(!Array.isArray(l)||!isIso(l[0]))return;
       var si=Math.floor(Number(l[1])),pk=nn(l[2]),kg=nn(l[3]);
@@ -4262,9 +4281,10 @@ function phBuild(items,picks,o){
     var cv=c1Conv(it,pk.packG||0,pk.dens||0);
     if(!cv.ok){skipped++;return;}
     var e=byIng[pk.ing];
-    if(!e){e=byIng[pk.ing]={ing:pk.ing,nm:it.name,n:0,ln:[],pn:[]};order.push(pk.ing);}
+    if(!e){e=byIng[pk.ing]={ing:pk.ing,nm:it.name,n:0,ln:[],pn:[],pu:[]};order.push(pk.ing);}
     e.n++;if(pk.dAsm)e.da=1;
-    var pi=e.pn.length<12?e.pn.push(String(it.name||'').slice(0,120))-1:-1;   /* какая позиция 1С дала строку закупки: чтобы проверить, куда её отнесло */
+    var pi=e.pn.length<12?e.pn.push(String(it.name||'').slice(0,120))-1:-1;
+    if(pi>=0)e.pu[pi]=C1_UNIT_NAME[it.unit]?it.unit:'';   /* какая позиция 1С дала строку закупки: чтобы проверить, куда её отнесло */
     cv.lines.forEach(function(l){
       var s=l.sup||'без поставщика';
       if(!Object.prototype.hasOwnProperty.call(supIx,s)){supIx[s]=sup.length;sup.push(s);}
@@ -4275,6 +4295,7 @@ function phBuild(items,picks,o){
     var e=byIng[id],lines=e.ln.map(function(x){return{d:x[0],pk:x[2],kg:x[3]};}),pr=c1Pick(lines,o.rule||'avg');
     var r={ing:id,nm:e.nm+(e.n>1?' (+'+(e.n-1)+')':''),pr:round4(pr),ln:e.ln};
     if(e.pn.length>1)r.pn=e.pn;
+    if(e.pu.length&&e.pu.some(Boolean))r.pu=e.pu;
     if(e.da)r.da=1;
     if(o.base&&o.base[id]>0)r.pv=round4(o.base[id]);
     return r;
@@ -12732,7 +12753,7 @@ function usClick(act,b){
   return false;
 }
 /* единый номер выпуска: приложение (APP_REL) и скрипт общей базы (нужна версия не ниже SRV_NEED); обновление репозитория не обновляет скрипт */
-var APP_REL=100,SRV_NEED=28;
+var APP_REL=101,SRV_NEED=28;
 function syRelHtml(){
   var i=S.sy.info,v=i&&Number(i.v)||0;
   if(!syLinked()||!i||!syAdmin())return'';
@@ -14492,6 +14513,9 @@ function pickCommit(inp,v,q){
     else if(v==='__new__'){cx.ing='';cx.add=true;cx.skip=false;cx.how='new';cx.remember=false;}
     else{cx.ing=v;cx.add=false;cx.skip=false;cx.how=v?'manual':'none';cx.remember=!!v;}
     cx.edit=false;S.focusFk='c1i:'+cx.i;renderAll();
+  }else if(kind==='nmIng'){
+    if(!v||v===old||!S.ings[v]){pickClose(inp,true);return;}
+    nmRelink(String(inp.getAttribute('data-fk')||'').slice(4),v);
   }else if(kind==='ttkIng'){
     var ti=Number(inp.closest('.trow').getAttribute('data-i')),tx=S.ttk&&S.ttk.rows[ti];
     if(!tx){pickClose(inp,true);return;}
@@ -15433,6 +15457,7 @@ function c1Row(x){
   r.old=isNew?null:pricePerKg(S.ings[x.ing],curRegion());
   r.isNew=isNew;
   r.st=(isNew||x.sure||x.how==='manual')?'ok':'check';
+  if(r.st==='ok'&&!isNew&&c1MixMap()[x.ing])r.st='mix';      /* этап 4: разные позиции 1С на одно сырьё — без решения не загружаются */
   r.san=c1Sanity(cv.lines,r.pr,r.old);
   /* подозрительная цена не загружается, пока человек не подтвердит именно это значение или не исключит ошибочную строку */
   r.priceOk=x.okPr!=null&&r.pr!==null&&Math.abs(x.okPr-r.pr)<0.01;
@@ -15458,10 +15483,17 @@ function c1Start(parsed,fileName){
   if(!parsed.items.length||!parsed.lines){c1Reject(parsed.items.length?'В файле «'+fileName+'» нет строк закупок: '+parsed.items.length+' строк позиций без дат, цен и поставщиков. Такие строки как цены не загружаются.':'В файле «'+fileName+'» не нашлось позиций с закупками.',fileName);return;}
   S.c1Rej=null;
   var items=parsed.items.map(function(it,i){
+    /* этап 4: автоматически — только точное название, сохранённый синоним или решение человека; похожесть — только предложение */
+    var rz=nmResolve(it.name,it.unit);
+    if(rz&&rz.how==='conf')return{i:i,ing:rz.ing,how:'conf',score:1,guess:rz.ing,sure:true,remember:false,packUser:0,edit:false,add:false,skip:false,nmE:rz.e};
+    if(rz&&rz.how==='off')return{i:i,ing:'',how:'none',score:0,guess:'',sure:false,remember:false,packUser:0,edit:false,add:false,skip:false,nmE:rz.e};
     var mt=c1Match(it.name,S.ings),pick=mt.id,sure=false;
-    if(mt.how==='fuzzy'&&mt.score<0.6)pick='';
-    if(pick)sure=mt.how==='alias'||mt.how==='exact'||(mt.how==='fuzzy'&&mt.score>=0.8&&!mt.pct&&!mt.extra);
-    return{i:i,ing:pick,how:pick?mt.how:'none',score:mt.score,guess:mt.id,sure:sure,remember:sure&&mt.how==='fuzzy',packUser:0,edit:false,add:false,skip:false};
+    if(rz&&rz.how==='unit'){mt={id:rz.ing,how:'fuzzy',score:0};pick=rz.ing;}      /* решение было для другой единицы: только предложение */
+    if(mt.how==='fuzzy'&&mt.score<0.6&&!(rz&&rz.how==='unit'))pick='';
+    if(pick)sure=mt.how==='alias'||mt.how==='exact';
+    var cf=(pick&&mt.how==='alias')?nmConflict(it.name,S.ings[pick].name):[];
+    if(cf.length)sure=false;      /* синоним есть, но признаки различаются (сорт, состояние, жирность…): только с подтверждением */
+    return{i:i,ing:pick,how:pick?mt.how:'none',score:mt.score,guess:mt.id,sure:sure,remember:false,packUser:0,edit:false,add:false,skip:false,nmE:rz?rz.e:null,cf:cf};
   });
   var rule=lsGet('kbzhu:c1rule');
   S.c1={file:fileName,parsed:parsed,items:items,rule:PH_RULES[rule]?rule:'avg',open:null,objs:c1Objs(parsed),dropLegacy:true};
@@ -15532,10 +15564,27 @@ function pcSign(p){return p>0?'▲':(p<0?'▼':'=');}
 function pcCls(p){return p>=0.5?'up':(p<=-0.5?'dn':'eq');}
 function pcTxt(p){return p===null||p===undefined||!isFinite(p)?'':pcSign(Math.abs(p)<0.05?0:p)+' '+signed(p,1)+' %';}
 function c1StatHtml(st,x){
-  var m={ok:(x.add&&!x.ing)?['warn','Новое сырьё']:['ok',x.how==='alias'?'Запомнено':'Совпало'],check:['warn','Подтвердите'],price:['bad','Проверьте цену'],done:['ok','Загружено'],mass:['warn','Нужна масса'],dens:['warn','Нужна плотность'],none:['bad','Не найдено'],skip:['neutral','Не вносить'],empty:['neutral','Нет закупок']}[st];
+  var m={ok:(x.add&&!x.ing)?['warn','Новое сырьё']:['ok',x.how==='alias'?'Запомнено':(x.how==='conf'?'Подтверждено ранее':(x.how==='manual'?'Подтверждено':'Совпало'))],check:['warn','Требует решения'],mix:['bad','Требует решения'],price:['bad','Проверьте цену'],done:['ok','Загружено'],mass:['warn','Нужна масса'],dens:['warn','Нужна плотность'],none:['bad','Не найдено'],skip:['neutral','Не вносить'],empty:['neutral','Нет закупок']}[st];
   return'<span class="tstat '+m[0]+'">'+m[1]+'</span>';
 }
 /* несколько позиций 1С выбрали одно и то же сырьё: цена станет общей, а ошибка автоподбора незаметной */
+/* этап 4: группы, которые без решения не загружаются — несколько разных позиций 1С (название или единица) связаны с одним сырьём.
+   Учитываются только связи (точные, синонимы, подтверждённые), а не предложения по похожести. Одинаковые название и единица — не смешение */
+function c1MixMap(){
+  var t=S.c1,by={},out={};if(!t)return out;
+  t.items.forEach(function(x,i){
+    var it=t.parsed.items[i];
+    if(!x.ing||x.skip||x.add||!S.ings[x.ing]||!it.lines.length||!(x.sure||x.how==='manual'))return;
+    (by[x.ing]||(by[x.ing]=[])).push(i);
+  });
+  Object.keys(by).forEach(function(id){
+    var L=by[id],ks={};L.forEach(function(i){var it=t.parsed.items[i];ks[normKey(it.name)+'|'+it.unit]=1;});
+    if(Object.keys(ks).length<2)return;
+    if(L.every(function(i){var it=t.parsed.items[i],e=nmGet(it.name);return e&&e.s==='same'&&e.ing===id&&nmUnitOk(e,it.unit);}))return;
+    out[id]=L;
+  });
+  return out;
+}
 function c1Shared(){
   var t=S.c1,by={};
   if(!t)return{};
@@ -15573,7 +15622,10 @@ function c1RowHtml(i,r,optsHtml){
     sel=(((!x.ing)||r.st==='check')&&x.guess&&S.ings[x.guess]?'<span class="tsub">'+(x.ing?'Предложено: ':'Похоже: ')+'<b>'+esc(S.ings[x.guess].name)+'</b> <button class="btn mini" data-act="c1Take" data-edit data-i="'+i+'" title="Подтвердить это сырьё: цена загрузится и (если отмечено) название запомнится">Подтвердить</button></span>':'')
       +pickerHtml('c1Ing','c1i:'+i,x.add&&!x.ing?'':cur,'Сырьё из базы для «'+it.name+'»','Поиск по базе…','new|c1')+btns(true,true);
   }
-  if(x.ing&&!x.skip){
+  if(x.cf&&x.cf.length&&r.st==='check')sel+='<small class="warnt">синоним сохранён, но различается: '+esc(x.cf.join('; '))+'. Сам не связывается</small>';
+  if(x.nmE&&!x.ing&&!x.add&&!x.skip)sel+='<small class="muted">связь снята решением ('+esc(NM_ST[x.nmE.s]||x.nmE.s)+'), '+esc(x.nmE.by)+', '+esc(pfDate(x.nmE.at))+': выберите сырьё вручную</small>';
+  if(x.ing&&x.how==='conf'&&x.nmE)sel+='<small class="muted">решение: '+esc(NM_ST[x.nmE.s]||x.nmE.s)+', '+esc(x.nmE.by)+', '+esc(pfDate(x.nmE.at))+'</small>';
+  if(x.ing&&!x.skip&&r.st!=='mix'){
     var sh=c1Shared()[x.ing];
     if(sh)sel+='<small class="warnt c1sh">Это сырьё выбрано ещё у: '+sh.filter(function(j){return j!==i;}).slice(0,3).map(function(j){return esc(S.c1.parsed.items[j].name.replace(/\s+[-–]\s*(?:[-–]\s*)*$/,''));}).join('; ')+(sh.length>4?' и др.':'')+'. Цена станет общей: проверьте, что это одно и то же.</small>';
   }
@@ -15611,7 +15663,7 @@ function c1LinesHtml(i,x,it,r){
 function c1CardHtml(){
   var t=S.c1;if(!t)return'';
   var P=t.parsed,g=curRegion(),rows=t.items.map(c1Row);
-  var G={price:[],dens:[],mass:[],check:[],none:[],ok:[],empty:[],skip:[],'new':[],done:[]};
+  var G={price:[],dens:[],mass:[],check:[],mix:[],none:[],ok:[],empty:[],skip:[],'new':[],done:[]};
   rows.forEach(function(r,i){if(r.isNew&&r.st==='ok')G['new'].push(i);else G[r.st].push(i);});
   var ids=Object.keys(S.ings).sort(byName(S.ings));
   var optsHtml=ids.map(function(id){return'<option value="'+esc(id)+'">'+esc(S.ings[id].name||'Без названия')+'</option>';}).join('');
@@ -15626,19 +15678,21 @@ function c1CardHtml(){
     +'<p class="rgtag">Цены запишутся в регион «'+esc(regionName(g))+'»</p>'
     +'<dl class="kv"><div><dt>Период</dt><dd>'+(P.from?esc(c1DateRu(P.from)+' – '+c1DateRu(P.to)):'не найден')+'</dd></div><div><dt>Позиций</dt><dd>'+P.items.length+'</dd></div><div><dt>Закупок</dt><dd>'+nl+'</dd></div><div><dt>Поставщиков</dt><dd>'+Object.keys(sup).length+'</dd></div></dl>'
     +'<p class="hint" style="margin-top:10px">Файл «'+esc(t.file)+'»'+(P.wh?', склад «'+esc(P.wh)+'»':'')+'.</p>'
+    +nmCoverHtml(nmC1Cover(t,rows),'Покрытие выгрузки','Позиции без связи и требующие решения в базу и себестоимость не попадают; остальные загружаются: загрузка не блокируется.')
     +c1ObjsHtml(t)
     +'<div class="fgrid" style="margin-top:12px"><label class="field w280"><span class="lbl">Какую цену записать в базу</span><select data-act="c1Rule" data-edit data-fk="c1rule">'
     +Object.keys(PH_RULES).map(function(k){return'<option value="'+k+'"'+(k===t.rule?' selected':'')+'>'+PH_RULES[k]+'</option>';}).join('')+'</select></label>'
     +'<p class="hint" style="margin:0;align-self:end;flex:2 1 280px">'+C1_RULE_HINT[t.rule]+'</p></div>'
     +block('price','Проверьте цену: она сильно отличается от цены в базе или от других закупок. Сверьте с накладной, исключите ошибочную строку или подтвердите',G.price)
-    +block('dens','Нужна плотность: введите её или примите допущение «1 л = 1 кг» (цены этих позиций не загрузятся)',G.dens)+block('mass','Нужна масса штуки',G.mass)+block('check','Подтвердите соответствие: цены этих позиций не загрузятся, пока вы не подтвердите',G.check)+(G.none.length?'<div class="btns" style="margin:10px 0 4px"><button class="btn" data-act="c1NewAll" data-edit>＋ Добавить все ненайденные как новое сырьё · '+G.none.length+'</button></div>':'')
+    +block('dens','Нужна плотность: введите её или примите допущение «1 л = 1 кг» (цены этих позиций не загрузятся)',G.dens)+block('mass','Нужна масса штуки',G.mass)+c1MixHtml(rows,optsHtml)+block('check','Требуют решения: название похоже, но не совпадает полностью. Похожесть связи не создаёт: подтвердите, выберите другое сырьё или создайте новое',G.check)+(G.none.length?'<div class="btns" style="margin:10px 0 4px"><button class="btn" data-act="c1NewAll" data-edit>＋ Добавить все ненайденные как новое сырьё · '+G.none.length+'</button></div>'+c1NewAllPvHtml():'')
     +block('none','Не найдено в базе: выберите сырьё или добавьте как новое',G.none)+block('new','Будут добавлены как новое сырьё',G['new'])+block('ok','Совпали с базой',G.ok)+block('done','Уже загружено',G.done)+block('empty','Без закупок с ценой и количеством',G.empty)+block('skip','Не вносить: цены этих позиций не загрузятся',G.skip);
   var notes=[];
   if(!P.from)notes.push(['bad','В отчёте не найден период («Период: дд.мм.гггг - дд.мм.гггг»), загрузка невозможна. Сформируйте отчёт с указанием периода.']);
   if(P.total!==null)notes.push([P.ok?'good':'warn',P.ok?'Итог отчёта сошёлся с суммой по позициям: все строки распознаны.':'Итог отчёта ('+fmt(P.total,2)+') не сходится с суммой по позициям ('+fmt(P.sum,2)+'): часть строк могла не распознаться.']);
   P.issues.slice(0,4).forEach(function(s){if(!/^Итог отчёта/.test(s))notes.push(['warn',esc(s)]);});
   if(G.none.length)notes.push(['warn','Сырьё не выбрано в '+G.none.length+' позициях: их цены не загрузятся. Выберите сырьё из базы или добавьте как новое.']);
-  var shr=c1Shared(),shk=Object.keys(shr);
+  if(G.mix.length)notes.push(['bad','Несколько разных позиций 1С связаны с одним сырьём у '+G.mix.length+' поз.: без решения они не загрузятся и не усреднятся. Выберите «Это одно и то же», «Это разные позиции», «Отвязать» или создайте отдельное сырьё.']);
+  var shr=c1Shared(),shk=Object.keys(shr).filter(function(k){return!c1MixMap()[k];});
   if(shk.length)notes.push(['warn','Несколько позиций 1С отнесены к одному сырью ('+shk.length+'): '+shk.slice(0,3).map(function(k){return'«'+esc(S.ings[k].name)+'» ← '+shr[k].length+' поз.';}).join('; ')+(shk.length>3?' и др.':'')+'. Цена такого сырья будет общей; если позиции разные (например, красный и обычный лук), выберите для одной из них другое сырьё или «Новое».']);
   var nNew=rows.filter(function(r){return r.isNew;}).length;
   if(nNew)notes.push(['warn','Новое сырьё ('+nNew+') добавится в базу с нулевыми значениями КБЖУ и пометкой «Ориентир»; цена запишется в регион «'+esc(regionName(g))+'». Заполните КБЖУ на вкладке «КБЖУ и потери»: там же нормы потерь (х/о, варка и др.), они подставляются по справочнику, где название узнано, их стоит проверить.']);
@@ -15647,7 +15701,7 @@ function c1CardHtml(){
   if(nDa)notes.push(['warn','Принято допущение «1 л = 1 кг» у '+nDa+' позиций: цена за кг у них приблизительная, пометка сохранится в сырье и в расчётах себестоимости.']);
   if(G.price.length)notes.push(['bad','Подозрительная цена у '+G.price.length+' поз.: она не загрузится, пока вы не нажмёте «Цена верна», не исключите ошибочную закупку или не выберете «Не вносить». Так ошибка прихода (например, лук по 1000 ₽) не попадёт в себестоимость.']);
   if(G.mass.length)notes.push(['warn','У '+G.mass.length+' штучных позиций не указана масса штуки: без неё цену за килограмм не посчитать.']);
-  if(G.check.length)notes.push(['warn','Не подтверждено соответствие у '+G.check.length+' позиций: их цены не загрузятся. Подтвердите предложенное сырьё, выберите другое, создайте новое или нажмите «Не вносить».']);
+  if(G.check.length)notes.push(['warn','Требуют решения (похожее название) '+G.check.length+' позиций: их цены не загрузятся. Подтвердите предложенное сырьё, выберите другое, создайте новое или нажмите «Не вносить».']);
   notes.push(['good','К загрузке готово цен: '+ready+' из '+P.items.length+' (уверенные совпадения и подтверждённые вами). Цены региона «'+esc(regionName(g))+'» у этих позиций будут заменены, остальные не изменятся.']);
   if(P.from){
     var latest=0,pk0=phId(g,P.from,P.to);
@@ -15663,14 +15717,14 @@ function c1CardHtml(){
    В историю цен идут только уверенные совпадения и позиции, подтверждённые человеком; строки «Подтвердите» не загружаются */
 function c1Plan(dry){
   var t=S.c1,g=curRegion(),P=t.parsed,rows=t.items.map(c1Row),pkey=P.from?phId(g,P.from,P.to):'';
-  var pl={g:g,P:P,rows:rows,err:'',nNew:0,nConf:0,skipped:{price:0,check:0,none:0,mass:0,dens:0,empty:0,skip:0},built:[],changes:[],same:0,kept:0,mine:{},legacyDrop:'',ingOf:[],made:{},newName:{},rem:0};
+  var pl={g:g,P:P,rows:rows,err:'',nNew:0,nConf:0,skipped:{price:0,check:0,mix:0,none:0,mass:0,dens:0,empty:0,skip:0},built:[],changes:[],same:0,kept:0,mine:{},legacyDrop:'',ingOf:[],made:{},newName:{},rem:0};
   if(!pkey){pl.err='В отчёте не найден период';return pl;}
   rows.forEach(function(r){if(r.st==='ok')pl.nConf++;else if(pl.skipped[r.st]!==undefined)pl.skipped[r.st]++;});
   if(!pl.nConf){pl.err='Нечего загружать: нет подтверждённых позиций';return pl;}
   rows.forEach(function(r,i){
     var x=t.items[i];pl.ingOf[i]=x.ing;
     if(!r.isNew||r.st!=='ok')return;
-    var k=normKey(P.items[i].name);
+    var k=normKey(P.items[i].name)+'|'+P.items[i].unit;      /* этап 4: разные единицы — разное сырьё */
     if(!pl.made[k]){pl.made[k]=dry?('~'+k):addNewIng(P.items[i].name,'Добавлено из выгрузки 1С: значения КБЖУ не заполнены');pl.newName[pl.made[k]]=P.items[i].name;pl.nNew++;}
     pl.ingOf[i]=pl.made[k];
   });
@@ -15739,7 +15793,9 @@ function doC1Apply(){
     var x=t.items[i];
     if(!pl.picks[i])return;
     /* название запоминается только у подтверждённых позиций и только если отмечено «запомнить» */
-    if(r.st==='ok'&&x.remember&&x.how!=='alias'&&x.how!=='exact'){addAlias(pl.ingOf[i],P.items[i].name);rem++;}
+    if(r.st==='ok'&&x.remember&&x.how!=='alias'&&x.how!=='exact'&&x.how!=='conf'){addAlias(pl.ingOf[i],P.items[i].name);rem++;}
+    if(r.st==='ok'&&x.how==='manual'&&!r.isNew){var ne=nmGet(P.items[i].name);if(!ne||ne.ing!==pl.ingOf[i]||ne.s==='off'||ne.s==='sep')nmSet([{nm:P.items[i].name,u:P.items[i].unit}],'link',pl.ingOf[i],'подтверждено при загрузке цен','link');}
+    if(r.st==='ok'&&r.isNew){var ne2=nmGet(P.items[i].name);if(ne2&&ne2.ing!==pl.ingOf[i])nmSet([{nm:P.items[i].name,u:P.items[i].unit}],'own',pl.ingOf[i],'создано отдельное сырьё при загрузке цен','own');}      /* было «разные позиции» или «отвязано»: теперь своё сырьё */
     if(P.items[i].unit==='pc'&&x.packUser>0)c1MemoSet(P.items[i].name,x.packUser);
     if((r.st==='ok'||r.st==='done')&&S.ings[pl.ingOf[i]]&&(P.items[i].unit==='l'||P.items[i].unit==='ml')){
       var gi=S.ings[pl.ingOf[i]];
@@ -15754,7 +15810,7 @@ function doC1Apply(){
     if(failed)flash('История цен сохранена только у вас: в общую базу она не ушла'+((((S.sy.info&&S.sy.info.v)||0)<22)?'. Обновите скрипт общей базы до версии 22 (Личный кабинет)':''));
   });
   if(pl.legacyDrop)phDelete(pl.legacyDrop).then(function(ok){if(ok)renderAll();});
-  var nIng=Object.keys(pl.mine).length,open=pl.skipped.price+pl.skipped.check+pl.skipped.none+pl.skipped.mass+pl.skipped.dens;
+  var nIng=Object.keys(pl.mine).length,open=pl.skipped.price+pl.skipped.check+pl.skipped.mix+pl.skipped.none+pl.skipped.mass+pl.skipped.dens;
   /* загруженные позиции помечаем «Уже загружено»; неразобранные остаются в карточке: их можно подтвердить и загрузить позже */
   pl.rows.forEach(function(r,i){var x=t.items[i];if(r.st==='ok'){x.ing=pl.ingOf[i];x.done=true;if(r.isNew){x.add=false;x.how='manual';}}});
   if(open){t.confirm=false;t.open.done=false;}else S.c1=null;
@@ -15766,7 +15822,7 @@ function doC1Apply(){
 function c1ConfHtml(){
   var t=S.c1,pl=c1Plan(true),g=curRegion(),P=t.parsed;
   if(pl.err)return'<div class="c1conf" id="c1Conf"><p class="w-bad">'+esc(pl.err)+'</p><div class="btns"><button class="btn" data-act="c1Back">Назад к проверке</button></div></div>';
-  var sk=pl.skipped,nSk=sk.price+sk.check+sk.none+sk.mass+sk.dens+sk.empty+sk.skip;
+  var sk=pl.skipped,nSk=sk.price+sk.check+sk.mix+sk.none+sk.mass+sk.dens+sk.empty+sk.skip;
   var objs=pl.built.map(function(b){return esc(b.obj||'без указания объекта')+' ('+b.it.length+' поз.)';}).join('; ');
   var up=pl.changes.filter(function(c){return c.was!==null&&!c.same&&c.now>c.was;}).length,dn=pl.changes.filter(function(c){return c.was!==null&&!c.same&&c.now<c.was;}).length,nn=pl.changes.filter(function(c){return c.was===null;}).length;
   /* сверка всех позиций: сначала самые большие изменения, в конце без изменений; список целиком, без сокращения */
@@ -15775,8 +15831,8 @@ function c1ConfHtml(){
   var h='<div class="c1conf" id="c1Conf"><h3>Проверьте перед загрузкой</h3>'
     +'<dl class="kv"><div><dt>Регион</dt><dd>'+esc(regionName(g))+'</dd></div><div><dt>Объект</dt><dd>'+objs+'</dd></div><div><dt>Период</dt><dd>'+esc(c1DateRu(P.from)+' – '+c1DateRu(P.to))+'</dd></div>'
     +'<div><dt>Загрузится строк</dt><dd>'+pl.nConf+(pl.nNew?' (новое сырьё: '+pl.nNew+')':'')+'</dd></div>'
-    +'<div><dt>Не загрузится</dt><dd>'+nSk+(nSk?' ('+[sk.price?'цена не проверена '+sk.price:'',sk.check?'не подтверждено '+sk.check:'',sk.none?'не найдено '+sk.none:'',sk.mass?'нет массы штуки '+sk.mass:'',sk.skip?'не вносить '+sk.skip:'',sk.empty?'без закупок '+sk.empty:''].filter(Boolean).join(', ')+')':'')+'</dd></div></dl>';
-  if(nSk&&(sk.price||sk.check||sk.none||sk.mass||sk.dens))h+='<p class="hint">Неразобранные строки останутся в карточке: их можно подтвердить и загрузить позже.</p>';
+    +'<div><dt>Не загрузится</dt><dd>'+nSk+(nSk?' ('+[sk.price?'цена не проверена '+sk.price:'',sk.check?'не подтверждено '+sk.check:'',sk.mix?'смешанные, требуют решения '+sk.mix:'',sk.none?'не найдено '+sk.none:'',sk.mass?'нет массы штуки '+sk.mass:'',sk.skip?'не вносить '+sk.skip:'',sk.empty?'без закупок '+sk.empty:''].filter(Boolean).join(', ')+')':'')+'</dd></div></dl>';
+  if(nSk&&(sk.price||sk.check||sk.mix||sk.none||sk.mass||sk.dens))h+='<p class="hint">Неразобранные строки останутся в карточке: их можно подтвердить и загрузить позже.</p>';
   if(pl.nDens)h+='<p class="w-warn" style="margin:6px 0">Объём принят за массу (1 л = 1 кг, плотность не задана) у '+pl.nDens+' поз.: цена за кг у них приблизительная.</p>';
   h+='<p class="rgnote">Цены в базе: вырастут у <b>'+up+'</b> · снизятся у <b>'+dn+'</b> · новых <b>'+nn+'</b> · без изменений <b>'+pl.same+'</b>'+(pl.kept?' · не изменятся <b>'+pl.kept+'</b> (в базе цена за более поздний период'+(pl.pinned?' или закреплена вручную: '+pl.pinned:'')+')':'')+'</p><p class="hint">Правило: текущая цена сырья — из загрузки с самой поздней датой начала периода (при равном начале — с более поздним концом). Цену можно закрепить вручную в «Цены и динамика» → таблица цен.</p>';
   if(ch.length){
@@ -15925,6 +15981,7 @@ function pBuyHtml(){
   var shown=rows.filter(function(r){return!f||ok(r.obj)===f;}),kg=0,sm=0;
   shown.forEach(function(r){kg+=r.kg;sm+=r.kg*r.pk;});
   h='<section class="card pbuy" id="pBuyCard"><div class="pbuyhd"><h2>Закупки: '+esc(S.ings[id].name||'Без названия')+'</h2><button class="btn mini" data-act="pBuyX">Закрыть</button></div>';
+  h+=nmIngLinksHtml(id);
   if(!rows.length)return h+'<p class="muted">В загруженных выгрузках 1С закупок по этому сырью нет: цена введена вручную или взята из прайса.</p></section>';
   h+='<p class="hint">Какие строки выгрузок 1С отнесены к этому сырью: когда куплено, на какой объект (склад) и у кого. Если строка попала сюда по ошибке, найдите её по колонке «Позиция в 1С» и привяжите к нужному сырью при следующей загрузке.</p>';
   if(objs.length>1){
@@ -15941,9 +15998,10 @@ function pBuyHtml(){
   return h;
 }
 function pviewHtml(bs){
-  var v=S.pview==='an'?'an':(S.pview==='obj'?'obj':'tbl'),no=phObjects(pAllRaw()).length;
+  var v=S.pview==='an'?'an':(S.pview==='obj'?'obj':(S.pview==='nm'?'nm':'tbl')),no=phObjects(pAllRaw()).length,nmo=bs.length?nmCountOpen():0;
   return'<div class="segs" role="tablist" aria-label="Вид"><button class="seg" role="tab" data-act="pview" data-k="tbl" aria-selected="'+(v==='tbl')+'">Актуальные цены</button><button class="seg" role="tab" data-act="pview" data-k="an" aria-selected="'+(v==='an')+'">Анализ изменений'+(bs.length?' · '+bs.length:'')+'</button>'
-    +((no>=2||v==='obj')?'<button class="seg" role="tab" data-act="pview" data-k="obj" aria-selected="'+(v==='obj')+'">По объектам'+(no>=2?' · '+no:'')+'</button>':'')+'</div>';
+    +((no>=2||v==='obj')?'<button class="seg" role="tab" data-act="pview" data-k="obj" aria-selected="'+(v==='obj')+'">По объектам'+(no>=2?' · '+no:'')+'</button>':'')
+    +((bs.length||v==='nm')?'<button class="seg" role="tab" data-act="pview" data-k="nm" aria-selected="'+(v==='nm')+'">Смешанные номенклатуры'+(nmo?' · '+nmo:'')+'</button>':'')+'</div>';
 }
 function cloudPriceHtml(){
   return'<details class="pgroup cloud" id="cloudPrice"'+(S.cloudOpenP?' open':'')+'><summary>Прайс по ссылке (Google Таблица, CSV)</summary>'
@@ -15966,6 +16024,7 @@ function viewPrices(){
   h+=mxBoxHtml()+mxNoteHtml()+'<div class="pbar">'+pviewHtml(bs)+'</div>';
   if(S.pview==='an')return h+pAnHtml(bs)+regionsHtml();
   if(S.pview==='obj')return h+pObjHtml()+regionsHtml();
+  if(S.pview==='nm')return h+pBuyHtml()+nmViewHtml()+regionsHtml();
   h+='<div class="tools"><label class="field grow"><span class="lbl">Поиск по названию, источнику и позиции прайса</span><input id="psearch" data-act="pSearch" data-fk="psearch" autocomplete="off" value="'+esc(S.pq||'')+'" placeholder="Например: говядина"></label>'
     +'<div class="chips" id="pchips" style="align-self:flex-end">'+pchipsHtml(bs,ix)+'</div>'
     +'<label class="field" style="flex:0 0 190px;align-self:flex-end"><span class="lbl">Порядок</span><select data-act="pSort" data-fk="psort"><option value="name"'+((S.psort||'name')==='name'?' selected':'')+'>По названию</option><option value="chg"'+(S.psort==='chg'?' selected':'')+'>По изменению цены</option><option value="price"'+(S.psort==='price'?' selected':'')+'>По цене за кг</option></select></label></div>';
@@ -16470,6 +16529,470 @@ function phOrphHint(){
   return m;
 }
 try{window.kbzhuPhl={orph:phOrphStat,relink:phRelink,apply:phLinkApply,pick:function(k,v){phl().sel[k]=v;}};}catch(e){}      /* для проверок */
+/* ---------- Этап 4: номенклатуры 1С — связь с сырьём только точная или решённая человеком ----------
+   Автоматически позиция 1С связывается с сырьём только по точному полному названию, сохранённому синониму или ранее подтверждённой связи.
+   Похожесть названия, общее слово, цена, поставщик или номер строки связи не создают: такие позиции идут в «Требуют решения».
+   Несколько разных позиций 1С (название или единица) на одно сырьё без решения не загружаются и не усредняются.
+   Решения («Это одно и то же», «Это разные позиции», «Создать отдельное сырьё», «Отвязать», подтверждение) и их журнал
+   хранятся в localStorage kbzhu:nmlk, только на этом устройстве. Сохранённые загрузки цен и общая база решениями не переписываются:
+   история не пересчитывается задним числом, цены не усредняются. */
+var NM_LS='kbzhu:nmlk';
+var NM_ST={same:'«Это одно и то же»',link:'связь подтверждена',own:'отдельное сырьё',sep:'«Это разные позиции»: без связи',off:'отвязано: без связи'};
+var NM_ACT={same:'Это одно и то же',link:'Связь подтверждена',own:'Создано отдельное сырьё',sep:'Это разные позиции',off:'Отвязано',later:'Не сейчас',massNew:'Массово: новое сырьё',relink:'Перепривязано',undo:'Решение снято'};
+function nmDb(){
+  var raw=lsGet(NM_LS)||'';
+  if(nmDb.v&&nmDb.raw===raw)return nmDb.v;
+  var d;try{d=JSON.parse(raw||'{}')||{};}catch(e){d={};}
+  if(!d.l||typeof d.l!=='object')d.l={};
+  if(!Array.isArray(d.log))d.log=[];
+  nmDb.raw=raw;nmDb.v=d;return d;
+}
+function nmSave(){var d=nmDb();if(d.log.length>2000)d.log.length=2000;var s=JSON.stringify(d);if(lsSet(NM_LS,s)){nmDb.raw=s;}else flash('Решение не сохранилось: память браузера заполнена');}
+function nmWho(){var w='';try{w=fcWho();}catch(e){}return w||'пользователь этого устройства';}
+function nmUnit(u){return C1_UNIT_NAME[u]||(u||'');}
+function nmUnitOk(e,u){return!e.u||!u||e.u.split(',').indexOf(u)>-1;}
+function nmGet(nm){return nmDb().l[normKey(nm)]||null;}
+/* решение по названию 1С: {ing, how:'conf'|'unit'|'off', e} или null — решения нет */
+function nmResolve(nm,u){
+  var e=nmGet(nm);if(!e)return null;
+  if(e.s==='off'||e.s==='sep')return{ing:'',how:'off',e:e};
+  if(!e.ing||!S.ings[e.ing])return null;
+  if(!nmUnitOk(e,u))return{ing:e.ing,how:'unit',e:e};      /* решение принято для другой единицы: связь не переносится */
+  return{ing:e.ing,how:'conf',e:e};
+}
+/* записать решение для списка позиций [{nm,u}] и строку журнала; s='' — снять решение */
+function nmSet(list,s,ing,why,act,extra){
+  var d=nmDb(),at=Date.now(),by=nmWho(),names=list.map(function(x){return String(x.nm||'').slice(0,200);});
+  var seen={};
+  list.forEach(function(x){
+    var k=normKey(x.nm);if(!k)return;
+    if(!s){delete d.l[k];return;}
+    if(seen[k]){var e0=d.l[k];if(e0.u&&x.u&&e0.u.split(',').indexOf(x.u)<0)e0.u+=','+x.u;else if(!x.u)e0.u='';return;}      /* одно название в разных единицах: решение на все эти единицы */
+    seen[k]=1;
+    d.l[k]={s:s,ing:ing||'',nm:String(x.nm).slice(0,200),u:x.u||'',by:by,at:at,why:String(why||'').slice(0,300),grp:names.slice(0,12)};
+  });
+  var lg={at:at,by:by,act:act||s,names:names.slice(0,40),n:list.length,ing:ing||'',ingNm:(ing&&S.ings[ing])?S.ings[ing].name:'',why:String(why||'').slice(0,300)};
+  if(extra)Object.keys(extra).forEach(function(k){lg[k]=extra[k];});
+  d.log.unshift(lg);
+  nmSave();
+}
+function nmLog(act,extra){nmSet([],'',null,extra&&extra.why,act,extra);}
+
+/* ---- признаки, которые делают товар другим ---- */
+function nmLow(s){return String(s||'').toLowerCase().replace(/ё/g,'е');}
+var NM_B='(?:^|[\\s(,.;"«-])';
+function nmRe(src){return new RegExp(NM_B+'(?:'+src+')');}
+var NM_A=[
+  ['proc','обработка (очищенный / неочищенный)',function(s){return nmRe('н\\/очищ|неочищ|не очищ').test(s)?'неочищенный':(nmRe('очищ').test(s)?'очищенный':'');}],
+  ['state','состояние (свежий / замороженный)',function(s){
+    if(nmRe('с\\/м(?![а-я])|зам(?![а-я])|заморож|свежеморож|мороже').test(s))return'замороженный';
+    if(nmRe('охл(?![а-я])|охлажд').test(s))return'охлаждённый';
+    if(nmRe('сол(?![а-я])|солен|слабосол|сл\\/с(?![а-я])|марин|кваш').test(s))return'солёный / маринованный';
+    if(nmRe('конс(?![а-я])|консерв').test(s))return'консервированный';
+    if(nmRe('копч|в\\/к(?![а-я])|с\\/к(?![а-я])').test(s))return'копчёный';
+    if(nmRe('сух(?![а-я])|сушен|вялен').test(s))return'сушёный';
+    if(nmRe('свеж').test(s))return'свежий';
+    return'';}],
+  ['pack','вес / фасовка',function(s){return nmRe('вес(?![а-я])|весов').test(s)?'вес':(nmRe('фас(?![а-я])|фасов').test(s)?'фасовка':'');}],
+  ['fat','жирность',function(s){var p=c1Pcts(s);return p.length?p.map(function(x){return fmt(x,x%1?1:0);}).join(' / ')+' %':'';}],
+  ['grade','сорт / сортность',function(s){
+    var r=[],m;
+    if(nmRe('в\\/с(?![а-я])|высш[а-я]*\\s+сорт').test(s))r.push('высший сорт');
+    m=new RegExp(NM_B+'([1-3])\\s*(?:-?й\\s*)?сорт').exec(s);if(m)r.push(m[1]+' сорт');
+    m=new RegExp(NM_B+'(красн|зелен|желт|оранжев|фиолетов|бел|черн|розов)(?:ый|ая|ое|ые|ой|ий)?(?![а-я])').exec(s);if(m)r.push(m[1]+'ый');
+    return r.join(', ');}],
+  ['tare','упаковка',function(s){
+    var re=/(?:^|[\s(,.;"«-])(ж\/б|ст\/б|ст\/бан|пл\/бут|пл\/ведро|пл\/бан|пл\/ст|пл\/уп|в\/у|пэт|пач|пак|кор|дой-?пак|ведро|бут|бан|туба|лоток|п\/п|ящ)(?![а-я])/g,m,o={};
+    while((m=re.exec(s)))o[m[1]]=1;
+    return Object.keys(o).sort().join(', ');}],
+  ['mass','масса упаковки',function(s){var g=c1Mass(s);return g>0?fmt(g,g%1?1:0)+' г':'';}]
+];
+function nmAttrs(nm,u){var s=nmLow(nm),o={};NM_A.forEach(function(a){o[a[0]]=a[2](s);});o.unit=u?nmUnit(u):'';return o;}
+function nmLabel(k){if(k==='unit')return'единица измерения';for(var i=0;i<NM_A.length;i++)if(NM_A[i][0]===k)return NM_A[i][1];return k;}
+/* совпавшие и различающиеся признаки двух названий */
+function nmDiff(a,b){
+  var same=[],diff=[];
+  NM_A.map(function(x){return x[0];}).concat(['unit']).forEach(function(k){
+    var va=a[k]||'',vb=b[k]||'';
+    if(!va&&!vb)return;
+    if(va===vb)same.push(nmLabel(k)+': '+va);
+    else diff.push(nmLabel(k)+': '+(va||'не указано')+' ≠ '+(vb||'не указано'));
+  });
+  return{same:same,diff:diff};
+}
+/* v101.1: признаки, по которым позиция 1С (a) не подходит к сырью (b): сорт, состояние, жирность, обработка, вес/фасовка, упаковка.
+   Различие — если признак указан в названии сырья, а у позиции 1С он другой или не указан (сыр вес → сыр 50 %; зелёный → красный).
+   Не указан у сырья — сырьё общее, различия нет. Обычные значения «свежий», «неочищенный», «вес» у сырья не требуют пометки в 1С.
+   Связь по синониму или похожести с различием сама не действует: в расчёт — только после подтверждения человеком. */
+var NM_CF=['grade','state','fat','proc','pack','tare'],NM_DEF={state:'свежий',proc:'неочищенный',pack:'вес'};
+function nmConflict(a,b){
+  var c=nmConflict.c||(nmConflict.c={n:0,v:{}}),key=a+'\u0001'+b;
+  if(c.v[key])return c.v[key];
+  var A=nmAttrs(a,''),B=nmAttrs(b,''),out=[];
+  NM_A.forEach(function(x){
+    var k=x[0];if(NM_CF.indexOf(k)<0||!B[k]||A[k]===B[k])return;
+    if(!A[k]&&NM_DEF[k]===B[k])return;
+    out.push(x[1]+': '+(A[k]||'не указано')+' ≠ '+B[k]);
+  });
+  if(++c.n>4000){c.n=0;c.v={};}
+  return c.v[key]=out;
+}
+/* почему группа смешанная: разные названия, единицы, фасовка, жирность, сорта и т. д. */
+function nmWhyMix(ps){
+  var out=[],nk={},uk={};
+  ps.forEach(function(p){nk[normKey(p.nm)]=1;if(p.u)uk[p.u]=1;});
+  if(Object.keys(nk).length>1)out.push('разные названия');
+  if(Object.keys(uk).length>1)out.push('разные единицы: '+Object.keys(uk).map(nmUnit).join(', '));
+  NM_A.forEach(function(a){
+    var v={};ps.forEach(function(p){v[(p.attrs||nmAttrs(p.nm,p.u))[a[0]]||'не указано']=1;});
+    var ks=Object.keys(v);if(ks.length>1)out.push(a[1]+': '+ks.join(' / '));
+  });
+  return out;
+}
+
+/* ---- позиции 1С в сохранённой истории цен региона ---- */
+function nmPosName(it,l){
+  var pn=it.pn||[];
+  if(pn.length>1)return(l[4]!==undefined&&pn[l[4]]!==undefined)?pn[l[4]]:null;
+  return pn.length===1?pn[0]:String(it.nm||'').replace(/\s\(\+\d+\)$/,'');
+}
+function nmPosUnit(it,l){var pu=it.pu||[];if(pu.length>1)return(l[4]!==undefined&&pu[l[4]])?pu[l[4]]:'';return pu.length===1?pu[0]:'';}
+function nmPos(g){
+  var bs=phList(S.cfg,g),sig=g+'|'+bs.map(function(b){return phId(b.region,b.from,b.to,b.obj)+':'+(b.at||0)+':'+b.it.length;}).join(',');
+  if(nmPos.c&&nmPos.c.sig===sig)return nmPos.c.v;
+  var by={},order=[];
+  bs.forEach(function(b){
+    b.it.forEach(function(it){
+      it.ln.forEach(function(l){
+        var nm=nmPosName(it,l),unk=nm===null;
+        if(unk)nm=String(it.nm||'').replace(/\s\(\+\d+\)$/,'');
+        var u=nmPosUnit(it,l),k=it.ing+'\u0001'+normKey(nm)+(unk?'\u0001?':'');
+        var p=by[k];
+        if(!p){p=by[k]={ing:it.ing,nm:nm,k:normKey(nm),unk:unk,u:u,ln:[],sup:{},objs:{},at:b.at||0,file:b.file||'',bl:phLabel(b),kg:0,rub:0,d1:'',d2:'',pmin:null,pmax:null};order.push(k);}
+        if(u&&!p.u)p.u=u;
+        var sup=(l[1]>=0&&b.sup[l[1]])||'без поставщика',s=l[2]*l[3];
+        p.ln.push({d:l[0],sup:sup,pk:l[2],kg:l[3],s:s,obj:phObjOf(b),bl:phLabel(b),bid:phId(b.region,b.from,b.to,b.obj)});
+        p.sup[sup]=1;p.objs[phObjOf(b)||'без объекта']=1;p.kg+=l[3];p.rub+=s;
+        if(!p.d1||l[0]<p.d1)p.d1=l[0];if(!p.d2||l[0]>p.d2)p.d2=l[0];
+        if(p.pmin===null||l[2]<p.pmin)p.pmin=l[2];if(p.pmax===null||l[2]>p.pmax)p.pmax=l[2];
+        if((b.at||0)&&(b.at<p.at||!p.at)){p.at=b.at;p.file=b.file||'';p.bl=phLabel(b);}
+      });
+    });
+  });
+  var v=order.map(function(k){var p=by[k];p.at0=p.at;p.attrs=nmAttrs(p.nm,p.u);return p;});
+  nmPos.c={sig:sig,v:v};
+  return v;
+}
+/* текущая связь позиции истории: решение человека, точное название или синоним, иначе связь из загрузки без подтверждения */
+function nmPosLink(p){
+  var r=nmResolve(p.nm,p.u),ing=S.ings[p.ing];
+  if(r&&r.how==='off')return{ing:'',how:'off',e:r.e};
+  if(r)return{ing:r.ing,how:'conf',e:r.e};
+  if(ing&&normKey(ing.name)===p.k)return{ing:p.ing,how:'exact'};
+  if(ing&&((ing.aliases||[]).indexOf(p.k)>-1||(ing.aliases||[]).indexOf(normKey(c1Clean(p.nm)))>-1))return nmConflict(p.nm,ing.name).length?{ing:p.ing,how:'hist',cf:nmConflict(p.nm,ing.name),al:true}:{ing:p.ing,how:'alias'};
+  var cf=ing?nmConflict(p.nm,ing.name):[];
+  return cf.length?{ing:p.ing,how:'hist',cf:cf}:{ing:p.ing,how:'hist'};
+}
+/* группы: сырьё, к которому в истории отнесено несколько разных позиций 1С */
+function nmGroups(g){
+  var P=nmPos(g||curRegion()),by={},ord=[];
+  P.forEach(function(p){if(!S.ings[p.ing])return;if(!by[p.ing]){by[p.ing]=[];ord.push(p.ing);}by[p.ing].push(p);});
+  return ord.filter(function(id){
+    var ks={};by[id].forEach(function(p){ks[p.k+'|'+(p.u||'')]=1;});return Object.keys(ks).length>1;
+  }).map(function(id){
+    var ps=by[id];ps.forEach(function(p){p.lk=nmPosLink(p);});
+    var still=ps.filter(function(p){return p.lk.ing===id;});
+    var same=still.length>1&&still.every(function(p){return p.lk.how==='conf'&&p.lk.e.s==='same';});
+    var st=still.length<=1?'split':(same?'same':'open');
+    var rub=0,n=0;ps.forEach(function(p){rub+=p.rub;n+=p.ln.length;});
+    return{ing:id,ps:ps,st:st,why:nmWhyMix(ps),rub:rub,n:n};
+  }).sort(function(a,b){return(a.st==='open'?0:1)-(b.st==='open'?0:1)||b.rub-a.rub;});
+}
+/* ранее созданные связи без подтверждения: название 1С не совпадает с названием сырья (по похожести при прежних загрузках) */
+function nmAutoLinks(g){
+  var mixed={};nmGroups(g).forEach(function(gr){if(gr.st==='open')mixed[gr.ing]=1;});
+  return nmPos(g||curRegion()).filter(function(p){
+    if(!S.ings[p.ing]||mixed[p.ing])return false;
+    var lk=nmPosLink(p);p.lk=lk;
+    return lk.how==='hist'||lk.how==='alias';
+  });
+}
+/* покрытие: связано / требует решения / без связи — по позициям и рублям */
+function nmCoverAdd(C,cat,key,rub){var c=C[cat];if(!c.k[key]){c.k[key]=1;c.pos++;}c.rub+=rub;}
+function nmCoverNew(){return{ok:{pos:0,rub:0,k:{}},need:{pos:0,rub:0,k:{}},cf:{pos:0,rub:0,k:{}},none:{pos:0,rub:0,k:{}}};}
+function nmCoverHtml(C,title,note){
+  var all=C.ok.rub+C.need.rub+C.cf.rub+C.none.rub,pc=function(v){return all>0?' · '+fmt(v/all*100,1)+' %':'';};
+  return'<div class="nmcov" id="nmCov"><h3 class="h3">'+esc(title)+'</h3><dl class="kv">'
+    +'<div><dt>Связано</dt><dd><b>'+C.ok.pos+'</b> поз. · <b>'+money(C.ok.rub)+'</b> ₽'+pc(C.ok.rub)+'</dd></div>'
+    +'<div><dt>Требует решения</dt><dd><b>'+C.need.pos+'</b> поз. · <b>'+money(C.need.rub)+'</b> ₽'+pc(C.need.rub)+'</dd></div>'
+    +'<div><dt>Признаки различаются — не в расчёте до подтверждения</dt><dd><b>'+C.cf.pos+'</b> поз. · <b>'+money(C.cf.rub)+'</b> ₽'+pc(C.cf.rub)+'</dd></div>'
+    +'<div><dt>Без связи</dt><dd><b>'+C.none.pos+'</b> поз. · <b>'+money(C.none.rub)+'</b> ₽'+pc(C.none.rub)+'</dd></div></dl>'
+    +'<p class="hint">'+note+'</p></div>';
+}
+/* покрытие загружаемой выгрузки 1С по статусам строк */
+function nmC1Cover(t,rows){
+  var C=nmCoverNew();
+  rows.forEach(function(r,i){
+    var it=t.parsed.items[i],rub=0;it.lines.forEach(function(l){rub+=(l.p||0)*(l.q||0);});
+    if(!it.lines.length)return;
+    var x=t.items[i],cat=(r.st==='check'&&x.cf&&x.cf.length)?'cf':(r.st==='check'||r.st==='mix')?'need':((r.st==='none'||r.st==='skip'||r.st==='empty')?'none':'ok');
+    nmCoverAdd(C,cat,i,rub);
+  });
+  return C;
+}
+/* покрытие истории за последний период региона */
+function nmHistCover(g){
+  var bs=phList(S.cfg,g),C=nmCoverNew();if(!bs.length)return null;
+  var last=bs[bs.length-1],key=phKey(last),mixed={};
+  nmGroups(g).forEach(function(gr){if(gr.st==='open')mixed[gr.ing]=1;});
+  bs.filter(function(b){return phKey(b)===key;}).forEach(function(b){
+    b.it.forEach(function(it){
+      it.ln.forEach(function(l){
+        var nm=nmPosName(it,l);if(nm===null)nm=it.nm;
+        var lk=nmPosLink({ing:it.ing,nm:nm,k:normKey(nm),u:nmPosUnit(it,l)}),cat;
+        if(!lk.ing)cat='none';else if(mixed[it.ing]&&lk.ing===it.ing&&!(lk.how==='conf'&&lk.e.s==='same'))cat='need';else if(lk.how==='hist')cat=lk.cf?'cf':'need';else cat='ok';
+        nmCoverAdd(C,cat,it.ing+'|'+normKey(nm),l[2]*l[3]);
+      });
+    });
+  });
+  C.label=phLabel(last);
+  return C;
+}
+
+/* ---- экран «Смешанные номенклатуры» (Цены → вид «Смешанные номенклатуры») ---- */
+function nmS(){return S.nm||(S.nm={ask:'',why:'',alias:false,log:false});}
+function nmCountOpen(){try{return nmGroups(curRegion()).filter(function(g){return g.st==='open';}).length;}catch(e){return 0;}}
+function nmPosRowHtml(p,gid,canAct){
+  var lk=p.lk||nmPosLink(p),st;
+  if(lk.how==='off')st='<span class="tstat neutral">'+esc(NM_ST[lk.e.s])+'</span>';
+  else if(lk.how==='conf')st='<span class="tstat ok">'+esc(NM_ST[lk.e.s]||'подтверждено')+(lk.ing!==p.ing&&S.ings[lk.ing]?': «'+esc(S.ings[lk.ing].name)+'»':'')+'</span>';
+  else if(lk.how==='exact')st='<span class="tstat ok">точное название</span>';
+  else if(lk.how==='alias')st='<span class="tstat warn">сохранённый синоним</span>';
+  else if(lk.cf)st='<span class="tstat bad">признаки различаются: не в расчёте до подтверждения</span><small class="warnt">'+esc(lk.cf.join('; '))+'</small>';
+  else st='<span class="tstat warn">из загрузки, не подтверждено</span>';
+  var who=lk.e?'решение: '+lk.e.by+', '+pfDate(lk.e.at)+(lk.e.why?' · причина: '+lk.e.why:''):'связь создана загрузкой цен «'+(p.file||'файл не указан')+'» '+(p.at0?pfDate(p.at0):'')+' ('+p.bl+'); кто загрузил — в загрузке не записано';
+  var sups=Object.keys(p.sup);
+  return'<div class="nmpos" data-k="'+esc(p.k)+'">'
+    +'<div class="nmpn"><b>'+esc(p.nm)+'</b>'+(p.unk?' <small class="warnt">какая из позиций дала строки, в старой загрузке не сохранено</small>':'')
+    +'<small>'+(p.u?'единица в 1С: '+esc(nmUnit(p.u)):'единица в 1С: нет в файле (в загрузке цен хранится пересчёт в кг)')+'</small></div>'
+    +'<div class="nmpd"><span>строк: <b>'+p.ln.length+'</b></span><span>'+esc(fcIsoRu(p.d1))+(p.d2!==p.d1?' – '+esc(fcIsoRu(p.d2)):'')+'</span><span>'+fmt(p.kg,2)+' кг</span><span>'+money(p.pmin)+(p.pmax!==p.pmin?'–'+money(p.pmax):'')+' ₽/кг</span><span><b>'+money(p.rub)+'</b> ₽</span></div>'
+    +'<div class="nmps"><small>Поставщики: '+esc(sups.slice(0,4).join(', '))+(sups.length>4?' и ещё '+(sups.length-4):'')+'</small></div>'
+    +'<div class="nmpst">'+st+'<small class="muted">'+esc(who)+'</small></div>'
+    +(canAct?'<div class="btns nmpb"><button class="btn mini" data-act="nmOwn" data-edit data-g="'+esc(gid)+'" data-k="'+esc(p.k)+'" title="Добавить в базу сырьё с названием из 1С и связать позицию с ним">Создать отдельное сырьё</button>'
+      +(lk.ing?'<button class="btn mini" data-act="nmOffOne" data-edit data-g="'+esc(gid)+'" data-k="'+esc(p.k)+'">Отвязать</button>':'<button class="btn mini" data-act="nmUndo" data-edit data-k="'+esc(p.k)+'">Вернуть связь из загрузки</button>')
+      +'<span class="nmre"><small>Связать с:</small>'+pickerHtml('nmIng','nmg:'+p.k,'','Сырьё для «'+p.nm+'»','Поиск по базе…','')+'</span></div>':'')
+    +'</div>';
+}
+function nmAskHtml(gr){
+  var A=nmS(),ing=S.ings[gr.ing],act=gr.ps.filter(function(p){return p.lk.ing===gr.ing||!p.lk.ing;});
+  return'<div class="nmask" id="nmAsk" role="group" aria-label="Подтверждение"><p><b>Подтвердите:</b> позиции 1С '+act.map(function(p){return'«'+esc(p.nm)+'»';}).join(', ')+' — одно и то же сырьё «'+esc(ing.name)+'».</p>'
+    +(gr.why.length?'<p class="warnt">Различия: '+esc(gr.why.join('; '))+'.</p>':'')
+    +'<p class="hint">Цены и история не пересчитываются и не усредняются задним числом: связь получит отметку «Это одно и то же» с вашим именем, временем и причиной. В следующих загрузках эти позиции будут относиться к «'+esc(ing.name)+'».</p>'
+    +'<label class="field"><span class="lbl">Причина (обязательно)</span><textarea rows="2" maxlength="300" data-act="nmWhy" data-fk="nmwhy" aria-label="Причина решения">'+esc(A.why||'')+'</textarea></label>'
+    +'<div class="btns" style="margin-top:8px"><button class="btn primary" data-act="nmSameGo" data-edit data-g="'+esc(gr.ing)+'">Подтвердить: это одно и то же</button><button class="btn" data-act="nmAskX">Отмена</button></div></div>';
+}
+function nmGroupHtml(gr){
+  var A=nmS(),ing=S.ings[gr.ing],edit=!uiRO(),stt={open:['bad','Требует решения'],same:['ok','Подтверждено: одно и то же'],split:['neutral','Разделено']}[gr.st];
+  var h='<section class="card nmgrp'+(gr.st==='open'?' open':'')+'" data-g="'+esc(gr.ing)+'"><div class="nmgh"><h3 class="h3">«'+esc(ing.name)+'» ← '+gr.ps.length+' поз. 1С</h3><span class="tstat '+stt[0]+'">'+stt[1]+'</span></div>'
+    +'<p class="nmwhy"><b>Почему смешанная:</b> '+esc(gr.why.join('; ')||'разные позиции 1С')+'.</p>'
+    +'<p class="hint">Строк: '+gr.n+' · '+money(gr.rub)+' ₽. '+(gr.st==='open'?'Текущая связь с сырьём «'+esc(ing.name)+'» создана загрузкой цен; пока решения нет, эти строки не попадают в расчёт фудкоста по сырью, а в новых загрузках позиции не склеиваются.':'Решение принято (статус и автор — у каждой позиции). Сохранённые загрузки и цены в базе задним числом не пересчитываются.')+'</p>'
+    +gr.ps.map(function(p){return nmPosRowHtml(p,gr.ing,edit);}).join('');
+  if(A.ask===gr.ing)h+=nmAskHtml(gr);
+  else if(edit)h+='<div class="btns nmgb"><button class="btn" data-act="nmSame" data-edit data-g="'+esc(gr.ing)+'">Это одно и то же…</button><button class="btn" data-act="nmSep" data-edit data-g="'+esc(gr.ing)+'">Это разные позиции</button><button class="btn" data-act="nmOffAll" data-edit data-g="'+esc(gr.ing)+'">Отвязать</button>'
+    +(gr.st==='open'?'<button class="btn" data-act="nmLater" data-edit data-g="'+esc(gr.ing)+'">Не сейчас</button>':'')+'<button class="btn mini" data-act="pBuy" data-id="'+esc(gr.ing)+'">Связи с 1С</button></div>';
+  return h+'</section>';
+}
+function nmAutoHtml(g){
+  var A=nmS(),L=nmAutoLinks(g),sim=L.filter(function(p){return p.lk.how==='hist';}),al=L.filter(function(p){return p.lk.how==='alias';}),show=A.alias?L:sim,edit=!uiRO();
+  var h='<section class="card nmauto" id="nmAuto"><h2>Ранее созданные связи без подтверждения · '+sim.length+'</h2>'
+    +'<p class="hint">Связи из прежних загрузок, где название 1С не совпадает с названием сырья: их могли создать автоматически по похожести. Ничего не удаляется само: проверьте и подтвердите, отвяжите или перепривяжите вручную.</p>'
+    +(al.length?'<label class="trem"><input type="checkbox" data-act="nmAlias"'+(A.alias?' checked':'')+'> показать и связи по сохранённым синонимам · '+al.length+' (синоним мог быть сохранён при загрузке автоматически)</label>':'');
+  if(!show.length)return h+'<p class="muted">Таких связей нет.</p></section>';
+  h+=show.map(function(p){
+    var ing=S.ings[p.ing],df=nmDiff(p.attrs,nmAttrs(ing.name,''));
+    return'<div class="nmpos nmal" data-k="'+esc(p.k)+'"><div class="nmpn"><b>'+esc(p.nm)+'</b> → <b>'+esc(ing.name)+'</b><small>'+(p.lk.how==='alias'?'по сохранённому синониму':(p.lk.cf?(p.lk.al?'синоним сохранён':'синоним не сохранён, связь из загрузки')+', но признаки различаются: '+esc(p.lk.cf.join('; '))+' — <b class="warnt">не в расчёте до подтверждения</b>':'синоним не сохранён: связь создана при загрузке'))+' · создана '+(p.at0?esc(pfDate(p.at0)):'—')+', загрузка «'+esc(p.file||'файл не указан')+'» ('+esc(p.bl)+') · строк: '+p.ln.length+' · '+money(p.rub)+' ₽</small></div>'
+      +'<div class="nmdf"><small><b>Совпадает:</b> '+esc(df.same.join('; ')||'—')+'</small><small><b>Различается:</b> '+esc(df.diff.join('; ')||'по признакам различий нет, отличаются слова названия')+'</small></div>'
+      +(edit?'<div class="btns nmpb"><button class="btn mini" data-act="nmOk" data-edit data-k="'+esc(p.k)+'" data-g="'+esc(p.ing)+'">Подтвердить связь</button><button class="btn mini" data-act="nmOffOne" data-edit data-g="'+esc(p.ing)+'" data-k="'+esc(p.k)+'">Отвязать</button>'
+        +'<span class="nmre"><small>Перепривязать:</small>'+pickerHtml('nmIng','nmr:'+p.k,'','Другое сырьё для «'+p.nm+'»','Поиск по базе…','')+'</span></div>':'')+'</div>';
+  }).join('');
+  return h+'</section>';
+}
+function nmLogHtml(){
+  var d=nmDb(),L=d.log.slice(0,60);
+  if(!d.log.length)return'';
+  return'<details class="pgroup nmlog" id="nmLog"'+(nmS().log?' open':'')+'><summary>Журнал решений · '+d.log.length+'</summary><ul class="fcsrc">'
+    +L.map(function(x){return'<li>'+esc(pfDate(x.at))+' · '+esc(x.by)+' · <b>'+esc(NM_ACT[x.act]||x.act)+'</b>'+(x.names&&x.names.length?': '+esc(x.names.slice(0,6).join('; '))+(x.names.length>6?' и др.':''):'')+(x.ingNm?' → «'+esc(x.ingNm)+'»':'')+(x.n2?' · строк: '+x.n2:'')+(x.rub?' · '+esc(money(x.rub))+' ₽':'')+(x.why?' · причина: '+esc(x.why):'')+'</li>';}).join('')+'</ul></details>';
+}
+function nmViewHtml(){
+  var g=curRegion(),G=nmGroups(g),open=G.filter(function(x){return x.st==='open';}),done=G.filter(function(x){return x.st!=='open';}),C=nmHistCover(g);
+  var h='<section class="card nmhead" id="nmView"><h2>Смешанные номенклатуры</h2><p class="hint">Сырьё, к которому в загрузках цен 1С отнесено несколько разных позиций (название, единица, фасовка, жирность, сорт). Без вашего решения такие позиции не склеиваются и их цены не усредняются. Решения хранятся на этом устройстве; общая база и сохранённые загрузки не меняются.</p>';
+  h+=C?nmCoverHtml(C,'Покрытие закупок за '+C.label,'Позиция без связи в себестоимость и фудкост не попадает; расчёт не блокируется — остальное считается, покрытие показано здесь.'):'<p class="muted">Загрузок цен 1С в регионе «'+esc(regionName(g))+'» пока нет.</p>';
+  h+='</section>';
+  h+=open.length?'<h3 class="h3 nmsub">Требуют решения · '+open.length+'</h3>'+open.map(nmGroupHtml).join(''):'<p class="muted nmsub">Смешанных номенклатур, требующих решения, нет.</p>';
+  if(done.length)h+='<details class="pgroup"><summary>Решённые · '+done.length+'</summary>'+done.map(nmGroupHtml).join('')+'</details>';
+  return h+nmAutoHtml(g)+nmLogHtml();
+}
+/* «Связи с 1С» в карточке сырья (карточка «Закупки» в «Ценах»): все названия, единицы, история цен, статус, автор решения */
+function nmIngLinksHtml(id){
+  var g=curRegion(),ps=nmPos(g).filter(function(p){return p.ing===id;}),d=nmDb(),own=[];
+  Object.keys(d.l).forEach(function(k){var e=d.l[k];if(e.ing===id&&!ps.some(function(p){return p.k===k;}))own.push(e);});
+  if(!ps.length&&!own.length)return'';
+  var unc=ps.filter(function(p){var l=nmPosLink(p);return l.how==='hist'||l.how==='alias';}),ucf=unc.filter(function(p){return nmPosLink(p).cf;});
+  var h='<details class="pgroup nmlinks" id="nmLinks" open><summary>Связи с 1С · '+(ps.length+own.length)+'</summary><div class="nmlist">'
+    +(unc.length?'<p class="hint nmunc"><b>Ранее созданные связи без подтверждения: '+unc.length+'</b>'+(ucf.length?' · признаки различаются, не в расчёте: '+ucf.length:'')+'. Подтвердите, отвяжите или перепривяжите вручную.</p>':'');
+  h+=ps.map(function(p){
+    p.lk=nmPosLink(p);var lk=p.lk,stt=lk.how==='off'?NM_ST[lk.e.s]:(lk.how==='conf'?NM_ST[lk.e.s]+(lk.ing!==id&&S.ings[lk.ing]?' → «'+S.ings[lk.ing].name+'»':''):(lk.how==='exact'?'точное название':(lk.how==='alias'?'сохранённый синоним, не подтверждён':(lk.cf?'признаки различаются ('+lk.cf.join('; ')+'): не в расчёте до подтверждения':'из загрузки, не подтверждено'))));
+    var bl={},un=(lk.how==='hist'||lk.how==='alias')&&!uiRO();p.ln.forEach(function(l){var e=bl[l.bl]||(bl[l.bl]={kg:0,s:0});e.kg+=l.kg;e.s+=l.s;});
+    return'<div class="nmpos"><div class="nmpn"><b>'+esc(p.nm)+'</b><small>единица: '+(p.u?esc(nmUnit(p.u)):'нет в файле')+' · статус: '+esc(stt)+(lk.e?' · '+esc(lk.e.by)+', '+esc(pfDate(lk.e.at))+(lk.e.why?' · причина: '+esc(lk.e.why):''):' · автор: в загрузке не записан')+'</small></div>'
+      +'<div class="nmpd">'+Object.keys(bl).map(function(k){var e=bl[k];return'<span>'+esc(k)+': <b>'+money(e.kg>0?e.s/e.kg:0)+'</b> ₽/кг, '+fmt(e.kg,2)+' кг</span>';}).join('')+'</div>'
+      +(un?nmCfBtns(p.nm,id,'nmc:'):'')+'</div>';
+  }).join('');
+  h+=own.map(function(e){return'<div class="nmpos"><div class="nmpn"><b>'+esc(e.nm)+'</b><small>единица: '+(e.u?esc(nmUnit(e.u)):'—')+' · статус: '+esc(NM_ST[e.s]||e.s)+' · '+esc(e.by)+', '+esc(pfDate(e.at))+(e.why?' · причина: '+esc(e.why):'')+' · закупок в истории нет</small></div></div>';}).join('');
+  return h+'</div></details>';
+}
+/* кнопки решения по названию 1С (работают и для строк отчёта «Поступления», которых нет в загрузках цен) */
+function nmCfBtns(nm,ing,fk){
+  var k=normKey(nm);(nmRelink.names||(nmRelink.names={}))[k]=nm;
+  return'<div class="btns nmpb"><button class="btn mini" data-act="nmCfOk" data-edit data-nm="'+esc(nm)+'" data-g="'+esc(ing)+'">Подтвердить связь</button><button class="btn mini" data-act="nmCfOff" data-edit data-nm="'+esc(nm)+'">Отвязать</button>'
+    +'<span class="nmre"><small>Перепривязать:</small>'+pickerHtml('nmIng',fk+k,'','Другое сырьё для «'+nm+'»','Поиск по базе…','')+'</span></div>';
+}
+function nmGroupOf(id){var G=nmGroups(curRegion());for(var i=0;i<G.length;i++)if(G[i].ing===id)return G[i];return null;}
+function nmPosOf(k,ing){var P=nmPos(curRegion());for(var i=0;i<P.length;i++)if(P[i].k===k&&(!ing||P[i].ing===ing))return P[i];return null;}
+function nmOwnCreate(p){
+  var id=addNewIng(p.nm,'Добавлено из выгрузки 1С (решение «Создать отдельное сырьё»): значения КБЖУ не заполнены');
+  /* цена — по строкам этой позиции из последней загрузки, где она есть (правило загрузки), остальное сырьё не меняется */
+  var lastBl=null;p.ln.forEach(function(l){if(!lastBl||l.bid>lastBl)lastBl=l.bid;});
+  var ls=p.ln.filter(function(l){return l.bid===lastBl;}),b=S.cfg[lastBl],pr=c1Pick(ls.map(function(l){return{d:l.d,pk:l.pk,kg:l.kg};}),(b&&b.rule)||'avg');
+  if(pr>0){var rec=recFor(S.ings[id],curRegion(),true);phSetPrice(rec,pr,0,false);rec.priceSrc=('1С '+(b?phLabel(b):'')+': '+p.nm).slice(0,200);}
+  queueSave('ingredients',id);
+  return id;
+}
+function nmClick(act,b){
+  if(c1MixClick(act,b))return true;
+  var A=nmS(),gid=b.getAttribute('data-g'),k=b.getAttribute('data-k'),gr,p,list;
+  switch(act){
+    case'nmSame':A.ask=gid;A.why='';renderAll();setTimeout(function(){var t=$('#nmAsk textarea');if(t)t.focus();},0);return true;
+    case'nmAskX':A.ask='';A.why='';renderAll();return true;
+    case'nmSameGo':
+      gr=nmGroupOf(gid);if(!gr)return true;
+      if(!String(A.why||'').trim()){flash('Укажите причину: без неё связь не подтверждается');var tx=$('#nmAsk textarea');if(tx)tx.focus();return true;}
+      list=gr.ps.filter(function(p){return p.lk.ing===gr.ing||!p.lk.ing;});
+      nmSet(list.map(function(p){return{nm:p.nm,u:p.u};}),'same',gr.ing,A.why.trim(),'same',{n2:list.reduce(function(a,p){return a+p.ln.length;},0),rub:list.reduce(function(a,p){return a+p.rub;},0)});
+      A.ask='';A.why='';renderAll();flash('Подтверждено: одно и то же — «'+S.ings[gr.ing].name+'». Цены и история не пересчитаны');return true;
+    case'nmSep':
+      gr=nmGroupOf(gid);if(!gr)return true;
+      list=gr.ps.filter(function(p){return p.lk.ing===gr.ing;});
+      nmSet(list.map(function(p){return{nm:p.nm,u:p.u};}),'sep','', 'разные позиции','sep',{ing:gr.ing,ingNm:S.ings[gr.ing].name});
+      renderAll();flash('Позиции оставлены раздельно: связь с «'+S.ings[gr.ing].name+'» снята, их цены в расчёт не попадают, пока вы не свяжете каждую со своим сырьём');return true;
+    case'nmOffAll':
+      gr=nmGroupOf(gid);if(!gr)return true;
+      list=gr.ps.filter(function(p){return p.lk.ing;});
+      nmSet(list.map(function(p){return{nm:p.nm,u:p.u};}),'off','','','off',{ing:gr.ing,ingNm:S.ings[gr.ing].name});
+      renderAll();flash('Отвязано позиций: '+list.length+'. Строки без связи');return true;
+    case'nmLater':gr=nmGroupOf(gid);if(gr)nmLog('later',{names:gr.ps.map(function(p){return p.nm;}),ing:gr.ing,ingNm:S.ings[gr.ing].name});renderAll();flash('Группа осталась в списке «Требуют решения»');return true;
+    case'nmOffOne':
+      p=nmPosOf(k,gid);if(!p)return true;
+      nmSet([{nm:p.nm,u:p.u}],'off','','','off',{ing:p.ing,ingNm:S.ings[p.ing]?S.ings[p.ing].name:''});renderAll();flash('Отвязано: «'+p.nm+'»');return true;
+    case'nmUndo':p=nmPosOf(k);if(!p)return true;nmSet([{nm:p.nm,u:p.u}],'','','','undo');renderAll();flash('Решение снято: «'+p.nm+'»');return true;
+    case'nmOk':p=nmPosOf(k,gid);if(!p)return true;nmSet([{nm:p.nm,u:p.u}],'link',p.ing,'подтверждено в списке ранее созданных связей','link');renderAll();flash('Связь подтверждена: «'+p.nm+'» → «'+S.ings[p.ing].name+'»');return true;
+    case'nmOwn':
+      p=nmPosOf(k,gid);if(!p)return true;
+      arm(b,'Создать «'+p.nm.slice(0,30)+'»?',function(){
+        var id=nmOwnCreate(p);
+        nmSet([{nm:p.nm,u:p.u}],'own',id,'отдельное сырьё с названием из 1С','own');
+        renderAll();flash('Создано сырьё «'+p.nm+'»: позиция 1С связана с ним. Заполните КБЖУ');
+      });return true;
+    case'nmLogT':A.log=!A.log;return true;
+    case'nmCfOk':
+      var cn=b.getAttribute('data-nm');if(!cn||!S.ings[gid])return true;
+      nmSet([{nm:cn,u:''}],'link',gid,'подтверждено вручную','link');renderAll();flash('Связь подтверждена: «'+cn+'» → «'+S.ings[gid].name+'». Входит в расчёт');return true;
+    case'nmCfOff':
+      var co=b.getAttribute('data-nm');if(!co)return true;
+      nmSet([{nm:co,u:''}],'off','','','off');renderAll();flash('Отвязано: «'+co+'»');return true;
+  }
+  return false;
+}
+function nmChange(act,t){
+  if(act==='nmAlias'){nmS().alias=t.checked;renderAll();return true;}
+  return false;
+}
+function nmInput(act,t){
+  if(act==='nmWhy'){nmS().why=t.value;return true;}
+  return false;
+}
+
+/* ---- загрузка выгрузки 1С: группы «несколько позиций на одно сырьё» и массовое «новое сырьё» ---- */
+function c1MixHtml(rows,optsHtml){
+  var t=S.c1,M=c1MixMap(),ids=Object.keys(M),A=nmS(),n=0;if(!t||!ids.length)return'';
+  ids.forEach(function(id){n+=M[id].length;});
+  var head='<div class="trow thead c1row"><span>В выгрузке 1С</span><span class="r">Цена за кг</span><span>Сырьё в базе</span><span>Статус</span></div>';
+  var h='<details class="pgroup" id="c1g-mix" open><summary>Требуют решения: несколько разных позиций 1С на одно сырьё — без решения не загружаются и не усредняются · '+n+'</summary>';
+  ids.forEach(function(id){
+    var L=M[id],ps=L.map(function(i){var it=t.parsed.items[i];return{nm:it.name,u:it.unit,attrs:nmAttrs(it.name,it.unit)};}),why=nmWhyMix(ps),rub=0;
+    L.forEach(function(i){t.parsed.items[i].lines.forEach(function(l){rub+=(l.p||0)*(l.q||0);});});
+    h+='<div class="nmgrp c1mix open" data-g="'+esc(id)+'"><div class="nmgh"><b>«'+esc(S.ings[id].name)+'» ← '+L.length+' поз. 1С · '+money(rub)+' ₽</b><span class="tstat bad">Требует решения</span></div>'
+      +'<p class="nmwhy"><b>Почему смешанная:</b> '+esc(why.join('; ')||'разные позиции 1С')+'.</p><div class="trows">'+head+L.map(function(i){return c1RowHtml(i,rows[i],optsHtml);}).join('')+'</div>';
+    if(A.c1ask===id){
+      h+='<div class="nmask" id="nmAsk"><p><b>Подтвердите:</b> '+ps.map(function(p){return'«'+esc(p.nm)+'» ('+esc(nmUnit(p.u))+')';}).join(', ')+' — одно и то же сырьё «'+esc(S.ings[id].name)+'».</p>'
+        +(why.length?'<p class="warnt">Различия: '+esc(why.join('; '))+'.</p>':'')
+        +'<p class="hint">Связь получит отметку «Это одно и то же» с вашим именем, временем и причиной; каждая строка закупки сохранит своё название 1С. Прежние загрузки и цены не пересчитываются.</p>'
+        +'<label class="field"><span class="lbl">Причина (обязательно)</span><textarea rows="2" maxlength="300" data-act="nmWhy" data-fk="nmwhy" aria-label="Причина решения">'+esc(A.why||'')+'</textarea></label>'
+        +'<div class="btns" style="margin-top:8px"><button class="btn primary" data-act="c1MixSameGo" data-edit data-g="'+esc(id)+'">Подтвердить: это одно и то же</button><button class="btn" data-act="nmAskX">Отмена</button></div></div>';
+    }else h+='<div class="btns nmgb"><button class="btn" data-act="c1MixSame" data-edit data-g="'+esc(id)+'">Это одно и то же…</button><button class="btn" data-act="c1MixSep" data-edit data-g="'+esc(id)+'" title="Связь с этим сырьём снимается у всех позиций группы: выберите каждой своё сырьё или создайте новое">Это разные позиции</button><button class="btn" data-act="c1MixOff" data-edit data-g="'+esc(id)+'">Отвязать</button><button class="btn" data-act="c1MixLater" data-edit data-g="'+esc(id)+'">Не сейчас</button></div>'
+      +'<p class="hint">«Создать отдельное сырьё» — кнопка «＋ Новое сырьё» у нужной позиции: сырьё получит название из 1С.</p>';
+    h+='</div>';
+  });
+  return h+'</details>';
+}
+/* массовое действие: только позиции без связи; одинаковые название и единица — одно новое сырьё, разные — разные. Предпросмотр, подтверждение, журнал */
+function c1NewAllList(){
+  var t=S.c1,L=[];if(!t)return L;
+  t.items.forEach(function(x,i){if(!x.ing&&!x.skip&&!x.add&&t.parsed.items[i].lines.length)L.push(i);});
+  return L;
+}
+function c1NewAllPvHtml(){
+  var t=S.c1;if(!t||!t.newAllPv)return'';
+  var L=c1NewAllList(),ks={},nl=0,rub=0;
+  L.forEach(function(i){var it=t.parsed.items[i];ks[normKey(it.name)+'|'+it.unit]=1;nl+=it.lines.length;it.lines.forEach(function(l){rub+=(l.p||0)*(l.q||0);});});
+  return'<div class="nmask" id="c1NewAllPv"><p><b>Предпросмотр:</b> новое сырьё для <b>'+L.length+'</b> позиций 1С (строк закупки: <b>'+nl+'</b>, на <b>'+money(rub)+'</b> ₽) — будет создано сырья: <b>'+Object.keys(ks).length+'</b>.</p>'
+    +'<p class="hint">Каждая позиция получает своё сырьё с названием из 1С; одним сырьём становятся только позиции с полностью совпадающими названием, единицей и упаковкой. Ничего не связывается с имеющимся сырьём. Действие запишется в журнал решений.</p>'
+    +'<div class="btns"><button class="btn primary" data-act="c1NewAllGo" data-edit>Подтвердить: добавить '+L.length+'</button><button class="btn" data-act="c1NewAllX">Отмена</button></div></div>';
+}
+function c1MixItems(id){var M=c1MixMap();return(M[id]||[]).map(function(i){return S.c1.items[i];});}
+function c1MixPos(id){var M=c1MixMap();return(M[id]||[]).map(function(i){var it=S.c1.parsed.items[i];return{nm:it.name,u:it.unit};});}
+function c1MixRub(id){var rub=0,n=0,M=c1MixMap();(M[id]||[]).forEach(function(i){S.c1.parsed.items[i].lines.forEach(function(l){rub+=(l.p||0)*(l.q||0);n++;});});return{rub:rub,n2:n};}
+function c1MixClick(act,b){
+  var A=nmS(),id=b.getAttribute('data-g'),L,P,x;
+  if(!S.c1)return false;
+  switch(act){
+    case'c1MixSame':A.c1ask=id;A.why='';renderAll();setTimeout(function(){var t=$('#nmAsk textarea');if(t)t.focus();},0);return true;
+    case'c1MixSameGo':
+      if(!String(A.why||'').trim()){flash('Укажите причину: без неё связь не подтверждается');var tx=$('#nmAsk textarea');if(tx)tx.focus();return true;}
+      P=c1MixPos(id);if(!P.length)return true;
+      nmSet(P,'same',id,A.why.trim(),'same',c1MixRub(id));
+      A.c1ask='';A.why='';renderAll();flash('Подтверждено: одно и то же — «'+S.ings[id].name+'»');return true;
+    case'c1MixSep':case'c1MixOff':
+      P=c1MixPos(id);L=c1MixItems(id);if(!P.length)return true;
+      nmSet(P,act==='c1MixSep'?'sep':'off','',act==='c1MixSep'?'разные позиции':'','',Object.assign({ing:id,ingNm:S.ings[id].name},c1MixRub(id)));
+      L.forEach(function(x){x.ing='';x.how='none';x.sure=false;x.remember=false;x.done=false;x.nmE=nmGet(S.c1.parsed.items[x.i].name);});
+      renderAll();flash(act==='c1MixSep'?'Оставлены раздельно: выберите каждой позиции своё сырьё или «＋ Новое сырьё»':'Отвязано позиций: '+P.length);return true;
+    case'c1MixLater':P=c1MixPos(id);nmLog('later',Object.assign({names:P.map(function(p){return p.nm;}),ing:id,ingNm:S.ings[id].name},c1MixRub(id)));flash('Группа осталась в «Требуют решения»: её цены не загрузятся');renderAll();return true;
+    case'c1NewAll':S.c1.newAllPv=true;renderAll();(function(){var c=$('#c1NewAllPv');if(c&&c.scrollIntoView)c.scrollIntoView({block:'center'});})();return true;
+    case'c1NewAllX':S.c1.newAllPv=false;renderAll();return true;
+    case'c1NewAllGo':
+      L=c1NewAllList();var nl=0,rub=0,nm=[];
+      L.forEach(function(i){x=S.c1.items[i];var it=S.c1.parsed.items[i];x.add=true;x.how='new';x.remember=false;x.edit=false;x.done=false;nl+=it.lines.length;nm.push(it.name);it.lines.forEach(function(l){rub+=(l.p||0)*(l.q||0);});});
+      nmLog('massNew',{names:nm.slice(0,40),n:L.length,n2:nl,rub:rub});
+      S.c1.newAllPv=false;renderAll();flash('Отмечено как новое сырьё: '+L.length+' поз. Записано в журнал');return true;
+  }
+  return false;
+}
+function nmRelink(k,v){
+  var p=nmPosOf(k),nm=p?p.nm:(nmRelink.names||{})[k];if(!nm||!v||!S.ings[v])return;
+  nmSet([{nm:nm,u:p?p.u:''}],'link',v,'перепривязано вручную','relink');
+  renderAll();flash('«'+nm+'» → «'+S.ings[v].name+'»');
+}
+try{window.kbzhuNm={db:nmDb,groups:nmGroups,pos:nmPos,auto:nmAutoLinks,resolve:nmResolve,set:nmSet,attrs:nmAttrs,diff:nmDiff,cover:nmHistCover,why:nmWhyMix,c1cover:function(){return nmC1Cover(S.c1,S.c1.items.map(c1Row));},c1mix:c1MixMap};}catch(e){}      /* для проверок */
 /* ----- загрузка цен продажи блюд из файла (прейскурант: наименование блюда, единица, стоимость) -----
    В файле может быть больше блюд, чем заведено в приложении: найденные блюда обновляются после просмотра «было → стало»,
    ненайденные и неоднозначные показываются списком и ничем не заменяются. Цены пишутся в регион, выбранный вверху. */
@@ -17513,6 +18036,13 @@ testBar();
 var REL_FIRST=91;         /* с какого выпуска ведётся журнал для объявлений: прежнюю историю прежним пользователям не показываем */
 /* k: new — новое, fix — исправлено, act — нужно сделать; r — роли, которым это важно (нет — всем) */
 var REL_LOG=[
+  {v:101,d:'2026-12-03',items:[
+    {k:'fix',r:['admin','editor','finance'],t:'Загрузка цен 1С больше не склеивает разные товары: сама связывает только точное название, сохранённый синоним или подтверждённую вами связь. Похожее название — в «Требуют решения»; синоним с другим сортом, состоянием или жирностью (зелёный ≠ красный, свежий ≠ солёный) сам не связывает.'},
+    {k:'new',r:['admin','editor','finance'],t:'«Цены» → «Смешанные номенклатуры»: где к одному сырью отнесено несколько позиций 1С, почему они разные (название, единица, фасовка, жирность, сорт), и решения: «Это одно и то же» (с причиной), «Это разные позиции», «Создать отдельное сырьё», «Отвязать», «Не сейчас». Цены и история задним числом не пересчитываются.'},
+    {k:'new',r:['admin','editor','finance'],t:'Ранее созданные связи без подтверждения — отдельным списком: что связано, совпавшие и различающиеся признаки, дата. Отвязать и перепривязать вручную; само ничего не удаляется. В карточке «Закупки» сырья — «Связи с 1С».'},
+    {k:'new',r:['admin','editor','finance'],t:'Покрытие: сколько позиций и рублей связано, требует решения и без связи. Позиция без связи в себестоимость не попадает, остальное считается.'},
+    {k:'fix',r:['admin','editor','finance'],t:'Старые связи по синониму или похожести, где у сырья указан сорт, состояние, жирность, обработка, вес/фасовка или упаковка, а у позиции 1С другое (зелёный → красный, сыр вес → сыр 50 %), в фудкост не входят, пока вы их не подтвердите. Они видны в «Строках прихода», «Связях с 1С» и отдельной строкой покрытия; «Подтвердить точные совпадения» их не берёт.'}
+  ]},
   {v:100,d:'2026-12-02',items:[
     {k:'new',r:['admin','editor','finance'],t:'Фудкост: закупки из «Цен и динамики» сами попадают в слот «Поступления» и в «Результат» — повторно загружать файл не нужно. Повторная загрузка того же отчёта итог не удваивает.'},
     {k:'new',r:['admin','editor','finance'],t:'Фудкост → «Строки прихода»: дата, поставщик, документ (или «нет в файле»), количество, цена, сумма, источник; аномалии цены помечаются без подмены сумм; сверка строк с сырьём — подтвердить, отклонить, выбрать другое, запомнить синоним; журнал решений.'},
@@ -18103,12 +18633,28 @@ function fcRowLink(v,st){
   st=st||fcRc().st[v.id]||{};
   if(st.s==='other'||st.s==='rej')return'';
   if(st.s==='ok')return S.ings[st.ing||v.ing]?(st.ing||v.ing):'';
+  var rz=nmResolve(v.nm,'');      /* этап 4: решение по позиции 1С («одно и то же», отдельное сырьё, отвязано) */
+  if(rz)return rz.ing&&S.ings[rz.ing]?rz.ing:'';
+  var L=fcRowAutoL(v);
+  if(L&&fcCfOf(v.nm,L).length)return'';      /* v101.1: синоним или похожесть с другим сортом, состоянием, жирностью… — не в расчёте до подтверждения */
+  return L;
+}
+/* связь без решений человека: отчёт — точное название или синоним; загрузка цен — синоним фудкоста или сырьё из загрузки */
+function fcRowAutoL(v){
   if(!v.ph){var m=fcMatch('i',v.nm,v.code);return m.id||'';}
   var mp=S.fc.map[fcMapKey('i',v.nm,'')];
   if(mp==='-')return'';
   if(mp&&S.ings[mp])return mp;
   if(v.mix)return'';      /* к сырью при загрузке цен отнесено несколько разных позиций 1С: без явного решения не склеиваются */
   return S.ings[v.ing]?v.ing:'';
+}
+function fcCfOf(nm,id){var ing=S.ings[id];if(!ing||normKey(nm)===normKey(ing.name))return[];return nmConflict(nm,ing.name);}
+/* различия признаков у связи строки, которая не подтверждена человеком: [] — различий нет или связь подтверждена */
+function fcRowCf(v,st){
+  st=st||fcRc().st[v.id]||{};
+  if(st.s)return[];
+  if(nmResolve(v.nm,''))return[];
+  var L=fcRowAutoL(v);return L?fcCfOf(v.nm,L):[];
 }
 function fcRowSt(v){return(fcRc().st[v.id]||{}).s||'';}
 /* поступления периода для расчёта: строки отчёта «Поступления» + строки загрузок цен, которых в отчёте нет; отклонённые не входят */
@@ -18118,7 +18664,8 @@ function fcRecOps(obj,from,to){
     var st=rc.st[o.id];
     if(st&&st.s==='rej'){rej.push(o);return;}
     var k=o.d+'|'+fcSupK(o.sup)+'|'+normKey(o.nm);(idx[k]||(idx[k]=[])).push(o);
-    if(st&&st.s){var c=JSON.parse(JSON.stringify(o));c.ingL=fcRowLink(o,st);ops.push(c);}else ops.push(o);
+    var cf=(st&&st.s)?[]:fcRowCf(o,st||{});
+    if((st&&st.s)||cf.length||nmResolve(o.nm,'')){var c=JSON.parse(JSON.stringify(o));c.ingL=fcRowLink(o,st);if(cf.length)c.cf=1;ops.push(c);}else ops.push(o);      /* v101.1: решение по позиции 1С и различие признаков — и для строк отчёта */
   });
   P.rows.forEach(function(v){
     if(v.d<from||v.d>to)return;
@@ -18131,7 +18678,7 @@ function fcRecOps(obj,from,to){
     if(m){merged.push({ph:v,op:m});return;}
     var st=rc.st[v.id];
     if(st&&st.s==='rej'){rej.push(v);return;}
-    var o={};Object.keys(v).forEach(function(k){o[k]=v[k];});o.ingL=fcRowLink(v,st);
+    var o={};Object.keys(v).forEach(function(k){o[k]=v[k];});o.ingL=fcRowLink(v,st);if(fcRowCf(v,st).length)o.cf=1;
     ph.push(o);ops.push(o);
   });
   return{ops:ops,ph:ph,merged:merged,rej:rej,real:real.length,dup:P.dup,batches:P.batches};
@@ -18150,7 +18697,7 @@ function fcSimPct(nm,id){
   var c=A.filter(function(s){return B.indexOf(s)>-1;}).length;
   return Math.round(200*c/(A.length+B.length));
 }
-function fcRowCand(v){var l=fcRowLink(v);if(l)return l;if(v.ph&&S.ings[v.ing])return v.ing;var m=matchIng(v.nm,S.ings);return m.id||'';}
+function fcRowCand(v){var l=fcRowLink(v);if(l)return l;var a=fcRowAutoL(v);if(a&&fcRowCf(v).length)return a;if(v.ph&&S.ings[v.ing])return v.ing;var m=matchIng(v.nm,S.ings);return m.id||'';}
 function fcRowExact(v){var l=fcRowLink(v);return!!l&&fcSimPct(v.nm,l)===100;}
 /* решение по строке: s — '', ok, rej, other; журнал хранит прежнее и новое состояние */
 function fcRcSet(v,s,ing){
@@ -18183,6 +18730,14 @@ function prSrc(id,g){
   }
   return o;
 }
+/* какие позиции 1С дали цену: при нескольких — отмечено, решено ли «Это одно и то же» (этап 4) */
+function prSrcPos(o){
+  var it=o.it,nm=(it.pn&&it.pn.length)?it.pn:[String(it.nm||'').replace(/\s\(\+\d+\)$/,'')],u=it.pu||[];
+  var t=nm.map(function(n,i){return n+(u[i]?' ('+nmUnit(u[i])+')':'');}).join('; ');
+  if(nm.length<2){var e=nmGet(nm[0]),cf=e?[]:fcCfOf(nm[0],it.ing);return t+(e?' · '+(NM_ST[e.s]||e.s)+': '+e.by+', '+pfDate(e.at):'')+(cf.length?' · признаки различаются ('+cf.join('; ')+'): связь не подтверждена, цена в базе — от этой позиции; подтвердите или отвяжите в «Цены → Смешанные номенклатуры»':'');}
+  var es=nm.map(function(n){return nmGet(n);}),ok=es.every(function(e){return e&&e.s==='same'&&e.ing===it.ing;});
+  return t+(ok?' · подтверждено «Это одно и то же»: '+es[0].by+', '+pfDate(es[0].at)+(es[0].why?' (причина: '+es[0].why+')':''):' · несколько разных позиций 1С: цена посчитана по ним вместе при прежней загрузке; нужно решение в «Цены → Смешанные номенклатуры»');
+}
 function prSrcHtml(id,g){
   var o=prSrc(id,g);if(!o)return'';
   var b1=o.kind==='1c'?'<span class="psb psb1c" title="Цена из загрузки 1С">1С</span>':'<span class="psb psbman" title="Цена введена вручную или не из загрузки 1С">'+(o.pin?'закреплена':'вручную')+'</span>';
@@ -18193,6 +18748,7 @@ function prSrcHtml(id,g){
     L.push(['Период',fcIsoRu(b.from)+' – '+fcIsoRu(b.to)+' · '+(PH_RULES[b.rule]||'')]);
     L.push(['Объект',o.objs.join(', ')]);
     L.push(['Поставщик',o.sups.join(', ')||'без поставщика']);
+    L.push(['Позиция 1С',prSrcPos(o)]);
     L.push(['Документ','документ не указан в отчёте (в загрузке цен '+FC_NOFILE+')']);
     if(o.last)L.push(['Дата строки','последняя закупка '+fcIsoRu(o.last.d)+': '+o.last.sup+', '+fmt(o.last.kg,3)+' кг × '+money(o.last.pk)+' ₽/кг (строк закупки: '+o.n+')']);
     L.push(['Подтверждение',o.conf?o.conf.by+', '+pfDate(o.conf.at)+' (подтверждено строк: '+o.nOk+')':'строки прихода не подтверждены (Фудкост → «Строки прихода»)']);
@@ -18217,6 +18773,7 @@ function fcRowsData(){
     else{var l=fcRowLink(v),k=l?fcKg(l,v.u,v.q,curRegion()).kg:(v.u==='кг'?v.q:(v.u==='г'?v.q/1000:null));v.kgS=k;v.pkS=(k>0&&v.s!=null)?v.s/k:null;
       v.an=(v.u==='г'||v.u==='мл')&&v.q>0&&v.s!=null&&v.s/v.q>FC_ANOM_UNIT?{unit:true,txt:'цена '+money(v.s/v.q)+' ₽ за 1 '+v.u+': похоже на неверную единицу'}:null;}
     v.st=fcRowSt(v);v.link=v.st==='rej'?'':fcRowLink(v);
+    v.cf=v.st==='rej'?[]:fcRowCf(v);      /* v101.1: признаки различаются — требует решения */
   });
   list.sort(function(a,b){return a.d<b.d?-1:(a.d>b.d?1:(a.nm<b.nm?-1:(a.nm>b.nm?1:(a.id<b.id?-1:1))));});
   return{R:R,list:list,from:from,to:to};
@@ -18234,15 +18791,17 @@ function fcRowsFilter(list){
 }
 function fcRowsHtml(){
   var s=S.fc.sel,f=fcRf(),D=fcRowsData(),edit=fcCanEdit(),dis=edit?'':' disabled';
-  var act=D.list.filter(function(v){return v.st!=='rej';}),SM=fcRowsSum(act),noL=act.filter(function(v){return!v.link;}),noLR=0,anN=0,mixN={};
+  var act=D.list.filter(function(v){return v.st!=='rej';}),SM=fcRowsSum(act),noL=act.filter(function(v){return!v.link&&!v.cf.length;}),cfL=act.filter(function(v){return v.cf.length;}),noLR=0,cfR=0,cfN={},anN=0,mixN={};
   noL.forEach(function(v){if(v.s!=null)noLR+=v.s;});
+  cfL.forEach(function(v){if(v.s!=null)cfR+=v.s;cfN[normKey(v.nm)]=1;});
   D.list.forEach(function(v){if(v.an&&!v.st)anN++;if(v.mix&&v.ph&&!v.st&&!v.link)mixN[v.ing]=v;});      /* требуют решения — пока по строке нет решения */
   var h='<section class="card fcrows" id="fcRows"><h3 class="h3">Строки прихода · '+esc(s.objName||'')+'</h3>'
     +'<p class="hint">Источник у каждой строки: загрузка цен 1С («Цены и динамика») или отчёт «Поступления». Файл повторно загружать не нужно. Цены и суммы в строках не подменяются: аномалии только помечены. Документа и исходной единицы в сохранённой загрузке цен нет — «'+FC_NOFILE+'».</p>';
   /* сводка и сверка с итогами загрузок */
   h+='<div class="ptiles fcrt">'+pTileHtml('Закупки',fmt(SM.rub,0)+' ₽',SM.n+' '+plural(SM.n,['строка','строки','строк'])+' · '+SM.pos+' '+plural(SM.pos,['позиция','позиции','позиций'])+' · поставщиков: '+SM.sup)
     +pTileHtml('Без связи с сырьём',fmt(noLR,0)+' ₽',noL.length+' '+plural(noL.length,['строка','строки','строк'])+(SM.rub>0?' · '+dnum(noLR/SM.rub*100,1)+' % суммы':''),noL.length?'warnt':'')
-    +pTileHtml('Требуют решения',String(anN+Object.keys(mixN).length),'аномалий цены: '+anN+' · смешанных номенклатур: '+Object.keys(mixN).length,(anN||Object.keys(mixN).length)?'warnt':'')+'</div>';
+    +pTileHtml('Признаки различаются',fmt(cfR,0)+' ₽',cfL.length+' '+plural(cfL.length,['строка','строки','строк'])+' · '+Object.keys(cfN).length+' поз. · не в расчёте до подтверждения',cfL.length?'warnt':'')
+    +pTileHtml('Требуют решения',String(anN+Object.keys(mixN).length+Object.keys(cfN).length),'аномалий цены: '+anN+' · смешанных номенклатур: '+Object.keys(mixN).length+' · признаки различаются: '+Object.keys(cfN).length,(anN||Object.keys(mixN).length||cfL.length)?'warnt':'')+'</div>';
   if(noL.length)h+='<p class="hint fcnolink">Строки без связи с сырьём не дают цену закупки в анализе: покрытие расчёта по ценам периода ниже на '+dnum(SM.rub>0?noLR/SM.rub*100:0,1)+' % суммы закупок. В «Результате по имеющимся данным» они учитываются по названию позиции 1С.</p>';
   h+=fcRowsCheckHtml(D);
   /* фильтры */
@@ -18251,7 +18810,7 @@ function fcRowsHtml(){
     +'<label class="field w220"><span class="lbl">Поставщик</span><select data-act="fcRfSup"><option value="">все</option>'+Object.keys(sups).sort().map(function(k){return'<option value="'+esc(k)+'"'+(f.sup===k?' selected':'')+'>'+esc(sups[k])+'</option>';}).join('')+'</select></label>'
     +'<div class="field fcrfc"><span class="lbl">Период: '+(f.all?'все загрузки':fcIsoRu(s.from)+' – '+fcIsoRu(s.to))+'</span>'
     +[['all','все даты загрузок'],['an','только аномалии'],['nr','только не сверено'],['nl','только без связи']].map(function(x){return'<label class="chk"><input type="checkbox" data-act="fcRfF" data-k="'+x[0]+'"'+(f[x[0]]?' checked':'')+'> '+x[1]+'</label>';}).join('')+'</div></div>';
-  h+=fcRowsMixHtml(D,edit)+fcRowsBulkHtml(D,edit);
+  h+=fcRowsMixHtml(D,edit)+fcRowsUncHtml(D,edit)+fcRowsBulkHtml(D,edit);
   var L=fcRowsFilter(D.list),FS=fcRowsSum(L.filter(function(v){return v.st!=='rej';}));
   h+='<p class="rgnote">Показано строк: <b>'+L.length+'</b> · '+fmt(FS.rub,2)+' ₽ (без отклонённых) · позиций: '+FS.pos+' · поставщиков: '+FS.sup+'</p>';
   h+='<div class="scroll"><table class="fctab fcwrap fcrowt"><thead><tr><th>Дата</th><th>Поставщик</th><th>Документ</th><th>Номенклатура 1С</th><th>Ед.</th><th class="r">Кол-во</th><th class="r">Цена</th><th class="r">Сумма, ₽</th><th>Сырьё (совпадение)</th><th>Статус</th><th>Источник</th><th></th></tr></thead><tbody>';
@@ -18268,6 +18827,7 @@ function fcRowHtml(v,edit){
   if(!v.ph&&v.q>0&&v.s!=null&&v.u&&v.u!=='кг')price+='<small class="c1sub">'+money(v.s/v.q)+' ₽/'+esc(v.u)+'</small>';
   var ingTxt=v.link?esc(S.ings[v.link].name)+' <small>'+fcSimPct(v.nm,v.link)+' %</small>':(cand?'<span class="muted">без связи</span><small class="c1sub">кандидат: '+esc(S.ings[cand].name)+' · '+pct+' %</small>':'<span class="muted">без связи, кандидата нет</span>');
   if(v.mix&&!v.link&&v.st!=='other'&&v.st!=='rej')ingTxt+='<small class="c1sub warnt">смешанная номенклатура: нужно решение</small>';
+  if(v.cf&&v.cf.length)ingTxt+='<small class="c1sub warnt">требует решения: признаки различаются — '+esc(v.cf.join('; '))+'; не в расчёте до подтверждения</small>';
   var st=FC_RC_ST[v.st||''],rs=fcRc().st[v.id];
   var h='<tr class="fcrrow'+(v.an?' fcan':'')+(v.st==='rej'?' fcrej':'')+'" data-rid="'+esc(v.id)+'"><td>'+fcIsoRu(v.d)+'</td><td>'+esc(v.sup||'без поставщика')+'</td><td>'+(v.doc?esc(v.doc):(v.ph?'<small class="muted">'+FC_NOFILE+'</small>':'<small class="muted">документ не указан в отчёте</small>'))+'</td>'
     +'<td>'+esc(v.nm)+(v.an?'<small class="c1sub warnt fcant">аномалия: '+esc(v.an.txt)+'</small>':'')+'</td><td>'+unit+'</td><td class="r">'+(v.q!=null?fmt(v.q,3):'—')+'</td><td class="r">'+price+'</td><td class="r">'+(v.s!=null?money(v.s):'—')+'</td>'
@@ -18327,8 +18887,33 @@ function fcRowsMixHtml(D,edit){
   });
   return h+'</tbody></table></details>';
 }
+/* v101.1: ранее созданные связи без подтверждения по строкам объекта — синоним (сырья или фудкоста) или сырьё из загрузки цен,
+   название 1С не совпадает с названием сырья. С различием признаков — не в расчёте; без различий — действуют до решения */
+function fcRowsUncHtml(D,edit){
+  var g={},ord=[];
+  D.list.forEach(function(v){
+    if(v.st||v.ph&&v.mix)return;
+    if(nmResolve(v.nm,''))return;
+    var L=fcRowAutoL(v);if(!L||!S.ings[L]||normKey(v.nm)===normKey(S.ings[L].name))return;
+    var k=normKey(v.nm)+'|'+L,e=g[k];
+    if(!e){var b=v.ph?S.cfg[v.bid]:S.fc.batches[v.b];e=g[k]={nm:v.nm,ing:L,n:0,s:0,cf:fcCfOf(v.nm,L),at:(b&&b.at)||0,src:v.ph?'загрузка цен':'отчёт «Поступления»'};ord.push(k);}
+    else{var b2=v.ph?S.cfg[v.bid]:S.fc.batches[v.b];if(b2&&b2.at&&(!e.at||b2.at<e.at))e.at=b2.at;}
+    e.n++;if(v.s!=null)e.s+=v.s;
+  });
+  if(!ord.length)return'';
+  ord.sort(function(a,b){return(g[b].cf.length?1:0)-(g[a].cf.length?1:0)||g[b].s-g[a].s;});
+  var ncf=ord.filter(function(k){return g[k].cf.length;}).length;
+  return'<details class="pgroup fcunc" id="fcUnc"'+(ncf?' open':'')+'><summary>Ранее созданные связи без подтверждения: '+ord.length+(ncf?' · признаки различаются, не в расчёте: '+ncf:'')+'</summary>'
+    +'<p class="hint">Название 1С не совпадает с названием сырья: связь создана синонимом или прежней загрузкой цен. Если различаются сорт, состояние, жирность, обработка, вес/фасовка или упаковка — строки не входят в расчёт, пока вы не подтвердите связь. Ничего не удаляется само.</p>'
+    +ord.map(function(k){
+      var e=g[k],df=nmDiff(nmAttrs(e.nm,''),nmAttrs(S.ings[e.ing].name,''));
+      return'<div class="nmpos" data-nm="'+esc(e.nm)+'"><div class="nmpn"><b>'+esc(e.nm)+'</b> → <b>'+esc(S.ings[e.ing].name)+'</b><small>'+esc(e.src)+(e.at?', создана '+esc(pfDate(e.at)):'')+' · строк: '+e.n+' · '+money(e.s)+' ₽ · '+(e.cf.length?'<b class="warnt">не в расчёте до подтверждения</b>':'действует до решения')+'</small></div>'
+        +'<div class="nmdf"><small><b>Совпадает:</b> '+esc(df.same.join('; ')||'—')+'</small><small><b>Различается:</b> '+esc(e.cf.length?e.cf.join('; '):(df.diff.join('; ')||'по признакам различий нет'))+'</small></div>'
+        +(edit?nmCfBtns(e.nm,e.ing,'nmf:'):'')+'</div>';
+    }).join('')+'</details>';
+}
 /* массовое подтверждение — только точные совпадения названия, не смешанные, без аномалий, с предпросмотром */
-function fcRowsBulkList(D){return D.list.filter(function(v){return!v.st&&!v.mix&&!v.an&&fcRowExact(v);});}
+function fcRowsBulkList(D){return D.list.filter(function(v){return!v.st&&!v.mix&&!v.an&&!(v.cf&&v.cf.length)&&fcRowExact(v)&&!fcCfOf(v.nm,fcRowLink(v)).length;});}      /* этап 4, v101.1: связь с различием признаков — не массово */
 function fcRowsBulkHtml(D,edit){
   if(!edit)return'';
   var L=fcRowsBulkList(D),f=fcRf();if(!L.length)return'';
@@ -18364,12 +18949,15 @@ function fcPhRowOf(b){
 }
 function fcPhClick(act,b){
   var f=fcRf(),v;
+  if(/^nm/.test(act)&&nmClick(act,b))return true;      /* v101.1: решения по связям 1С в «Строках прихода» */
   switch(act){
     case'fcRfMore':f.n+=FC_ROWS_PAGE;renderAll();return true;
     case'fcRcOk':case'fcRcRej':case'fcRcClr':case'fcRcEd':case'fcRcEdX':case'fcRcPick':case'fcRcOther':case'fcRcNone':
       if(!fcCanEdit()){roFlash();return true;}
       v=fcPhRowOf(b);if(!v)return true;
-      if(act==='fcRcOk'){var c=fcRowCand(v);if(!c){flash('Нет кандидата: выберите сырьё кнопкой «Другое…»');return true;}fcRcSet(v,'ok',c);}
+      var cf0=fcRowCf(v);
+      if(act==='fcRcOk'){var c=fcRowCand(v);if(!c){flash('Нет кандидата: выберите сырьё кнопкой «Другое…»');return true;}fcRcSet(v,'ok',c);
+        if(cf0.length)nmSet([{nm:v.nm,u:''}],'link',c,'подтверждено в «Строках прихода»','link');}      /* связь с различием признаков подтверждена человеком: действует для всех строк этой позиции */
       else if(act==='fcRcRej')fcRcSet(v,'rej');
       else if(act==='fcRcClr')fcRcSet(v,'');
       else if(act==='fcRcEd'){f.ed=v.id;}
@@ -18378,7 +18966,7 @@ function fcPhClick(act,b){
       else if(act==='fcRcNone'){fcRcSet(v,'other');if($('#fcRcSyn')&&$('#fcRcSyn').checked)fcSetMap('i',v.nm,'','-');f.ed='';}
       else if(act==='fcRcPick'){
         var sel=$('#fcRcIng'),id=sel&&sel.value;if(!id||!S.ings[id]){flash('Выберите сырьё');return true;}
-        fcRcSet(v,'ok',id);if($('#fcRcSyn')&&$('#fcRcSyn').checked)fcSetMap('i',v.nm,'',id);f.ed='';
+        fcRcSet(v,'ok',id);if($('#fcRcSyn')&&$('#fcRcSyn').checked){fcSetMap('i',v.nm,'',id);if(fcCfOf(v.nm,id).length)nmSet([{nm:v.nm,u:''}],'link',id,'выбрано в «Строках прихода», запомнено','link');}f.ed='';
       }
       renderAll();return true;
     case'fcRcBulk':f.bulk=true;renderAll();return true;
@@ -19068,7 +19656,7 @@ function fcCalc0(obj,from,to,cfgIn,regionIn){
   res.ver.prices='текущие цены базы региона «'+regionName(region)+'»';res.ver.ttk='текущие версии ТТК (исторические версии не сохраняются)';
   function unm(kind,o,why){var k=kind+'|'+(o.code||normKey(o.nm));var u=res.unmatched[k]||(res.unmatched[k]={kind:kind,nm:o.nm,n:0,why:why});u.n++;}
   function ingOf(o){
-    if(o.ingL!==undefined){if(!o.ingL){unm('i',o,o.mix?'смешанная номенклатура: нужно решение в «Строках прихода»':'строка прихода без связи с сырьём');return'';}return o.ingL;}
+    if(o.ingL!==undefined){if(!o.ingL){unm('i',o,o.mix?'смешанная номенклатура: нужно решение в «Строках прихода»':(o.cf?'признаки различаются (сорт, состояние, жирность…): связь не подтверждена — решение в «Строках прихода»':'строка прихода без связи с сырьём'));return'';}return o.ingL;}
     var m=fcMatch('i',o.nm,o.code);if(m.how==='ignore')return'';if(!m.id){unm('i',o,m.how==='fuzzy'?'не подтверждено сопоставление':'не найдено в базе');return'';}return m.id;}
   function recOf(o){var m=fcMatch('r',o.nm,o.code);if(m.how==='ignore')return'';if(!m.id){unm('r',o,m.how==='fuzzy'?'не подтверждено сопоставление':'блюдо не найдено среди ТТК');return'';}return m.id;}
   function kgOf(id,o){
@@ -21267,9 +21855,10 @@ function fcBackupHtml(){
 function c1Item(el){var row=el.closest('[data-i]'),x=S.c1&&row?S.c1.items[Number(row.getAttribute('data-i'))]:null;if(x)x.done=false;return x;}   /* любая правка строки снимает «Уже загружено» */
 function p1cClick(act,b){
   var x,id,i;
+  if(nmClick(act,b))return true;      /* этап 4: смешанные номенклатуры */
   switch(act){
     case'bsub':S.bsub=b.getAttribute('data-k')==='price'?'price':'kbzhu';lsSet('kbzhu:bsub',S.bsub);renderAll();return true;
-    case'pview':x=b.getAttribute('data-k');S.pview=x==='an'?'an':(x==='obj'?'obj':'tbl');lsSet('kbzhu:pview',S.pview);renderAll();return true;
+    case'pview':x=b.getAttribute('data-k');S.pview=x==='an'?'an':(x==='obj'?'obj':(x==='nm'?'nm':'tbl'));lsSet('kbzhu:pview',S.pview);renderAll();return true;
     case'pObjAll':S.pob=S.pob||{};S.pob.all=true;renderAll();return true;
     case'pObjCsv':
       (function(){
@@ -21329,6 +21918,7 @@ function p1cClick(act,b){
 }
 function p1cChange(act,t){
   var x;
+  if(nmChange(act,t))return true;
   switch(act){
     case'c1Ing':x=c1Item(t);if(x){
       x.skip=false;
@@ -21352,6 +21942,7 @@ function p1cChange(act,t){
   return false;
 }
 function p1cInput(act,t){
+  if(nmInput(act,t))return true;
   if(act==='c1Obj'){
     var o=S.c1&&S.c1.objs[Number(t.getAttribute('data-i'))];
     if(o){o.name=phObjName(t.value);var dy=$('#c1ObjDyn');if(dy)dy.innerHTML=c1ObjDynHtml(S.c1);}
@@ -23137,7 +23728,7 @@ function startLocal(){
 function init(){
   S.region=lsGet('kbzhu:region')||MAIN;
   try{S.mclosed=JSON.parse(lsGet('kbzhu:mclosed')||'{}')||{};}catch(e0){S.mclosed={};}
-  S.bsub=lsGet('kbzhu:bsub')==='price'?'price':'kbzhu';S.pview=({an:'an',obj:'obj'})[lsGet('kbzhu:pview')]||'tbl';
+  S.bsub=lsGet('kbzhu:bsub')==='price'?'price':'kbzhu';S.pview=({an:'an',obj:'obj',nm:'nm'})[lsGet('kbzhu:pview')]||'tbl';
   var st=lsGet('kbzhu:tab');if(st==='ttk')st='calc';S.tab=(st&&['home','menu','abc','calc','cloud','op1','base','sync','fc'].indexOf(st)>-1)?st:'home';
   renderStatus();
   var c=window.claude;
