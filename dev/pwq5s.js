@@ -215,8 +215,8 @@ const SHOTS = process.env.Q5S_SHOTS || '';
   const cfC = await st(A, zucC);
   ok(cfC.s === 'cf' && cfC.cf.length === 2, 'перенос не перезаписал решение общей базы: по «Кабачку» 25.11 конфликт (отклонено Ивановым / подтверждено Сидоровой) — ' + JSON.stringify(cfC.cf && cfC.cf.map(x => x.split('|').slice(0, 2).join(':'))));
 
-  // ---------- 7. старый скрипт (v31): решения только на устройстве ----------
-  const oldSrc = cp.execSync('git -C .. show HEAD:sync/Code.gs', { encoding: 'utf8' });
+  // ---------- 7. старый скрипт (v31, из выпуска v102 — коммит 4230c51): решения только на устройстве ----------
+  const oldSrc = cp.execSync('git -C .. show 4230c51:sync/Code.gs', { encoding: 'utf8' });
   const tmp = path.join(__dirname, 'sync', 'Code.test.gs'); fs.writeFileSync(tmp, oldSrc);
   const gs2 = await startGas({ file: 'Code.test.gs' }); vm.runInContext('setup()', gs2.gas.ctx);
   const Dd = await device('D'); await login(Dd, tech, gs2.url); await inject(Dd);
