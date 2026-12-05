@@ -144,7 +144,7 @@ const SHOTS = process.env.Q5S_SHOTS || '';
   let sz = await st(B, zuc);
   await view(B, 'q5');
   const syT = await T(B, '#q5Sy');
-  ok(off.out === 1 && sz.s === 'q' && sz.pend && /Ожидает отправки: 1/.test(syT) && /нет связи/.test(syT), 'без сети: решение в очереди, строка остаётся в карантине, «ожидает отправки»: ' + syT.slice(0, 140));
+  ok(off.out === 1 && sz.s === 'q' && sz.pend && /Не отправлено: 1/.test(syT) && /нет связи/.test(syT), 'без сети: решение в очереди, строка остаётся в карантине, «не отправлено» с причиной (102.2): ' + syT.slice(0, 140));
   ok(/ожидает отправки/.test(await T(B, `tr[data-q5="${zuc}"]`)), 'в строке видно «ожидает отправки»');
   await shot(B, '4-B-без-сети.png');
   await sync(A);
