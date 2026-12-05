@@ -55,3 +55,4 @@ body.cmopen{padding-right:410px}
 }
 .cmpanel .cmtypes .seg{color:#1f2a37!important;background:#fff!important;opacity:1!important}
 .cmpanel .cmtypes .seg[aria-checked="true"]{color:#fff!important;background:#1f2a37!important;border-color:#1f2a37!important}
+.cmico{width:auto!important;max-width:max-content;justify-self:start;align-self:center;flex:0 0 auto}
