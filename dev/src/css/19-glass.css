@@ -102,11 +102,8 @@ header.top .whoami{display:inline-flex;align-items:center;padding:0 14px;max-wid
   .tab.tab-over{display:none}
   .tab-more:not([hidden]){flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:6px 2px;font:inherit;font-size:11px;background:transparent;color:var(--ink-2);border:0;border-radius:16px;cursor:pointer}
   .tab-more::before{content:"···";font-size:20px;line-height:14px;letter-spacing:1px;-webkit-mask:none;mask:none;background:none;width:auto;height:auto}
-  .tabs.more-open{flex-wrap:wrap-reverse}
   .tabs .tab:not(.tab-over){order:0}
   .tabs .tab-more{order:1}
-  .tabs.more-open .tab.tab-over:not([hidden]){order:2;display:flex;flex:1 0 100%;flex-direction:row;justify-content:flex-start;align-items:center;gap:12px;min-height:46px;padding:10px 14px;font-size:14px;text-align:left;background:transparent;border-radius:14px;overflow:visible}
-  .tabs.more-open .tab.tab-over[aria-selected="true"]:not([hidden]){background:var(--accent);color:#fff}
   header.top{position:relative;z-index:30;margin:8px 0 12px;padding:8px 12px}
   header.top .brand h1 .logo{display:none}
   header.top .topr{width:100%;margin-left:0;flex-wrap:wrap;gap:6px;justify-content:space-between}

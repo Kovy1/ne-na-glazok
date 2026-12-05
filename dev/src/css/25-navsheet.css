@@ -1,0 +1,36 @@
+/* v103.2: телефон — «Ещё» открывает шторку «Разделы» (отдельный слой, не внутри нижней панели) */
+html.nslock,html.nslock body{overflow:hidden!important;overscroll-behavior:none}
+html.nslock body{position:fixed;left:0;right:0}
+html.nsrest,html.nsrest body{overflow-anchor:none}     /* возврат прокрутки без «прыжка» привязки */
+.navsheet[hidden]{display:none!important}
+.navsheet{position:fixed;inset:0;z-index:200;display:flex;align-items:flex-end;justify-content:center}
+.navsheet .nsbg{position:absolute;inset:0;background:rgba(15,20,28,.48);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.navsheet .nspanel{position:relative;box-sizing:border-box;width:100%;max-width:560px;margin-bottom:var(--nskb,0px);
+  max-height:calc(var(--nsvh,100dvh) - 16px - env(safe-area-inset-top,0px));display:flex;flex-direction:column;
+  background:var(--surface,#fff);color:var(--ink,#1f2a37);border-radius:20px 20px 0 0;box-shadow:0 -18px 40px -18px rgba(0,0,0,.45);
+  padding:6px max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));
+  animation:nsUp .18s ease-out}
+@keyframes nsUp{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.navsheet .nspanel{animation:none}}
+.navsheet .nshead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 4px 10px;border-bottom:1px solid var(--line,rgba(0,0,0,.12))}
+.navsheet .nshead h2{margin:0;font-size:18px;font-weight:600;line-height:1.2}
+.navsheet .nshead .nsclose{min-height:44px!important;min-width:44px;padding:8px 16px!important;font-size:15px}
+.navsheet .nslist{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:6px 0 2px}
+.navsheet .nscap{padding:12px 8px 4px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3,var(--ink-2,#667))}
+.navsheet .nsit{box-sizing:border-box;display:flex;align-items:center;gap:14px;width:100%;min-height:50px;margin:2px 0;padding:10px 12px;border:0;border-radius:14px;
+  background:transparent;color:inherit;font:inherit;font-size:16px;line-height:1.25;text-align:left;cursor:pointer;white-space:normal;overflow-wrap:normal;word-break:normal}
+.navsheet .nsit::before{content:"";flex:none;width:22px;height:22px;background:currentColor;opacity:.85;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.navsheet .nsit:hover{background:var(--surface-2,rgba(0,0,0,.05))}
+.navsheet .nsit:focus-visible{outline:2px solid var(--accent,#2b6cb0);outline-offset:2px}
+.navsheet .nsit.cur{background:var(--accent,#2b6cb0);color:#fff;font-weight:600}
+.navsheet .nst{flex:1 1 auto;min-width:0}
+.navsheet .nsn{flex:none;min-width:24px;padding:1px 8px;border-radius:999px;background:var(--surface-2,rgba(0,0,0,.06));font-size:12.5px;text-align:center}
+.navsheet .nsit.cur .nsn{background:rgba(255,255,255,.25)}
+/* альбомная ориентация телефона: шире, в две колонки, по высоте — в пределах экрана */
+@media (orientation:landscape) and (max-height:540px){
+  .navsheet .nspanel{max-width:720px;border-radius:18px 18px 0 0}
+  .navsheet .nslist{display:grid;grid-template-columns:1fr 1fr;column-gap:8px;align-content:start}
+  .navsheet .nscap{grid-column:1/-1}
+  .navsheet .nsit{min-height:46px}
+  .navsheet .nshead{padding:4px 4px 6px}
+}

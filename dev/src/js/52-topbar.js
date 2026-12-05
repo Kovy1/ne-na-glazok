@@ -154,26 +154,90 @@ function syReworkHtml(){
 
 /* v27: боковая панель сравнения закрывается клавишей Esc; на телефоне нижнюю навигацию можно свернуть */
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#syPlan.drawer')){S.sy.cmpOpen=false;renderAll();}});
-/* телефон: в нижней панели 4 основных раздела и «Ещё»; остальные — во всплывающем списке над панелью */
-var NAV_MAIN=4;
+/* телефон: в нижней панели 4 основных раздела, «Обсуждения» и «Ещё»; панель не растёт.
+   v103.2: «Ещё» открывает отдельную шторку «Разделы» со всеми разделами роли (прежде список разворачивался внутри панели и выезжал за край) */
+var NAV_MAIN=4,NS={open:false,y:0,back:null};
+function navPhone(){return!!(window.matchMedia&&window.matchMedia('(max-width:999.98px)').matches);}
 function navFit(){
   var nav=$('#tabs'),more=$('#tabMore');
   if(!nav||!more)return;
-  var phone=window.matchMedia&&window.matchMedia('(max-width:999.98px)').matches,vis=[],over=0,selOver=false;
+  var phone=navPhone(),vis=[],over=0,selOver=false;
   $$('#tabs .tab[data-tab]').forEach(function(b){b.classList.remove('tab-over');if(!b.hidden)vis.push(b);});
   if(phone&&vis.length>NAV_MAIN+1){
     vis.slice(NAV_MAIN).forEach(function(b){b.classList.add('tab-over');over++;if(b.getAttribute('aria-selected')==='true')selOver=true;});
   }
   more.hidden=!over;
   more.setAttribute('aria-selected',selOver?'true':'false');
-  if(!over)nav.classList.remove('more-open');
-  more.setAttribute('aria-expanded',nav.classList.contains('more-open')?'true':'false');
+  if(NS.open&&(!over||!phone))nsClose(false);else if(NS.open)nsRender();
+  more.setAttribute('aria-expanded',NS.open?'true':'false');
+}
+/* пункт шторки: подпись раздела без служебных значков; число (если было) — справа */
+function nsItem(b){
+  var c=b.cloneNode(true),n='';
+  $$('.tcnt,.tdot,.cmnavc,.cmbadge,.cmnavn',c).forEach(function(x){if(x.classList.contains('tcnt'))n=x.textContent.trim();x.parentNode.removeChild(x);});
+  var t=c.textContent.replace(/­/g,'').replace(/\s+/g,' ').trim();
+  if(b.id==='tabCm'&&typeof cmCounts==='function')n=String(cmCounts().all);
+  var cur=b.getAttribute('aria-selected')==='true',ic='';
+  try{ic=getComputedStyle(b).getPropertyValue('--ic').trim();}catch(e){}
+  return'<button type="button" class="nsit'+(cur?' cur':'')+'" data-ns-go="'+esc(b.id)+'"'+(cur?' aria-current="page"':'')+(ic?' style="--ic:'+esc(ic)+'"':'')+'><span class="nst">'+esc(t)+'</span>'+(n?'<span class="nsn">'+esc(n)+'</span>':'')+'</button>';
+}
+function nsRender(){
+  var box=$('#nsList');if(!box)return;
+  var h='',cap='',kids=$('#tabs').children;
+  for(var i=0;i<kids.length;i++){
+    var k=kids[i];
+    if(k.classList.contains('navcap')){cap=k.textContent.trim();continue;}
+    if(!k.classList.contains('tab')||k.hidden||k.id==='tabMore')continue;
+    if(!k.hasAttribute('data-tab')&&k.id!=='tabCm')continue;
+    if(cap){h+='<div class="nscap">'+esc(cap)+'</div>';cap='';}
+    h+=nsItem(k);
+  }
+  if(box.innerHTML!==h)box.innerHTML=h;
+}
+function nsEl(){
+  var w=$('#navSheet');if(w)return w;
+  w=document.createElement('div');w.id='navSheet';w.className='navsheet';w.hidden=true;
+  w.innerHTML='<div class="nsbg" data-ns="close"></div><section class="nspanel" role="dialog" aria-modal="true" aria-labelledby="nsTtl"><header class="nshead"><h2 id="nsTtl">Разделы</h2><button type="button" class="btn nsclose" data-ns="close">Закрыть</button></header><div class="nslist" id="nsList"></div></section>';
+  document.body.appendChild(w);
+  w.addEventListener('click',function(e){
+    var g=e.target.closest('[data-ns-go]');
+    if(g){var b=document.getElementById(g.getAttribute('data-ns-go'));nsClose(true);if(b)b.click();var m=$('#tabMore');if(m&&!m.hidden)try{m.focus({preventScroll:true});}catch(x){m.focus();}return;}
+    if(e.target.closest('[data-ns="close"]'))nsClose(true);
+  });
+  return w;
+}
+/* высота с учётом клавиатуры: шторка стоит над видимой частью экрана */
+function nsVv(){
+  var w=$('#navSheet'),v=window.visualViewport;if(!w||!v)return;
+  w.style.setProperty('--nsvh',Math.round(v.height)+'px');
+  w.style.setProperty('--nskb',Math.max(0,Math.round(window.innerHeight-v.height-v.offsetTop))+'px');
+}
+function nsOpen(){
+  var w=nsEl();NS.back=document.activeElement;nsRender();
+  NS.y=window.scrollY||0;var b=document.body;
+  b.style.top=-NS.y+'px';document.documentElement.classList.add('nslock');     /* страница под шторкой не прокручивается (и на iPhone) */
+  w.hidden=false;NS.open=true;nsVv();
+  var m=$('#tabMore');if(m)m.setAttribute('aria-expanded','true');
+  var f=w.querySelector('.nsit.cur')||w.querySelector('.nsit');if(f)try{f.focus({preventScroll:true});}catch(e){f.focus();}
+}
+function nsClose(focus){
+  var w=$('#navSheet');if(!NS.open||!w)return;
+  w.hidden=true;NS.open=false;
+  var de=document.documentElement;de.classList.add('nsrest');de.classList.remove('nslock');document.body.style.top='';
+  setTimeout(function(){de.classList.remove('nsrest');},600);
+  var m=$('#tabMore');if(m){m.setAttribute('aria-expanded','false');if(focus&&!m.hidden)try{m.focus({preventScroll:true});}catch(e){m.focus();}}
+  window.scrollTo(0,NS.y);
 }
 (function(){
-  var more=$('#tabMore'),nav=$('#tabs');
-  if(more)more.addEventListener('click',function(e){e.stopPropagation();nav.classList.toggle('more-open');navFit();});
-  document.addEventListener('click',function(e){if(nav&&nav.classList.contains('more-open')&&!e.target.closest('#tabMore'))nav.classList.remove('more-open');navFit();});
-  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&nav&&nav.classList.contains('more-open')){nav.classList.remove('more-open');navFit();if(more)more.focus();}});
+  var more=$('#tabMore');
+  if(more){more.setAttribute('aria-haspopup','dialog');more.addEventListener('click',function(e){e.stopPropagation();if(NS.open)nsClose(true);else nsOpen();});}
+  document.addEventListener('keydown',function(e){
+    if(!NS.open)return;
+    if(e.key==='Escape'){e.preventDefault();nsClose(true);return;}
+    if(e.key==='Tab'){var f=$$('#navSheet button'),a=f[0],z=f[f.length-1];if(!f.length)return;     /* фокус не уходит под шторку */
+      if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus();}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus();}else if(!e.target.closest('#navSheet')){e.preventDefault();a.focus();}}
+  });
   if(window.matchMedia)try{window.matchMedia('(max-width:999.98px)').addEventListener('change',navFit);}catch(x){}
   window.addEventListener('resize',navFit);
+  if(window.visualViewport){window.visualViewport.addEventListener('resize',nsVv);window.visualViewport.addEventListener('scroll',nsVv);}
 })();

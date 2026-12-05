@@ -14,6 +14,7 @@ css/21-fc.css
 css/22-steel.css
 css/23-menu-cq.css
 css/24-cm.css
+css/25-navsheet.css
 html/20-body.html
 js/10-calc.js
 js/11-import-table.js
