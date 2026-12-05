@@ -197,3 +197,18 @@ td.sups b{font-weight:500}
 .nmre{display:inline-flex;gap:6px;align-items:center;min-width:240px;flex:1 1 240px}
 .nmre .ipick{flex:1}
 .nmsub{margin:16px 0 6px}
+/* v102: карантин цен, журнал */
+.q5tab td,.q5jt td{vertical-align:top}
+.q5tab tr.q5q td{background:var(--bad-soft,rgba(200,60,60,.06))}
+.q5tab .fcra .btn,.q5jt .fcra .btn{margin:0 4px 4px 0}
+.q5cov{margin:10px 0}
+.q5src{margin-top:6px;font-size:13px}
+.psb.q5b{background:var(--bad-soft,#f6dede);color:var(--bad,#a33)}
+.q5m{flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.q5pv ul{margin:4px 0 8px}
+.q5tab{min-width:1560px}
+.q5tab td{min-width:92px}.q5tab td:nth-child(2){min-width:140px}
+.q5tab th{white-space:nowrap}
+.q5tab td:nth-child(1){min-width:180px}.q5tab td:nth-child(3){min-width:190px}.q5tab td:nth-child(9){min-width:220px}.q5tab td:nth-child(11){min-width:200px}.q5tab td:nth-child(12){min-width:170px}
+.q5tab td.r{white-space:nowrap}
+.q5jt{min-width:1500px}.q5jt td{min-width:96px}.q5jt td:nth-child(1){min-width:110px}.q5jt td:nth-child(2),.q5jt td:nth-child(4){min-width:150px}.q5jt td:nth-child(5){min-width:180px}.q5jt td:nth-child(8),.q5jt td:nth-child(9){min-width:200px}

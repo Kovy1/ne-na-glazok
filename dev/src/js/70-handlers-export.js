@@ -3,9 +3,10 @@ function c1Item(el){var row=el.closest('[data-i]'),x=S.c1&&row?S.c1.items[Number
 function p1cClick(act,b){
   var x,id,i;
   if(nmClick(act,b))return true;      /* этап 4: смешанные номенклатуры */
+  if(/^q5/.test(act)&&q5Click(act,b))return true;      /* v102: карантин цен, журнал, откат */
   switch(act){
     case'bsub':S.bsub=b.getAttribute('data-k')==='price'?'price':'kbzhu';lsSet('kbzhu:bsub',S.bsub);renderAll();return true;
-    case'pview':x=b.getAttribute('data-k');S.pview=x==='an'?'an':(x==='obj'?'obj':(x==='nm'?'nm':'tbl'));lsSet('kbzhu:pview',S.pview);renderAll();return true;
+    case'pview':x=b.getAttribute('data-k');S.pview=({an:'an',obj:'obj',nm:'nm',q5:'q5',jr:'jr'})[x]||'tbl';lsSet('kbzhu:pview',S.pview);renderAll();return true;
     case'pObjAll':S.pob=S.pob||{};S.pob.all=true;renderAll();return true;
     case'pObjCsv':
       (function(){
@@ -66,6 +67,7 @@ function p1cClick(act,b){
 function p1cChange(act,t){
   var x;
   if(nmChange(act,t))return true;
+  if(/^q5/.test(act)&&q5Change(act,t))return true;
   switch(act){
     case'c1Ing':x=c1Item(t);if(x){
       x.skip=false;
@@ -90,6 +92,7 @@ function p1cChange(act,t){
 }
 function p1cInput(act,t){
   if(nmInput(act,t))return true;
+  if(/^q5/.test(act)&&q5Input(act,t))return true;
   if(act==='c1Obj'){
     var o=S.c1&&S.c1.objs[Number(t.getAttribute('data-i'))];
     if(o){o.name=phObjName(t.value);var dy=$('#c1ObjDyn');if(dy)dy.innerHTML=c1ObjDynHtml(S.c1);}

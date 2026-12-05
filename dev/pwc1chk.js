@@ -60,7 +60,10 @@ const rows = [
   await page.click('[data-act="c1Apply"]');
   await page.waitForTimeout(300);
   const pr = await page.evaluate(() => ({ l: kbzhuC1.ppk('i1'), m: kbzhuC1.ppk('i2') }));
-  assert.strictEqual(Math.round(pr.l), 1000);
+  /* v102: скачок 40 → 1000 принят при загрузке без причины — цена в карантине, в расчёте прежняя 40; после подтверждения с причиной — 1000 */
+  assert.strictEqual(Math.round(pr.l), 40, 'скачок лука в карантине: ' + pr.l);
+  const q5 = await page.evaluate(() => { const L = kbzhuQ5.rows(); const x = L.find(r => r.v.ing === 'i1' && r.s.s === 'q'); kbzhuQ5.decide(x, 'ok', 'проверено по накладной'); return kbzhuC1.ppk('i1'); });
+  assert.strictEqual(Math.round(q5), 1000, 'после подтверждения с причиной: ' + q5);
   assert.strictEqual(Math.round(pr.m), 43, 'морковь без исключённой закупки: ' + pr.m);
   console.log('OK c1chk');
   if (errs.length) { console.log(errs); process.exit(1); }

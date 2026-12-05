@@ -297,6 +297,7 @@ function round4(v){return Math.round(v*10000)/10000;}
 function normPh(d){
   d=d||{};
   var o={region:REG_ID.test(String(d.region||''))?String(d.region):MAIN,from:isIso(d.from)?d.from:'',to:isIso(d.to)?d.to:'',at:num(d.at),file:String(d.file||'').slice(0,120),wh:String(d.wh||'').slice(0,120),obj:phObjName(d.obj),rule:PH_RULES[d.rule]?d.rule:'avg',sup:[],it:[]};
+  if(d.by)o.by=String(d.by).slice(0,80);      /* v102 (необязательное): кто загрузил */
   (Array.isArray(d.sup)?d.sup:[]).slice(0,300).forEach(function(s){o.sup.push(String(s).slice(0,100));});
   (Array.isArray(d.it)?d.it:[]).slice(0,3000).forEach(function(x){
     if(!x||!x.ing)return;

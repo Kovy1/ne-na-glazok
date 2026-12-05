@@ -49,6 +49,8 @@ function fcResult(obj,from,to){
   Object.keys(S.cfg).filter(isPhId).forEach(function(k){var b=S.cfg[k];if(!b||!b.it||b.region!==region)return;b.it.forEach(function(x){var kk=normKey(x.nm);if(kk&&(!PH[kk]||b.to>PH[kk].to))PH[kk]={v:x.pr,to:b.to,b:b};});});
   var RS=fcRowsSum(recIn),nPh=recIn.filter(function(o){return o.ph;}).length;
   R.rec={rub:recRub,n:recN,pos:RS.pos,sup:RS.sup,ph:nPh,src:nPh?(nPh<recN?'отчёт «Поступления» и загрузка цен 1С':'загрузка цен 1С'):'отчёт «Поступления»'};
+  /* v102: карантин — вне расчёта, показан отдельно */
+  var qz={n:0,rub:0,rej:0,nRej:0};(RO.quar||[]).forEach(function(x){var o=x.o;if(o.d<from||o.d>to||o.s==null)return;if(x.s==='q'){qz.n++;qz.rub+=o.s;}else{qz.nRej++;qz.rej+=o.s;}});R.quar=qz;
   /* 1. ведомость: учётный расход за период, виды расхода по документам */
   var mv={rub:0,pos:0,posRub:0,noPrice:[],doc:{w:0,i:0,p:0,s:0},docQ:{w:0,i:0},sliced:0,byKey:{},batch:null};
   fcOps('moves',obj,from,to).forEach(function(o0){
@@ -222,7 +224,8 @@ function fcResHtml(){
   if(R.inv)t.push(['Недостачи по ревизии',money(R.inv.short)+' ₽',['fact','ревизия '+fcIsoRu(R.inv.d)],'излишки '+money(R.inv.over)+' ₽ · в ₽ оценено '+R.inv.priced+' из '+(R.inv.nShort+R.inv.nOver)+' позиций с расхождением']);
   if(R.mv.pos)t.push(['Учётный расход сырья',money(R.mv.rub)+' ₽',['book','ведомость'],'в ₽ — '+R.mv.posRub+' из '+R.mv.pos+' позиций'+(R.mv.exact?'':' · остатки на начало и конец отчёта, не периода')]);
   if(R.oneAct)t.push(['Фактический расход',money(R.oneAct.rub)+' ₽',['fact','ревизия + учётная граница'],(R.oneAct.side==='end'?'начало учётное, конец фактическое':'начало фактическое, конец учётное')+' · ±5 % остатка = ±'+money(R.oneAct.sens[5])+' ₽']);
-  if(R.rec.rub)t.push(['Закупки за период',money(R.rec.rub)+' ₽',['fact','закупки'],R.rec.n+' строк, '+R.rec.pos+' позиций, поставщиков: '+R.rec.sup+' · источник: '+R.rec.src]);
+  if(R.rec.rub)t.push(['Закупки за период',money(R.rec.rub)+' ₽',['fact','закупки'],R.rec.n+' строк, '+R.rec.pos+' позиций, поставщиков: '+R.rec.sup+' · источник: '+R.rec.src+(R.quar.n||R.quar.nRej?' · вне карантина':'')]);
+  if(R.quar.n||R.quar.nRej){var qa=R.rec.rub+R.quar.rub+R.quar.rej;t.push(['Закупки в карантине',money(R.quar.rub)+' ₽',['est','карантин цен'],R.quar.n+' строк не в расчёте до подтверждения'+(R.quar.nRej?' · отклонено или отменено: '+R.quar.nRej+' на '+money(R.quar.rej)+' ₽':'')+' · покрытие расчёта: '+(qa>0?dnum(R.rec.rub/qa*100,1):'100')+' % суммы закупок; остальное считается']);}
   h+='<div class="fcrt">'+t.map(function(x){return'<div class="fcrti"><span class="fcrtl">'+esc(x[0])+'</span><b class="fcrtv">'+esc(x[1])+'</b>'+fcBadge(x[2])+'<small>'+esc(x[3])+'</small></div>';}).join('')+'</div>';
   if(R.actions.length)h+='<h4 class="h4">Что сделать в первую очередь</h4><ol class="fcact">'+R.actions.map(function(a){return'<li><b>'+esc(money(a.rub))+' ₽</b> — '+esc(a.t)+' <small class="muted">('+esc(a.src)+')</small></li>';}).join('')+'</ol>';
   h+='</section>';

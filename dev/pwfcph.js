@@ -27,19 +27,20 @@ const setup=await p.evaluate(([NOV,OCT,OBJ])=>{const S=kbzhuFc.S,g='main';
   S.ings.i_oil={name:'Масло подсолнечное',p:0,f:99,c:0,kind:'table',source:'',price:150};      /* ручная цена */
   const sl=kbzhuFc.slug(OBJ);S.cfg['ph_main_20261101_20261130_'+sl]=JSON.parse(JSON.stringify(NOV));S.cfg['ph_main_20261001_20261031_'+sl]=JSON.parse(JSON.stringify(OCT));
   const s=S.fc.sel;s.objs=[OBJ];s.obj=sl;s.objName=OBJ;s.from='2026-11-01';s.to='2026-11-30';S.fc.view='data';kbzhuC1.render();return sl;},[NOV,OCT,OBJ]);
-const ops=()=>p.evaluate(sl=>{const R=kbzhuFcPh.ops(sl,'2026-11-01','2026-11-30');const sm=kbzhuFcPh.sum(R.ops);return{n:sm.n,pos:sm.pos,sup:sm.sup,rub:sm.rub,ph:R.ph.length,merged:R.merged.length,rej:R.rej.length,dup:R.dup.length};},setup);
+const ops=()=>p.evaluate(sl=>{const R=kbzhuFcPh.ops(sl,'2026-11-01','2026-11-30');const sm=kbzhuFcPh.sum(R.ops);return{n:sm.n,pos:sm.pos,sup:sm.sup,rub:sm.rub,ph:R.ph.length,merged:R.merged.length,rej:R.rej.length,dup:R.dup.length,qn:R.quar.length,q:R.quar.reduce((a,x)=>a+x.o.s,0)};},setup);
+const QZ=747.88+810+1320;      // v102: соус, перец, кабачок — в карантине, не в расчёте (сумма загрузки не меняется)
 
 // 3.0: слот «Поступления» без загрузки файла
 let t=await T('.fctrow[data-t="receipts"]');
 ok(/из загрузки цен 1С/.test(t)&&/строк: 7/.test(t)&&/позиций: 5/.test(t)&&/поставщиков: 3/.test(t),'слот «Поступления»: из загрузки цен 1С, 7 строк, 5 позиций, 3 поставщика');
-let O=await ops();ok(Math.abs(O.rub-sumNov)<0.005,'сумма '+O.rub.toFixed(2)+' = сумма загрузки цен '+sumNov.toFixed(2));
+let O=await ops();ok(Math.abs(O.rub+O.q-sumNov)<0.005&&O.qn===3&&Math.abs(O.q-QZ)<0.005,'сумма в расчёте '+O.rub.toFixed(2)+' + в карантине '+O.q.toFixed(2)+' = сумма загрузки цен '+sumNov.toFixed(2));
 /* то же, что плитка «Закупки за период» в «Ценах и динамике» */
 const priceTile=await p.evaluate(()=>{const S=kbzhuFc.S;S.tab='base';S.bsub='price';S.pview='an';kbzhuC1.render();const e=[...document.querySelectorAll('.ptile')].find(x=>/Закупки за период/.test(x.textContent));const r=e?e.textContent.replace(/\s+/g,' '):'';S.tab='fc';kbzhuC1.render();return r;});
 ok(/5 778 ₽/.test(priceTile.replace(/ /g,' '))&&/5 позиций/.test(priceTile)&&/поставщиков: 3/.test(priceTile),'«Цены и динамика» показывает то же: '+priceTile.trim());
 // результат по имеющимся данным — без повторной загрузки
 await p.evaluate(()=>{kbzhuFc.S.fc.view='res';kbzhuC1.render();});await p.waitForTimeout(150);
 let R=await p.evaluate(()=>kbzhuFc.S.fc.lastRes&&kbzhuFc.S.fc.lastRes.rec);
-ok(R&&Math.abs(R.rub-sumNov)<0.005&&R.n===7&&R.pos===5&&R.sup===3&&/загрузка цен 1С/.test(R.src),'«Результат»: закупки '+(R&&R.rub)+' ₽, 7 строк, 5 позиций, 3 поставщика, источник — загрузка цен');
+ok(R&&Math.abs(R.rub-(sumNov-QZ))<0.005&&R.n===4&&R.pos===2&&/загрузка цен 1С/.test(R.src)&&/Закупки в карантине/.test(await T('#view')),'«Результат»: закупки вне карантина '+(R&&R.rub)+' ₽ (4 строки), карантин — отдельной плиткой, источник — загрузка цен');
 ok(/Закупки за период/.test(await T('#view'))&&/источник: загрузка цен 1С/.test(await T('#view')),'плитка «Закупки за период» с источником');
 // анализ (fcCalc) берёт строки загрузки цен как поступления
 let C=await p.evaluate(sl=>{const r=kbzhuFc.calc(sl,'2026-11-01','2026-11-30');return{src:r.recSource,milk:r.ings.i_milk&&r.ings.i_milk.rec.kg,onion:!!r.ings.i_onion,unm:Object.values(r.unmatched).map(u=>u.nm+': '+u.why)};},setup);
@@ -49,12 +50,12 @@ ok(!C.onion&&C.unm.some(u=>/Лук репчатый очищенный: смеш
 // идемпотентность: повторная загрузка того же файла в «Цены» (та же запись), пересекающаяся загрузка, тот же отчёт в слот «Поступления»
 await p.evaluate(([NOV,sl])=>{const S=kbzhuFc.S;S.cfg['ph_main_20261101_20261130_'+sl]=JSON.parse(JSON.stringify(Object.assign({},NOV,{at:NOV.at+1000})));
   S.cfg['ph_main_20261101_20261115_'+sl]=JSON.parse(JSON.stringify(Object.assign({},NOV,{to:'2026-11-15',at:NOV.at+2000,file:'Закупки 01-15.11.xls',it:[NOV.it[4]].map(x=>Object.assign({},x,{ln:[x.ln[0]]}))})));},[NOV,setup]);
-O=await ops();ok(O.n===7&&Math.abs(O.rub-sumNov)<0.005&&O.dup===1,'повторная и пересекающаяся загрузка цен: итог не изменился, объединено строк: 1');
+O=await ops();ok(O.n===4&&Math.abs(O.rub+O.q-sumNov)<0.005&&O.dup===1,'повторная и пересекающаяся загрузка цен: итог не изменился, объединено строк: 1');
 const rows=[['Дата','Документ','Поставщик','Склад','Номенклатура','Единица','Количество','Сумма'],['04.11.2026','ПТ-15','Молзавод',OBJ,'Молоко 3,2%','кг','10','800'],['Итого','','','','','','10','800']];
 const done=await p.evaluate(([rows,OBJ,sl])=>{const S=kbzhuFc.S;S.fc.view='data';kbzhuFc.open('receipts',rows,'Закупки 11.2026 (Поступления).xls');kbzhuC1.render();return true;},[rows,OBJ,setup]);
 for(const a of ['fcObjNew','fcObjHead'])if(await p.$('#fcImp [data-act="'+a+'"]'))await p.click('#fcImp [data-act="'+a+'"]');
 const go=await p.$('#fcImp [data-act="fcImpGo"]');if(go&&!(await go.isDisabled()))await go.click();await p.waitForTimeout(200);
-O=await ops();ok(O.n===7&&Math.abs(O.rub-sumNov)<0.005&&O.merged===1,'тот же отчёт в слоте «Поступления»: итог '+O.rub.toFixed(2)+' не изменился, объединено с отчётом: '+O.merged);
+O=await ops();ok(O.n===4&&Math.abs(O.rub+O.q-sumNov)<0.005&&O.merged===1,'тот же отчёт в слоте «Поступления»: итог '+(O.rub+O.q).toFixed(2)+' не изменился, объединено с отчётом: '+O.merged);
 await p.evaluate(()=>{kbzhuFc.S.fc.view='rows';kbzhuC1.render();});await p.waitForSelector('#fcRows');
 t=await T('#fcRows');ok(/Объединено с отчётом «Поступления»: 1 строка/.test(t)&&/ПТ-15/.test(t),'показано, что объединено (с документом из отчёта)');
 ok(/Пересекающиеся загрузки цен: одинаковых строк объединено 1/.test(t),'показано объединение пересекающихся загрузок цен');
@@ -84,7 +85,7 @@ await p.uncheck('[data-act="fcRfF"][data-k="all"]');await p.waitForTimeout(100);
 // 3.2 / 3.4: решения по строкам
 const act=async(nm,a)=>{await p.click('#fcRows tr.fcrrow:has(td:nth-child(4):text-matches("^'+nm+'")) [data-act="'+a+'"]');await p.waitForTimeout(120);};
 await act('Перец болгарский','fcRcRej');
-O=await ops();ok(O.rej===1&&O.n===6&&Math.abs(O.rub-(sumNov-810))<0.005,'отклонённая строка перца не входит в расчёт (−810 ₽)');
+O=await ops();ok(O.rej===1&&O.n===4&&O.qn===2&&Math.abs(O.rub+O.q-(sumNov-810))<0.005,'отклонённая строка перца не входит в расчёт (−810 ₽)');
 await act('Соус Сырный','fcRcOk');
 let st=await p.evaluate(()=>Object.values(kbzhuFcPh.rc().st).find(x=>x.nm==='Соус Сырный'));
 ok(st&&st.s==='ok'&&st.ing==='i_sauce'&&st.by&&st.at>0,'соус подтверждён: автор «'+(st&&st.by)+'» и время');

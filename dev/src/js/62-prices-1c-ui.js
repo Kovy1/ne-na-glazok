@@ -389,6 +389,7 @@ function c1Plan(dry){
     });
     if(!its.length)return;
     var b=phBuild(its,pk2,{region:g,from:P.from,to:P.to,file:t.file,wh:gr.whs.join(', '),obj:gr.name,rule:t.rule,base:base,at:Date.now()+pl.built.length});
+    try{b.by=q5Who();}catch(e){}
     if(b.it.length)pl.built.push(b);
   });
   if(!pl.built.length){pl.err='Нечего загружать: нет подтверждённых позиций';return pl;}
@@ -623,7 +624,7 @@ function pBuyHtml(){
   var shown=rows.filter(function(r){return!f||ok(r.obj)===f;}),kg=0,sm=0;
   shown.forEach(function(r){kg+=r.kg;sm+=r.kg*r.pk;});
   h='<section class="card pbuy" id="pBuyCard"><div class="pbuyhd"><h2>Закупки: '+esc(S.ings[id].name||'Без названия')+'</h2><button class="btn mini" data-act="pBuyX">Закрыть</button></div>';
-  h+=nmIngLinksHtml(id);
+  h+=q5SrcLine(id)+nmIngLinksHtml(id);
   if(!rows.length)return h+'<p class="muted">В загруженных выгрузках 1С закупок по этому сырью нет: цена введена вручную или взята из прайса.</p></section>';
   h+='<p class="hint">Какие строки выгрузок 1С отнесены к этому сырью: когда куплено, на какой объект (склад) и у кого. Если строка попала сюда по ошибке, найдите её по колонке «Позиция в 1С» и привяжите к нужному сырью при следующей загрузке.</p>';
   if(objs.length>1){
@@ -640,10 +641,12 @@ function pBuyHtml(){
   return h;
 }
 function pviewHtml(bs){
-  var v=S.pview==='an'?'an':(S.pview==='obj'?'obj':(S.pview==='nm'?'nm':'tbl')),no=phObjects(pAllRaw()).length,nmo=bs.length?nmCountOpen():0;
+  var v=({an:'an',obj:'obj',nm:'nm',q5:'q5',jr:'jr'})[S.pview]||'tbl',no=phObjects(pAllRaw()).length,nmo=bs.length?nmCountOpen():0,q5n=bs.length?q5CountQ():0;
   return'<div class="segs" role="tablist" aria-label="Вид"><button class="seg" role="tab" data-act="pview" data-k="tbl" aria-selected="'+(v==='tbl')+'">Актуальные цены</button><button class="seg" role="tab" data-act="pview" data-k="an" aria-selected="'+(v==='an')+'">Анализ изменений'+(bs.length?' · '+bs.length:'')+'</button>'
     +((no>=2||v==='obj')?'<button class="seg" role="tab" data-act="pview" data-k="obj" aria-selected="'+(v==='obj')+'">По объектам'+(no>=2?' · '+no:'')+'</button>':'')
-    +((bs.length||v==='nm')?'<button class="seg" role="tab" data-act="pview" data-k="nm" aria-selected="'+(v==='nm')+'">Смешанные номенклатуры'+(nmo?' · '+nmo:'')+'</button>':'')+'</div>';
+    +((bs.length||v==='nm')?'<button class="seg" role="tab" data-act="pview" data-k="nm" aria-selected="'+(v==='nm')+'">Смешанные номенклатуры'+(nmo?' · '+nmo:'')+'</button>':'')
+    +((bs.length||v==='q5')?'<button class="seg" role="tab" data-act="pview" data-k="q5" aria-selected="'+(v==='q5')+'">Карантин цен'+(q5n?' · '+q5n:'')+'</button>':'')
+    +((bs.length||v==='jr')?'<button class="seg" role="tab" data-act="pview" data-k="jr" aria-selected="'+(v==='jr')+'">Журнал</button>':'')+'</div>';
 }
 function cloudPriceHtml(){
   return'<details class="pgroup cloud" id="cloudPrice"'+(S.cloudOpenP?' open':'')+'><summary>Прайс по ссылке (Google Таблица, CSV)</summary>'
@@ -667,6 +670,8 @@ function viewPrices(){
   if(S.pview==='an')return h+pAnHtml(bs)+regionsHtml();
   if(S.pview==='obj')return h+pObjHtml()+regionsHtml();
   if(S.pview==='nm')return h+pBuyHtml()+nmViewHtml()+regionsHtml();
+  if(S.pview==='q5')return h+q5ViewHtml()+regionsHtml();
+  if(S.pview==='jr')return h+q5JournalHtml()+regionsHtml();
   h+='<div class="tools"><label class="field grow"><span class="lbl">Поиск по названию, источнику и позиции прайса</span><input id="psearch" data-act="pSearch" data-fk="psearch" autocomplete="off" value="'+esc(S.pq||'')+'" placeholder="Например: говядина"></label>'
     +'<div class="chips" id="pchips" style="align-self:flex-end">'+pchipsHtml(bs,ix)+'</div>'
     +'<label class="field" style="flex:0 0 190px;align-self:flex-end"><span class="lbl">Порядок</span><select data-act="pSort" data-fk="psort"><option value="name"'+((S.psort||'name')==='name'?' selected':'')+'>По названию</option><option value="chg"'+(S.psort==='chg'?' selected':'')+'>По изменению цены</option><option value="price"'+(S.psort==='price'?' selected':'')+'>По цене за кг</option></select></label></div>';
@@ -722,6 +727,7 @@ function pAnHtml(bs){
     +'<p class="rgtag" style="margin-top:6px">Цены региона «'+esc(regionName(g))+'»'+pScopeTxt()+'</p>';
   var tiles='';
   tiles+=pTileHtml('Закупки за период',fmt(SU.total,0)+' ₽',cur.it.length+' '+plural(cur.it.length,['позиция','позиции','позиций'])+' · поставщиков: '+SU.list.length);
+  var QS=q5PerSum(cur);if(QS.n)tiles+=pTileHtml('В карантине',fmt(QS.rub,0)+' ₽',QS.n+' '+plural(QS.n,['строка','строки','строк'])+' · '+QS.pos+' поз. · не в себестоимости · '+(SU.total>0?fmt(QS.rub/SU.total*100,1)+' % закупок':''),'warnt');
   if(C&&C.sum.index!==null){
     tiles+=pTileHtml('Индекс цен',pcTxt(C.sum.index),'к периоду «'+esc(pCmpName(st))+'»: '+signed(C.sum.impact,0)+' ₽ при тех же объёмах',pcCls(C.sum.index));
     tiles+=pTileHtml('Позиции',C.sum.up+' ▲ · '+C.sum.down+' ▼ · '+C.sum.same+' =','сравнено '+C.sum.n+' из '+cur.it.length+(C.sum.onlyNew?', новых: '+C.sum.onlyNew:''));

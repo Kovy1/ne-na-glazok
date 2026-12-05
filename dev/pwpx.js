@@ -4,7 +4,7 @@ const { chromium } = require(process.env.PW_MODULE || 'playwright');const path=r
 const p=await (await br.newContext({viewport:{width:1440,height:900}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 let fail=0;const ok=(c,m)=>{console.log((c?'ok  ':'FAIL')+' '+m);if(!c)fail++;};
 await p.goto('file://'+path.resolve('kbzhu.html'));
-await p.evaluate(D=>{localStorage.clear();localStorage.setItem('kbzhu:v1',D);localStorage.setItem('kbzhu:tab','home');},fs.readFileSync('fixtures/steel/demo.json','utf8'));
+await p.evaluate(D=>{localStorage.clear();localStorage.setItem('kbzhu:v1',D);localStorage.setItem('kbzhu:tab','home');localStorage.setItem('kbzhu:q5',JSON.stringify({cfg:{jump:100,med:100}}));},fs.readFileSync('fixtures/steel/demo.json','utf8'));      /* v102: пороги карантина выше — тест о правиле текущей цены (демо-цена лука 165 → 40 иначе уходит в карантин) */
 await p.reload();await p.waitForFunction(()=>window.kbzhuC1);
 const NM='Лук репчатый н/очищ н/мыт';
 async function load(mon,pr){

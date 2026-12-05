@@ -32,9 +32,10 @@ function nmResolve(nm,u){
 /* записать решение для списка позиций [{nm,u}] и строку журнала; s='' — снять решение */
 function nmSet(list,s,ing,why,act,extra){
   var d=nmDb(),at=Date.now(),by=nmWho(),names=list.map(function(x){return String(x.nm||'').slice(0,200);});
-  var seen={};
+  var seen={},prev={};
   list.forEach(function(x){
     var k=normKey(x.nm);if(!k)return;
+    if(!prev.hasOwnProperty(k))prev[k]=d.l[k]?JSON.parse(JSON.stringify(d.l[k])):null;      /* v102: прежнее решение — для «Отменить решение» */
     if(!s){delete d.l[k];return;}
     if(seen[k]){var e0=d.l[k];if(e0.u&&x.u&&e0.u.split(',').indexOf(x.u)<0)e0.u+=','+x.u;else if(!x.u)e0.u='';return;}      /* одно название в разных единицах: решение на все эти единицы */
     seen[k]=1;
@@ -42,6 +43,7 @@ function nmSet(list,s,ing,why,act,extra){
   });
   var lg={at:at,by:by,act:act||s,names:names.slice(0,40),n:list.length,ing:ing||'',ingNm:(ing&&S.ings[ing])?S.ings[ing].name:'',why:String(why||'').slice(0,300)};
   if(extra)Object.keys(extra).forEach(function(k){lg[k]=extra[k];});
+  if(list.length)lg.prev=prev;
   d.log.unshift(lg);
   nmSave();
 }

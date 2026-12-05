@@ -24,7 +24,7 @@ function fcPhBatches(obj){return phList(S.cfg,curRegion()).filter(function(b){re
 /* все строки прихода объекта из загрузок цен (без учёта периода и решений); кэш по составу загрузок */
 var FC_PH_BYID={};
 function fcPhAll(obj){
-  var bs=fcPhBatches(obj),sig=obj+'|'+curRegion()+'|'+bs.map(function(b){return phId(b.region,b.from,b.to,b.obj)+':'+b.at+':'+b.it.length;}).join(',');
+  var bs=fcPhBatches(obj),sig=obj+'|'+curRegion()+'|'+q5CfgSig()+'|'+bs.map(function(b){return phId(b.region,b.from,b.to,b.obj)+':'+b.at+':'+b.it.length;}).join(',');
   if(fcPhAll.c&&fcPhAll.c[obj]&&fcPhAll.c[obj].sig===sig)return fcPhAll.c[obj].v;
   var keep={},order=[],dup=[];
   bs.forEach(function(b){
@@ -36,7 +36,7 @@ function fcPhAll(obj){
         var sup=(l[1]>=0&&b.sup[l[1]])||'без поставщика',nm=fcPhNm(it,l),base=[l[0],fcSupK(sup),normKey(nm),it.ing,l[3],l[2]].join('|');
         cnt[base]=(cnt[base]||0)+1;
         var k=base+'|'+(cnt[base]-1),v={ph:1,id:'p'+fcH('ph|'+obj+'|'+k),t:'receipts',obj:obj,d:l[0],sup:sup,doc:'',nm:nm,u:'кг',q:l[3],s:l[2]*l[3],pk:l[2],ing:it.ing,mix:mix,
-          pn:mix?(it.pn||[]).slice():null,pv:it.pv||0,bid:bid,bat:b.at||0,bfile:b.file||'',blabel:phLabel(b),bfrom:b.from,bto:b.to,rule:b.rule};
+          pn:mix?(it.pn||[]).slice():null,pu:mix&&it.pu?it.pu.slice():null,pv:it.pv||0,bid:bid,bat:b.at||0,bfile:b.file||'',blabel:phLabel(b),bfrom:b.from,bto:b.to,rule:b.rule};
         if(keep[k]){dup.push({d:l[0],nm:nm,sup:sup,s:v.s,a:keep[k].blabel,b:v.blabel});(keep[k].also||(keep[k].also=[])).push(bid);return;}      /* строка берётся один раз, из первой по порядку периодов загрузки */
         keep[k]=v;order.push(k);
       });
@@ -44,19 +44,7 @@ function fcPhAll(obj){
   });
   var rows=order.map(function(k){return keep[k];}),grp={};
   rows.forEach(function(v){(grp[normKey(v.nm)]||(grp[normKey(v.nm)]=[])).push(v);FC_PH_BYID[v.id]=v;});
-  /* аномалии: цена против медианы остальных строк той же позиции 1С, при единственной строке — против цены в базе до загрузки */
-  rows.forEach(function(v){
-    var g=grp[normKey(v.nm)],oth=[],skip=false;
-    g.forEach(function(w){if(w===v&&!skip){skip=true;return;}oth.push(w.pk);});
-    var ref=fcMedian(oth),how='медиане позиции';
-    if(ref===null&&v.pv>0){ref=v.pv;how='цене в базе до загрузки';}
-    v.an=null;
-    if(ref>0){
-      var k=v.pk/ref;
-      if(k>=FC_ANOM_K||k<=1/FC_ANOM_K)v.an={k:k,ref:ref,how:how,unit:k>=FC_ANOM_UNIT||k<=1/FC_ANOM_UNIT,
-        txt:'цена '+money(v.pk)+' ₽/кг — '+(k>=1?'×'+dnum(k,1):'в '+dnum(1/k,1)+' раза ниже')+' к '+how+' ('+money(ref)+' ₽/кг)'+((k>=FC_ANOM_UNIT||k<=1/FC_ANOM_UNIT)?'; похоже на неверную единицу (цена за грамм или штуку)':'')};
-    }
-  });
+  q5PhReasons(rows,bs);      /* v102: единая модель аномалии (69-fc-q5.js); v.an — отметка для «Строк прихода» */
   fcPhAll.c=fcPhAll.c||{};fcPhAll.c[obj]={sig:sig,v:{rows:rows,dup:dup,batches:bs}};
   return fcPhAll.c[obj].v;
 }
@@ -91,11 +79,14 @@ function fcRowCf(v,st){
 function fcRowSt(v){return(fcRc().st[v.id]||{}).s||'';}
 /* поступления периода для расчёта: строки отчёта «Поступления» + строки загрузок цен, которых в отчёте нет; отклонённые не входят */
 function fcRecOps(obj,from,to){
-  var real=fcOps('receipts',obj,from,to),P=fcPhAll(obj),rc=fcRc(),idx={},used={},merged=[],ops=[],ph=[],rej=[];
+  var real=fcOps('receipts',obj,from,to),P=fcPhAll(obj),rc=fcRc(),idx={},used={},merged=[],ops=[],ph=[],rej=[],quar=[],RR=q5RepReasons(obj);
   real.forEach(function(o){
     var st=rc.st[o.id];
     if(st&&st.s==='rej'){rej.push(o);return;}
     var k=o.d+'|'+fcSupK(o.sup)+'|'+normKey(o.nm);(idx[k]||(idx[k]=[])).push(o);
+    var qs=q5St(o,RR.r[o.id]||[]);      /* v102: карантин, отклонение — не в расчёте; исправление — исправленные значения */
+    if(q5Out(qs.s)){quar.push({o:o,s:qs.s});return;}
+    if(qs.s==='fix'){o=q5Fix(o,qs.e);}
     var cf=(st&&st.s)?[]:fcRowCf(o,st||{});
     if((st&&st.s)||cf.length||nmResolve(o.nm,'')){var c=JSON.parse(JSON.stringify(o));c.ingL=fcRowLink(o,st);if(cf.length)c.cf=1;ops.push(c);}else ops.push(o);      /* v101.1: решение по позиции 1С и различие признаков — и для строк отчёта */
   });
@@ -110,10 +101,12 @@ function fcRecOps(obj,from,to){
     if(m){merged.push({ph:v,op:m});return;}
     var st=rc.st[v.id];
     if(st&&st.s==='rej'){rej.push(v);return;}
-    var o={};Object.keys(v).forEach(function(k){o[k]=v[k];});o.ingL=fcRowLink(v,st);if(fcRowCf(v,st).length)o.cf=1;
+    var qs=q5St(v);
+    if(q5Out(qs.s)){quar.push({o:v,s:qs.s});return;}
+    var o={};Object.keys(v).forEach(function(k){o[k]=v[k];});if(qs.s==='fix')o=q5Fix(o,qs.e);o.ingL=fcRowLink(v,st);if(fcRowCf(v,st).length)o.cf=1;
     ph.push(o);ops.push(o);
   });
-  return{ops:ops,ph:ph,merged:merged,rej:rej,real:real.length,dup:P.dup,batches:P.batches};
+  return{ops:ops,ph:ph,merged:merged,rej:rej,quar:quar,real:real.length,dup:P.dup,batches:P.batches};
 }
 /* сводка строк: строк, позиций (сырьё для строк загрузки цен — как в «Ценах», название 1С для строк отчёта), поставщиков, ₽ */
 function fcRowsSum(list){
@@ -143,7 +136,7 @@ function fcRcSet(v,s,ing){
 function prSrc(id,g){
   var ing=S.ings[id];if(!ing||NOPRICE)return null;
   g=g||curRegion();
-  var rec=regRec(ing,g)||{},pk=pricePerKg(ing,g),src=String(rec.priceSrc||''),o={pk:pk,txt:src,pin:!!rec.pin,kind:'man'};
+  var rec=regRec(ing,g)||{},pk=pricePerKgRaw(ing,g),src=String(rec.priceSrc||''),o={pk:pk,txt:src,pin:!!rec.pin,kind:'man'};
   if(pk===null)return null;
   var bs;try{bs=phMerge(phList(S.cfg,g));}catch(e){bs=[];}
   for(var i=bs.length-1;i>=0;i--){
@@ -170,6 +163,7 @@ function prSrcPos(o){
   var es=nm.map(function(n){return nmGet(n);}),ok=es.every(function(e){return e&&e.s==='same'&&e.ing===it.ing;});
   return t+(ok?' · подтверждено «Это одно и то же»: '+es[0].by+', '+pfDate(es[0].at)+(es[0].why?' (причина: '+es[0].why+')':''):' · несколько разных позиций 1С: цена посчитана по ним вместе при прежней загрузке; нужно решение в «Цены → Смешанные номенклатуры»');
 }
+function q5SrcLine(id){var o=q5Info(id);if(!o)return'';return'<div class="q5src warnt"><b>'+(o.nq?'Цена в карантине':(o.ncan?'Загрузка отменена':(o.nrej?'Строки отклонены':'Цена исправлена')))+':</b> в базе '+money(o.raw)+' ₽/кг, в расчёте '+(o.eff!==null?money(o.eff)+' ₽/кг':'нет цены')+' — '+esc(o.how)+(o.nq?'; в карантине строк: '+o.nq:'')+(o.nrej?'; отклонено: '+o.nrej:'')+(o.ncan?'; загрузка отменена: '+o.ncan:'')+' <button class="btn mini" data-act="q5Open" data-g="'+esc(id)+'">Карантин цен</button></div>';}
 function prSrcHtml(id,g){
   var o=prSrc(id,g);if(!o)return'';
   var b1=o.kind==='1c'?'<span class="psb psb1c" title="Цена из загрузки 1С">1С</span>':'<span class="psb psbman" title="Цена введена вручную или не из загрузки 1С">'+(o.pin?'закреплена':'вручную')+'</span>';
@@ -188,8 +182,9 @@ function prSrcHtml(id,g){
     L.push(['Источник',o.pin?'цена закреплена вручную: загрузки 1С её не меняют':(o.kind==='1c?'?'из 1С, но такой загрузки в истории цен нет: '+o.txt:(o.txt?o.txt:'введена вручную'))]);
     L.push(['Документ','—']);
   }
-  L.push(['В расчёте',money(o.pk)+' ₽/кг — '+(o.kind==='1c'?'цена 1С':'ручная цена')]);
-  return'<details class="psrc"><summary>'+b1+'<span class="sr">Откуда цена</span></summary><div class="psrcb">'+L.map(function(x){return'<p><b>'+esc(x[0])+':</b> '+esc(x[1])+'</p>';}).join('')+'</div></details>';
+  var qi=q5Info(id);
+  L.push(['В расчёте',qi?(qi.eff!==null?money(qi.eff)+' ₽/кг':'нет цены')+' — '+qi.how+' (в базе '+money(o.pk)+' ₽/кг: цена в карантине)':money(o.pk)+' ₽/кг — '+(o.kind==='1c'?'цена 1С':'ручная цена')]);
+  return'<details class="psrc"><summary>'+b1+(qi?'<span class="psb q5b" title="Карантин цен: в расчёте другая цена">'+(qi.nq?'карантин':'карантин: решено')+'</span>':'')+'<span class="sr">Откуда цена</span></summary><div class="psrcb">'+L.map(function(x){return'<p><b>'+esc(x[0])+':</b> '+esc(x[1])+'</p>';}).join('')+q5SrcLine(id)+'</div></details>';
 }
 /* ---------- экран «Строки прихода» ---------- */
 function fcRf(){return S.fc.rf||(S.fc.rf={q:'',sup:'',an:false,nr:false,nl:false,all:false,n:FC_ROWS_PAGE,ed:'',bulk:false});}
@@ -198,7 +193,8 @@ function fcRowsData(){
   var s=S.fc.sel,f=fcRf(),from=f.all?'0000-01-01':s.from,to=f.all?'9999-12-31':s.to,R=fcRecOps(s.obj,from,to),real={},list=[];
   fcOps('receipts',s.obj,from,to).forEach(function(o){real[o.id]=o;});
   Object.keys(real).forEach(function(k){var o=real[k],b=S.fc.batches[o.b];list.push({ph:0,id:o.id,d:o.d,sup:o.sup||'',doc:o.doc||'',nm:o.nm,u:o.u||'',q:o.q,s:o.s,code:o.code,b:o.b,src:'отчёт «Поступления»'+(b?': «'+b.file+'»':''),o:o});});
-  R.ph.forEach(function(v){list.push(v);});
+  R.ph.forEach(function(v){list.push(v.q5fix?(FC_PH_BYID[v.id]||v):v);});      /* v102: в списке — исходная строка; исправление показано рядом */
+  R.quar.forEach(function(x){if(x.o.ph&&!(x.o.d<from||x.o.d>to))list.push(FC_PH_BYID[x.o.id]||x.o);});      /* v102: строки в карантине видны, в расчёт не входят */
   R.rej.forEach(function(v){if(v.ph)list.push(FC_PH_BYID[v.id]||v);});
   list.forEach(function(v){
     if(v.ph){v.src='загрузка цен 1С: '+v.blabel+(v.bfile?' («'+v.bfile+'»)':'');v.pkS=v.pk;}
@@ -206,6 +202,7 @@ function fcRowsData(){
       v.an=(v.u==='г'||v.u==='мл')&&v.q>0&&v.s!=null&&v.s/v.q>FC_ANOM_UNIT?{unit:true,txt:'цена '+money(v.s/v.q)+' ₽ за 1 '+v.u+': похоже на неверную единицу'}:null;}
     v.st=fcRowSt(v);v.link=v.st==='rej'?'':fcRowLink(v);
     v.cf=v.st==='rej'?[]:fcRowCf(v);      /* v101.1: признаки различаются — требует решения */
+    v.q5=q5St(v).s;
   });
   list.sort(function(a,b){return a.d<b.d?-1:(a.d>b.d?1:(a.nm<b.nm?-1:(a.nm>b.nm?1:(a.id<b.id?-1:1))));});
   return{R:R,list:list,from:from,to:to};
@@ -234,6 +231,8 @@ function fcRowsHtml(){
     +pTileHtml('Без связи с сырьём',fmt(noLR,0)+' ₽',noL.length+' '+plural(noL.length,['строка','строки','строк'])+(SM.rub>0?' · '+dnum(noLR/SM.rub*100,1)+' % суммы':''),noL.length?'warnt':'')
     +pTileHtml('Признаки различаются',fmt(cfR,0)+' ₽',cfL.length+' '+plural(cfL.length,['строка','строки','строк'])+' · '+Object.keys(cfN).length+' поз. · не в расчёте до подтверждения',cfL.length?'warnt':'')
     +pTileHtml('Требуют решения',String(anN+Object.keys(mixN).length+Object.keys(cfN).length),'аномалий цены: '+anN+' · смешанных номенклатур: '+Object.keys(mixN).length+' · признаки различаются: '+Object.keys(cfN).length,(anN||Object.keys(mixN).length||cfL.length)?'warnt':'')+'</div>';
+  var qL=D.list.filter(function(v){return v.q5==='q';}),qR=0;qL.forEach(function(v){if(v.s!=null)qR+=v.s;});
+  if(qL.length)h+='<p class="hint fcq5"><b>Цена в карантине:</b> '+qL.length+' '+plural(qL.length,['строка','строки','строк'])+' на '+money(qR)+' ₽ — не в себестоимости и фудкосте, пока не подтверждены. <button class="btn mini" data-act="q5Open">Карантин цен</button></p>';
   if(noL.length)h+='<p class="hint fcnolink">Строки без связи с сырьём не дают цену закупки в анализе: покрытие расчёта по ценам периода ниже на '+dnum(SM.rub>0?noLR/SM.rub*100:0,1)+' % суммы закупок. В «Результате по имеющимся данным» они учитываются по названию позиции 1С.</p>';
   h+=fcRowsCheckHtml(D);
   /* фильтры */
@@ -260,6 +259,7 @@ function fcRowHtml(v,edit){
   var ingTxt=v.link?esc(S.ings[v.link].name)+' <small>'+fcSimPct(v.nm,v.link)+' %</small>':(cand?'<span class="muted">без связи</span><small class="c1sub">кандидат: '+esc(S.ings[cand].name)+' · '+pct+' %</small>':'<span class="muted">без связи, кандидата нет</span>');
   if(v.mix&&!v.link&&v.st!=='other'&&v.st!=='rej')ingTxt+='<small class="c1sub warnt">смешанная номенклатура: нужно решение</small>';
   if(v.cf&&v.cf.length)ingTxt+='<small class="c1sub warnt">требует решения: признаки различаются — '+esc(v.cf.join('; '))+'; не в расчёте до подтверждения</small>';
+  if(v.q5&&v.q5!=='act')ingTxt+='<small class="c1sub'+(q5Out(v.q5)?' warnt':'')+'">'+(v.q5==='q'?'цена в карантине: не в расчёте':'карантин: '+esc(Q5_ST[v.q5])+(v.q5==='fix'?(function(){var e=q5Db().st[v.id]||{};return(e.p>0?', в расчёте '+money(e.p)+(v.ph?' ₽/кг':' ₽ за ед.'):'')+(e.u?', единица '+esc(e.u):'');})():''))+' <button class="btn mini" data-act="q5Open" data-q5="'+esc(v.id)+'">Карантин цен</button></small>';
   var st=FC_RC_ST[v.st||''],rs=fcRc().st[v.id];
   var h='<tr class="fcrrow'+(v.an?' fcan':'')+(v.st==='rej'?' fcrej':'')+'" data-rid="'+esc(v.id)+'"><td>'+fcIsoRu(v.d)+'</td><td>'+esc(v.sup||'без поставщика')+'</td><td>'+(v.doc?esc(v.doc):(v.ph?'<small class="muted">'+FC_NOFILE+'</small>':'<small class="muted">документ не указан в отчёте</small>'))+'</td>'
     +'<td>'+esc(v.nm)+(v.an?'<small class="c1sub warnt fcant">аномалия: '+esc(v.an.txt)+'</small>':'')+'</td><td>'+unit+'</td><td class="r">'+(v.q!=null?fmt(v.q,3):'—')+'</td><td class="r">'+price+'</td><td class="r">'+(v.s!=null?money(v.s):'—')+'</td>'
@@ -368,9 +368,11 @@ function fcRowsLogHtml(D){
 /* слот «Поступления»: что взято из загрузки цен */
 function fcPhSlotHtml(){
   var s=S.fc.sel,R=fcRecOps(s.obj,s.from,s.to);
-  if(!R.ph.length&&!R.merged.length)return'';
-  var SM=fcRowsSum(R.ph);
+  var qp=R.quar.filter(function(x){return x.o.ph;}).map(function(x){return x.o;}),qS=fcRowsSum(qp);
+  if(!R.ph.length&&!R.merged.length&&!qp.length)return'';
+  var SM=fcRowsSum(R.ph.concat(qp));
   return'<small class="c1sub fcphslot"><span class="tstat ok">из загрузки цен 1С</span> строк: <b>'+SM.n+'</b> · позиций: <b>'+SM.pos+'</b> · поставщиков: <b>'+SM.sup+'</b> · <b>'+money(SM.rub)+' ₽</b>'
+    +(qp.length?' · <span class="warnt">в карантине: '+qS.n+' на '+money(qS.rub)+' ₽ — не в расчёте</span>':'')
     +(R.merged.length?' · объединено с отчётом: '+R.merged.length:'')+(R.rej.length?' · отклонено: '+R.rej.length:'')
     +' <button class="btn mini" data-act="fcView" data-v="rows">Строки прихода</button></small>';
 }
@@ -382,6 +384,7 @@ function fcPhRowOf(b){
 function fcPhClick(act,b){
   var f=fcRf(),v;
   if(/^nm/.test(act)&&nmClick(act,b))return true;      /* v101.1: решения по связям 1С в «Строках прихода» */
+  if(/^q5/.test(act)&&q5Click(act,b))return true;      /* v102: переход к карантину */
   switch(act){
     case'fcRfMore':f.n+=FC_ROWS_PAGE;renderAll();return true;
     case'fcRcOk':case'fcRcRej':case'fcRcClr':case'fcRcEd':case'fcRcEdX':case'fcRcPick':case'fcRcOther':case'fcRcNone':

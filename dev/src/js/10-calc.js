@@ -609,7 +609,12 @@ function regRec(ing,region){
   if(!region||region===MAIN)return ing;
   return(ing.px&&ing.px[region])||null;
 }
+/* v102: цена для расчёта — без строк в карантине (69-fc-q5.js); в чистом расчёте без браузера — как в базе */
 function pricePerKg(ing,region){
+  if(typeof q5Eff==='function'){var e=q5Eff(ing,region);if(e!==undefined)return e;}
+  return pricePerKgRaw(ing,region);
+}
+function pricePerKgRaw(ing,region){
   var q=regRec(ing,region);
   if(!q||q.price===undefined||q.price===null)return null;
   if(q.priceUnit==='pack')return q.packG>0?q.price*1000/q.packG:null;
