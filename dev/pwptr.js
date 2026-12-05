@@ -30,9 +30,15 @@ const errs = [];
     await page.addInitScript(([p, u]) => { try { if (p) window.KBZHU_PTR = p; if (u) window.KBZHU_URL = u; } catch (e) {} }, [ptr || '', bakedUrl || '']);
     await page.goto(url);
     await page.evaluate(() => { localStorage.clear(); localStorage.setItem('kbzhu:tab', 'sync'); });
-    await page.reload(); await page.waitForSelector('#syConn');
+    await page.reload(); await openSync(page);
     return page;
   };
+  /* «Вход» после загрузки: иногда первая отрисовка успевала открыть другую вкладку (тест падал на ожидании #syConn и в прежних выпусках) */
+  async function openSync(page) {
+    await page.waitForFunction(() => window.kbzhuC1 && kbzhuC1.S.loaded && kbzhuC1.S.loaded.recipes, null, { timeout: 60000 });
+    await page.evaluate(() => { if (!document.querySelector('#syConn')) { kbzhuC1.S.tab = 'sync'; kbzhuC1.render(); } });
+    await page.waitForSelector('#syConn', { timeout: 30000 });
+  }
   const msg = p => p.textContent('#sym-conn').then(t => t.trim());
   const cfgOf = p => p.evaluate(() => JSON.parse(localStorage.getItem('kbzhu:sync')).cfg);
   const connect = async (page, { addr, name, code }) => {
@@ -109,7 +115,7 @@ const errs = [];
   // 5б. файл подключения в памяти не читается (на телефоне Google закрыт сетью или таблица недоступна), а адрес скрипта вшит: подключение идёт по нему
   const F = await mk('fallback', { bakedUrl: gs.url });
   await F.evaluate(() => { localStorage.setItem('kbzhu:sync', JSON.stringify({ cfg: { url: '', ptr: 'https://docs.google.com/spreadsheets/d/neizvestnyyfajl123456/edit', name: '', code: '', auto: true, rev: 0, role: '' }, map: { ing: {}, rec: {} } })); localStorage.setItem('kbzhu:tab', 'sync'); });      // открыть сразу «Вход»: без этого после перезагрузки иногда открывалась другая вкладка
-  await F.reload(); await F.waitForSelector('#syConn', { timeout: 60000 });
+  await F.reload(); await openSync(F);
   await connect(F, { addr: '', name: 'Телефон', code: 'ed-1234' });
   console.log('5б msg:', await msg(F));
   assert.ok(/Подключено: редактор/.test(await msg(F)), await msg(F));
@@ -125,7 +131,7 @@ const errs = [];
   const before = await B.evaluate(() => JSON.parse(localStorage.getItem('kbzhu:sync')));
   // старое развёртывание отключено; сотрудник открывает калькулятор — адрес берётся из файла сам
   await gs.close();
-  await B.reload(); await B.waitForSelector('#syConn');
+  await B.reload(); await openSync(B);
   await B.waitForFunction(u => JSON.parse(localStorage.getItem('kbzhu:sync')).cfg.url === u, gs2.url, { timeout: 20000 });
   const after = await B.evaluate(() => JSON.parse(localStorage.getItem('kbzhu:sync')));
   assert.strictEqual(after.cfg.mapUrl, before.cfg.mapUrl, 'связи с общей базой не сброшены');
