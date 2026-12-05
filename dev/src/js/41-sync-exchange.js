@@ -19,7 +19,7 @@ function syErrText(e){
   if(c==='wait')return'Скрипт не подтвердил запись за 30 секунд. Нажмите «Обновить»: возможно, запись всё же прошла.';
   return'Не получилось: '+(e&&e.message?e.message:'неизвестная ошибка')+'.';
 }
-var SY_AUTH_ACTS={dir:1,rvlist:1,rvget:1,users:1,inbox:1,pull:1,pending:1,log:1,files:1,file:1,prices:1,pprev:1,parch:1,pfile:1,bkinfo:1,bkget:1,pageinfo:1,lay:1,phlist:1,phget:1,hist:1,aiinfo:1,aimodels:1,fcidx:1,fcget:1,fcusers:1,fcmine:1};
+var SY_AUTH_ACTS={dir:1,rvlist:1,rvget:1,users:1,inbox:1,pull:1,pending:1,log:1,files:1,file:1,prices:1,pprev:1,parch:1,pfile:1,bkinfo:1,bkget:1,pageinfo:1,lay:1,phlist:1,phget:1,hist:1,aiinfo:1,aimodels:1,fcidx:1,fcget:1,fcusers:1,fcmine:1,q5pull:1};
 function syGet(params,ms,again){
   var u=S.sy.cfg.url,q='callback=__CB__';
   if(SY_AUTH_ACTS[params.a]&&S.sy.cfg.code)q+='&code='+encodeURIComponent(S.sy.cfg.code)+'&who='+encodeURIComponent(String(S.sy.cfg.name||'').trim())+'&bkt='+encodeURIComponent(acBkt());

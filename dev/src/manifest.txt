@@ -69,6 +69,7 @@ js/68-whatsnew.js
 js/69-fc-data.js
 js/69-fc-ph.js
 js/69-fc-q5.js
+js/69-fc-q5s.js
 js/69-fc-recog.js
 js/69-fc-res.js
 js/69-fc-calc.js

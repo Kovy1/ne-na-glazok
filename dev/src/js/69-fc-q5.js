@@ -4,12 +4,19 @@
    Статусы: активна (причин нет), карантин (по умолчанию для аномалии), подтверждена, отклонена, исправлена; строки отменённой загрузки — «загрузка отменена».
    Карантин, отклонение и отмена не входят в себестоимость и фудкост: цена сырья в расчёте — по остальным строкам той же версии цены,
    иначе прежняя активная версия (цена до загрузки). Исходные строки, загрузки и цены в базе не меняются и не удаляются.
-   Решения, откаты, предложения отката и журнал — localStorage kbzhu:q5, только на этом устройстве; журнал только дополняется. */
+   Решения, откаты, предложения отката и журнал — без общей базы localStorage kbzhu:q5, только на этом устройстве; журнал только дополняется.
+   v102.1: с общей базой — записи листа «Решения по ценам» (69-fc-q5s.js); q5Db() — их свёртка, изменения в ней уходят записями в очередь. */
 var Q5_LS='kbzhu:q5',Q5_DEF={gram:20,med:2.5,jump:2.5};
-var Q5_ST={act:'активна',q:'карантин',ok:'подтверждена',rej:'отклонена',fix:'исправлена',cancel:'загрузка отменена'};
+var Q5_ST={act:'активна',q:'карантин',ok:'подтверждена',rej:'отклонена',fix:'исправлена',cancel:'загрузка отменена',cf:'конфликт'};
 var Q5_R={zero:'нулевая или отрицательная цена',gram:'цена за 1 г / 1 мл выше порога',med:'отклонение от медианы позиции',jump:'резкий скачок к прежней цене',nounit:'нет единицы или упаковки',umis:'несовпадение единицы',pos:'другая позиция (фасовка, жирность, сорт, вес/фас)'};
-var Q5_T={load:'загрузка',price:'изменение цены',quar:'карантин',ok:'подтверждение',rej:'отклонение',fix:'исправление',keep:'оставлено в карантине',undo:'отмена решения',rb:'откат загрузки',rbUndo:'отмена отката',rbProp:'предложен откат',cfg:'пороги карантина',link0:'связь создана загрузкой',link:'привязка',unlink:'отвязка',nm:'решение по номенклатуре',row:'сверка строки'};
+var Q5_T={load:'загрузка',price:'изменение цены',quar:'карантин',ok:'подтверждение',rej:'отклонение',fix:'исправление',keep:'оставлено в карантине',undo:'отмена решения',rb:'откат загрузки',rbUndo:'отмена отката',rbProp:'предложен откат',cfg:'пороги карантина',link0:'связь создана загрузкой',link:'привязка',unlink:'отвязка',nm:'решение по номенклатуре',row:'сверка строки',res:'разрешение конфликта',mig:'перенос с устройства'};
 function q5Db(){
+  if(q5Sh()){      /* v102.1: общая база */
+    q5sDb();var sk=q5sDb.k+'|'+q5sDb.ver+'|'+fcReg();
+    if(q5Db.v&&q5Db.sk===sk)return q5Db.v;
+    var V=q5ShView();q5Db.v=V.d;q5Db.base=V.base;q5Db.sk=sk;q5Db.raw=null;q5Db.ver=(q5Db.ver||0)+1;return q5Db.v;
+  }
+  q5Db.sk='';q5Db.base=null;
   var raw=lsGet(Q5_LS)||'';
   if(q5Db.v&&q5Db.raw===raw)return q5Db.v;
   var d;try{d=JSON.parse(raw||'{}')||{};}catch(e){d={};}
@@ -17,12 +24,12 @@ function q5Db(){
   if(!Array.isArray(d.log))d.log=[];
   q5Db.raw=raw;q5Db.v=d;q5Db.ver=(q5Db.ver||0)+1;return d;
 }
-function q5Save(){var s=JSON.stringify(q5Db());if(lsSet(Q5_LS,s))q5Db.raw=s;else flash('Не сохранилось: память браузера заполнена');q5Db.ver=(q5Db.ver||0)+1;}
+function q5Save(){if(q5Sh()){q5Dirty();return;}var s=JSON.stringify(q5Db());if(lsSet(Q5_LS,s))q5Db.raw=s;else flash('Не сохранилось: память браузера заполнена');q5Db.ver=(q5Db.ver||0)+1;}
 function q5Who(){var w='';try{w=fcWho();}catch(e){}return w||'пользователь этого устройства';}
 function q5Cfg(){var c=q5Db().cfg;return{gram:c.gram>0?+c.gram:Q5_DEF.gram,med:c.med>1?+c.med:Q5_DEF.med,jump:c.jump>1?+c.jump:Q5_DEF.jump};}
 function q5CfgSig(){var c=q5Cfg();return c.gram+'/'+c.med+'/'+c.jump;}
 /* журнал только дополняется */
-function q5Log(e){var d=q5Db();e.id='e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);e.at=e.at||Date.now();e.by=e.by||q5Who();d.log.push(e);q5Save();return e;}
+function q5Log(e){if(q5Sh()){e.at=e.at||Date.now();e.by=e.by||q5Who();q5Flush(e);return e;}var d=q5Db();e.id='e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);e.at=e.at||Date.now();e.by=e.by||q5Who();d.log.push(e);q5Save();return e;}
 function q5CanDecide(){try{return fcCanEdit();}catch(e){return false;}}
 function q5CanRb(){return S.mode==='local'&&!NOPRICE&&(!syLinked()||syAdmin());}      /* технолог (admin) или без подключения */
 function q5CanProp(){return S.mode==='local'&&syLinked()&&S.sy.cfg.role==='editor';}
@@ -92,13 +99,15 @@ function q5RepReasons(obj){
 /* статус строки: решение человека, отменённая загрузка, иначе карантин при причинах */
 function q5Bids(v){return v.ph?[v.bid].concat(v.also||[]):[];}
 function q5St(v,qr){
-  var d=q5Db(),e=d.st[v.id];
-  if(v.ph&&q5Bids(v).every(function(b){return d.rb[b];}))return{s:'cancel',rb:d.rb[v.bid]};
-  if(e)return{s:e.s,e:e};
-  qr=qr||(v.ph?v.qr:q5RepReasons(v.obj).r[v.id]);
-  return{s:(qr&&qr.length)?'q':'act'};
+  var d=q5Db(),e=d.st[v.id],pd=q5Sh()?q5PendOf('st:'+v.id):null,o;
+  if(v.ph&&q5Bids(v).every(function(b){return d.rb[b];}))o={s:'cancel',rb:d.rb[v.bid]};
+  else if(!v.ph&&v.b&&d.rb['fc:'+v.b])o={s:'cancel',rb:d.rb['fc:'+v.b]};      /* v102.1: откат отчёта «Поступления» */
+  else if(e)o={s:e.s,e:e};
+  else{qr=qr||(v.ph?v.qr:q5RepReasons(v.obj).r[v.id]);o={s:(qr&&qr.length)?'q':'act'};}
+  if(pd)o.pend=pd;
+  return o;
 }
-function q5Out(s){return s==='q'||s==='rej'||s==='cancel';}      /* не в расчёте */
+function q5Out(s){return s==='q'||s==='rej'||s==='cancel'||s==='cf';}      /* не в расчёте */
 /* исправленная строка для расчёта */
 function q5Fix(o,e){var c={};Object.keys(o).forEach(function(k){c[k]=o[k];});if(e.u)c.u=e.u;if(e.p>0&&c.q>0){c.s=e.p*c.q;}if(o.ph&&e.p>0){c.pk=e.p;c.s=e.p*c.q;}c.q5fix=1;return c;}
 
@@ -145,15 +154,15 @@ function q5Rows(){
   var g=curRegion(),objs={},out=[],d=q5Db();
   phList(S.cfg,g).forEach(function(b){var sl=phSlug(phObjOf(b));objs[sl]=phObjOf(b)||'без объекта';});
   Object.keys(objs).forEach(function(sl){
-    fcPhAll(sl).rows.forEach(function(v){var s=q5St(v);if(v.qr.length||s.e||s.s==='cancel')out.push({v:v,ph:1,obj:sl,objName:objs[sl],qr:v.qr,s:s});});
-    if(S.fc&&S.fc.ld){var RR=q5RepReasons(sl);fcOps('receipts',sl,'0000-01-01','9999-12-31').forEach(function(o){var qr=RR.r[o.id]||[],s=q5St(o,qr);if(qr.length||s.e)out.push({v:o,ph:0,obj:sl,objName:objs[sl],qr:qr,s:s,pk:RR.pk[o.id]});});}
+    fcPhAll(sl).rows.forEach(function(v){var s=q5St(v);if(v.qr.length||s.e||s.s==='cancel'||s.pend)out.push({v:v,ph:1,obj:sl,objName:objs[sl],qr:v.qr,s:s});});
+    if(S.fc&&S.fc.ld){var RR=q5RepReasons(sl);fcOps('receipts',sl,'0000-01-01','9999-12-31').forEach(function(o){var qr=RR.r[o.id]||[],s=q5St(o,qr);if(qr.length||s.e||s.s==='cancel'||s.pend)out.push({v:o,ph:0,obj:sl,objName:objs[sl],qr:qr,s:s,pk:RR.pk[o.id]});});}
   });
   if(S.fc&&S.fc.ld){var seen={};out.forEach(function(x){seen[x.obj]=1;});
     Object.keys(S.fc.ops.receipts||{}).forEach(function(k){var o=S.fc.ops.receipts[k];if(seen[o.obj]||!o.obj)return;seen[o.obj]=1;var RR=q5RepReasons(o.obj),nm=(S.fc.sel.objs||[]).filter(function(n){return phSlug(n)===o.obj;})[0]||o.obj;
-      fcOps('receipts',o.obj,'0000-01-01','9999-12-31').forEach(function(x){var qr=RR.r[x.id]||[],s=q5St(x,qr);if(qr.length||s.e)out.push({v:x,ph:0,obj:o.obj,objName:nm,qr:qr,s:s,pk:RR.pk[x.id]});});});}
+      fcOps('receipts',o.obj,'0000-01-01','9999-12-31').forEach(function(x){var qr=RR.r[x.id]||[],s=q5St(x,qr);if(qr.length||s.e||s.s==='cancel'||s.pend)out.push({v:x,ph:0,obj:o.obj,objName:nm,qr:qr,s:s,pk:RR.pk[x.id]});});});}
   out.forEach(function(x){
     var v=x.v,b=x.ph?S.cfg[v.bid]:S.fc.batches[v.b];
-    x.file=b?b.file||'':'';x.period=x.ph?phLabel(b||{from:v.bfrom,to:v.bto}):(b?fcIsoRu(b.from)+' – '+fcIsoRu(b.to):'');x.bat=b?b.at||0:0;
+    x.pfrom=x.ph?(b?b.from:v.bfrom):(b?b.from:'');x.pto=x.ph?(b?b.to:v.bto):(b?b.to:'');x.file=b?b.file||'':'';x.period=x.ph?phLabel(b||{from:v.bfrom,to:v.bto}):(b?fcIsoRu(b.from)+' – '+fcIsoRu(b.to):'');x.bat=b?b.at||0:0;
     x.pk=x.ph?v.pk:(x.pk!=null?x.pk:null);
     var ref=x.qr.filter(function(r){return r.ref;})[0];x.ref=ref?ref.ref:null;x.kk=ref?ref.kk:null;x.refHow=ref?ref.how||'медиане позиции':'';
     x.link=fcRowLink(v);x.ing=x.ph?v.ing:x.link;
@@ -173,29 +182,32 @@ function q5Decide(x,s,why,extra){
   m.at=now?now.at:Date.now();m.why=String(why||'');m.st=s?Q5_ST[s]:'возвращено: '+(x.qr.length?Q5_ST.q:Q5_ST.act);m.prev=prev;m.reasons=x.qr.map(function(r){return r.t;}).join('; ');
   q5Log(m);
 }
-function q5S(){return S.q5||(S.q5={st:'q',obj:'',per:'',rsn:'',ing:'',row:'',ed:'',edk:'',why:'',p:'',u:'',mass:'',mWhy:'',pv:null,pvOk:false,jf:{obj:'',from:'',to:'',type:'',user:''}});}
+function q5S(){return S.q5||(S.q5={st:'q',obj:'',per:null,rsn:'',ing:'',row:'',ed:'',edk:'',why:'',p:'',u:'',mass:'',mWhy:'',pv:null,pvOk:false,jf:{obj:'',from:'',to:'',type:'',user:''}});}
 
 /* ---- экран «Карантин цен» ---- */
 function q5ViewHtml(){
   var A=q5S(),C=q5Cfg(),edit=q5CanDecide()&&!uiRO();
   if(S.fc&&!S.fc.ld&&!S.fc.loading){try{fcLoad().then(function(){if(S.pview==='q5')renderAll();});}catch(e){}}
+  var sh=q5Sh();if(S.mode==='local'&&syLinked())q5SyncSoon();
   var all=q5Rows(),objs={},pers={};all.forEach(function(x){objs[x.obj]=x.objName;if(x.period)pers[x.period]=1;});
+  var cur=q5CurPer(),per=A.per==null?(sh&&cur?'@cur':''):A.per;if(per==='@cur'&&!cur)per='';
+  var perOk=function(x){if(!per)return true;if(per==='@cur')return!!(x.pfrom&&x.pto&&fcOverlap(x.pfrom,x.pto,cur.from,cur.to));return x.period===per;};
   var F=all.filter(function(x){
     if(A.obj&&x.obj!==A.obj)return false;
-    if(A.per&&x.period!==A.per)return false;
+    if(!perOk(x))return false;
     if(A.rsn&&!x.qr.some(function(r){return r.k===A.rsn;}))return false;
     if(A.ing&&x.ing!==A.ing)return false;
     if(A.row&&x.v.id!==A.row)return false;
     if(A.st&&!(A.st==='q'?x.s.s==='q':x.s.s===A.st))return false;
     return true;
   });
-  var by=function(s){return q5Sum(all.filter(function(x){return(!A.obj||x.obj===A.obj)&&(!A.per||x.period===A.per)&&x.s.s===s;}));};
-  var Q=by('q'),OK=by('ok'),RJ=by('rej'),FX=by('fix'),CN=by('cancel');
-  var h='<section class="card q5head" id="q5View"><h2>Карантин цен</h2><p class="hint">Подозрительная цена не попадает в себестоимость и фудкост, пока вы её не подтвердите. Строки, загрузки и цены в базе не удаляются и не переписываются: меняется только статус. Решения хранятся на этом устройстве и записываются в «Журнал».</p>'
+  var by=function(s){return q5Sum(all.filter(function(x){return(!A.obj||x.obj===A.obj)&&perOk(x)&&x.s.s===s;}));};
+  var Q=by('q'),OK=by('ok'),RJ=by('rej'),FX=by('fix'),CN=by('cancel'),CF=by('cf');
+  var h='<section class="card q5head" id="q5View"><h2>Карантин цен</h2><p class="hint">Подозрительная цена не попадает в себестоимость и фудкост, пока вы её не подтвердите. Строки, загрузки и цены в базе не удаляются и не переписываются: меняется только статус. '+(sh?'Решения хранятся в общей базе и видны всем; «Журнал» общий.':'Решения хранятся на этом устройстве и записываются в «Журнал».')+'</p>'+q5StatusHtml()+q5MigHtml()+q5CfHtml()
     +'<div class="ptiles q5t">'+pTileHtml('В карантине',fmt(Q.rub,0)+' ₽',Q.n+' '+plural(Q.n,['строка','строки','строк'])+' · '+Q.pos+' поз. · не в расчёте',Q.n?'warnt':'')
     +pTileHtml('Подтверждено',fmt(OK.rub,0)+' ₽',OK.n+' строк · '+OK.pos+' поз. · в расчёте')+pTileHtml('Отклонено',fmt(RJ.rub,0)+' ₽',RJ.n+' строк · '+RJ.pos+' поз. · не в расчёте')
-    +pTileHtml('Исправлено',fmt(FX.rub,0)+' ₽',FX.n+' строк · '+FX.pos+' поз. · в расчёте по исправленной цене')+(CN.n?pTileHtml('Загрузка отменена',fmt(CN.rub,0)+' ₽',CN.n+' строк · не в расчёте'):'')+'</div>'
-    +q5CoverHtml(A.obj,A.per)
+    +pTileHtml('Исправлено',fmt(FX.rub,0)+' ₽',FX.n+' строк · '+FX.pos+' поз. · в расчёте по исправленной цене')+(CN.n?pTileHtml('Загрузка отменена',fmt(CN.rub,0)+' ₽',CN.n+' строк · не в расчёте'):'')+(CF.n?pTileHtml('Конфликт',fmt(CF.rub,0)+' ₽',CF.n+' строк · не в расчёте до разрешения','warnt'):'')+'</div>'
+    +q5CoverHtml(A.obj,per,cur)
     +'<details class="pgroup q5cfg"'+(A.cfgOpen?' open':'')+'><summary>Пороги карантина</summary><div class="fgrid">'
     +'<label class="field w220"><span class="lbl">Цена за 1 г / 1 мл выше, ₽ <small>по умолчанию '+fmt(Q5_DEF.gram,0)+'</small></span><input type="number" min="0.1" step="0.1" data-act="q5Cfg" data-k="gram" value="'+C.gram+'"'+(edit?'':' disabled')+'></label>'
     +'<label class="field w220"><span class="lbl">Отклонение от медианы позиции, раз <small>по умолчанию '+fmt(Q5_DEF.med,1)+'</small></span><input type="number" min="1.1" step="0.1" data-act="q5Cfg" data-k="med" value="'+C.med+'"'+(edit?'':' disabled')+'></label>'
@@ -203,8 +215,8 @@ function q5ViewHtml(){
     +(edit?'<div class="field" style="align-self:flex-end"><button class="btn mini" data-act="q5CfgDef">По умолчанию</button></div>':'')+'</div>'
     +'<p class="hint">Также в карантин: нулевая или отрицательная цена, нет единицы, несовпадение единицы, другая позиция 1С (фасовка, жирность, сорт, вес/фас) — со своей причиной, без усреднения. Обычный рост цены (меньше порогов) в карантин не попадает.</p></details>'
     +'<div class="fgrid q5f"><label class="field w220"><span class="lbl">Объект</span><select data-act="q5F" data-k="obj"><option value="">все</option>'+Object.keys(objs).map(function(k){return'<option value="'+esc(k)+'"'+(A.obj===k?' selected':'')+'>'+esc(objs[k])+'</option>';}).join('')+'</select></label>'
-    +'<label class="field w180"><span class="lbl">Период</span><select data-act="q5F" data-k="per"><option value="">все</option>'+Object.keys(pers).sort().map(function(k){return'<option'+(A.per===k?' selected':'')+'>'+esc(k)+'</option>';}).join('')+'</select></label>'
-    +'<label class="field w180"><span class="lbl">Статус</span><select data-act="q5F" data-k="st">'+[['q','в карантине'],['','все'],['ok','подтверждённые'],['rej','отклонённые'],['fix','исправленные'],['cancel','отменённая загрузка']].map(function(o){return'<option value="'+o[0]+'"'+(A.st===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>'
+    +'<label class="field w180"><span class="lbl">Период</span><select data-act="q5F" data-k="per">'+(cur?'<option value="@cur"'+(per==='@cur'?' selected':'')+'>текущий: '+esc(cur.label)+'</option>':'')+'<option value=""'+(!per?' selected':'')+'>вся история</option>'+Object.keys(pers).sort().map(function(k){return'<option'+(per===k?' selected':'')+'>'+esc(k)+'</option>';}).join('')+'</select></label>'
+    +'<label class="field w180"><span class="lbl">Статус</span><select data-act="q5F" data-k="st">'+[['q','в карантине'],['','все'],['ok','подтверждённые'],['rej','отклонённые'],['fix','исправленные'],['cancel','отменённая загрузка'],['cf','конфликт']].map(function(o){return'<option value="'+o[0]+'"'+(A.st===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>'
     +'<label class="field w220"><span class="lbl">Причина</span><select data-act="q5F" data-k="rsn"><option value="">любая</option>'+Object.keys(Q5_R).map(function(k){return'<option value="'+k+'"'+(A.rsn===k?' selected':'')+'>'+esc(Q5_R[k])+'</option>';}).join('')+'</select></label>'
     +((A.ing||A.row)?'<div class="field" style="align-self:flex-end"><button class="btn mini" data-act="q5FClr">Показать все строки'+(A.ing&&S.ings[A.ing]?' (сейчас: «'+esc(S.ings[A.ing].name)+'»)':'')+'</button></div>':'')+'</div>';
   if(edit)h+=q5MassHtml(F);
@@ -223,16 +235,16 @@ function q5Impact(x){
   return'«'+nm+'»: в базе '+money(o.raw)+' ₽/кг → в расчёте '+(o.eff!==null?money(o.eff)+' ₽/кг':'нет цены')+' ('+o.how+')';
 }
 function q5RowHtml(x,edit){
-  var v=x.v,A=q5S(),stc={q:'bad',ok:'ok',rej:'neutral',fix:'ok',cancel:'neutral',act:'muted'}[x.s.s],e=x.s.e;
+  var v=x.v,A=q5S(),stc={q:'bad',ok:'ok',rej:'neutral',fix:'ok',cancel:'neutral',act:'muted',cf:'bad'}[x.s.s],e=x.s.s==='cf'?null:x.s.e,pd=x.s.pend;
   var unit=x.ph?'кг':(v.u||'нет единицы');
   var h='<tr class="q5row'+(x.s.s==='q'?' q5q':'')+'" data-q5="'+esc(v.id)+'"><td>'+esc(x.objName)+'<small class="c1sub">'+esc(x.period)+' · '+esc(x.ph?'загрузка цен':'отчёт «Поступления»')+(x.file?' «'+esc(x.file)+'»':'')+'</small></td>'
     +'<td>'+esc(v.sup||'без поставщика')+'<small class="c1sub">'+fcIsoRu(v.d)+'</small></td><td><b>'+esc(v.nm)+'</b>'+(x.link?'<small class="c1sub">сырьё: '+esc(S.ings[x.link].name)+'</small>':'<small class="c1sub warnt">без связи с сырьём</small>')+'</td>'
     +'<td class="r">'+(v.q!=null?fmt(v.q,3):'—')+' '+esc(unit)+'</td><td class="r">'+(x.pk!=null?money(x.pk)+' ₽/кг':'—')+'</td>'
     +'<td class="r">'+(x.ref?money(x.ref)+' ₽/кг<small class="c1sub">'+esc(x.refHow)+'</small>':'—')+'</td><td class="r">'+(x.kk?(x.kk>=1?'×'+dnum(x.kk,2):'в '+dnum(1/x.kk,2)+' раза ниже'):'—')+'</td>'
     +'<td class="r">'+(v.s!=null?money(v.s):'—')+'</td><td><small>'+esc(x.qr.map(function(r){return r.t;}).join('; ')||'причин нет')+'</small></td>'
-    +'<td><span class="tstat '+stc+'">'+esc(Q5_ST[x.s.s])+'</span>'+(e?'<small class="c1sub">'+esc(e.by)+', '+esc(pfDate(e.at))+(e.why?' · '+esc(e.why):'')+(e.s==='fix'?' · '+(e.p>0?money(e.p)+' ₽':'')+(e.u?' '+esc(e.u):''):'')+'</small>':'')+(x.s.rb?'<small class="c1sub">'+esc(x.s.rb.by)+', '+esc(pfDate(x.s.rb.at))+'</small>':'')+'</td>'
+    +'<td><span class="tstat '+stc+'">'+esc(Q5_ST[x.s.s])+'</span>'+(x.s.s==='cf'?'<small class="c1sub warnt">'+x.s.e.cf.map(function(a){return esc(q5AltLabel('st:',a.v))+' — '+esc(a.by)+', '+esc(q5Ago(a.sa||a.at))+(a.dev?' · '+esc(a.dev):'')+(edit&&!pd?' <button class="btn mini" data-act="q5CfPick" data-k="st:'+esc(v.id)+'" data-g="'+esc(a.id)+'">Оставить это</button>':'');}).join('<br>')+'</small>':'')+(pd?'<small class="c1sub q5pend"><b>ожидает отправки:</b> '+esc(q5AltLabel('st:',pd.v))+' ('+esc(pd.by)+', '+esc(pfDate(pd.at))+') — в расчёт войдёт после сохранения в общей базе</small>':'')+(e?'<small class="c1sub">'+esc(e.by)+', '+esc(pfDate(e.at))+(e.dev?' · '+esc(e.dev):'')+(e.why?' · '+esc(e.why):'')+(e.s==='fix'?' · '+(e.p>0?money(e.p)+' ₽':'')+(e.u?' '+esc(e.u):''):'')+'</small>':'')+(x.s.rb?'<small class="c1sub">'+esc(x.s.rb.by)+', '+esc(pfDate(x.s.rb.at))+'</small>':'')+'</td>'
     +'<td><small>'+esc(q5Impact(x))+'</small></td><td class="fcra">';
-  if(edit&&x.s.s!=='cancel'){
+  if(edit&&x.s.s!=='cancel'&&x.s.s!=='cf'&&!pd){
     h+=(x.s.s!=='ok'?'<button class="btn mini" data-act="q5Ed" data-k="ok" data-q5="'+esc(v.id)+'">Подтвердить</button>':'')
       +(x.s.s!=='rej'?'<button class="btn mini" data-act="q5Ed" data-k="rej" data-q5="'+esc(v.id)+'">Отклонить</button>':'')
       +'<button class="btn mini" data-act="q5Ed" data-k="fix" data-q5="'+esc(v.id)+'">Исправить цену/единицу</button>'
@@ -273,16 +285,23 @@ function q5MassHtml(F){
   return h;
 }
 /* покрытие: сумма вне карантина и в карантине */
-function q5CoverHtml(obj,per){
+function q5CoverHtml(obj,per,cur){
   var g=curRegion(),act=0,q=0,rj=0;
   var objs={};phList(S.cfg,g).forEach(function(b){objs[phSlug(phObjOf(b))]=1;});
-  Object.keys(objs).forEach(function(sl){if(obj&&sl!==obj)return;fcPhAll(sl).rows.forEach(function(v){if(per&&phLabel({from:v.bfrom,to:v.bto})!==per)return;var st=q5St(v),s=st.s;if(s==='q')q+=v.s;else if(q5Out(s))rj+=v.s;else act+=(s==='fix'&&st.e.p>0)?st.e.p*v.q:v.s;});});
+  Object.keys(objs).forEach(function(sl){if(obj&&sl!==obj)return;fcPhAll(sl).rows.forEach(function(v){if(per&&!(per==='@cur'?(cur&&fcOverlap(v.bfrom,v.bto,cur.from,cur.to)):phLabel({from:v.bfrom,to:v.bto})===per))return;var st=q5St(v),s=st.s;if(s==='q')q+=v.s;else if(q5Out(s))rj+=v.s;else act+=(s==='fix'&&st.e.p>0)?st.e.p*v.q:v.s;});});
   var all=act+q+rj;if(!all)return'';
   var pc=function(x){return' · '+fmt(x/all*100,1)+' %';};
   return'<dl class="kv q5cov" id="q5Cov"><div><dt>Загрузки цен: в расчёте</dt><dd><b>'+money(act)+'</b> ₽'+pc(act)+'</dd></div><div><dt>В карантине</dt><dd><b>'+money(q)+'</b> ₽'+pc(q)+'</dd></div><div><dt>Отклонено и отменено</dt><dd><b>'+money(rj)+'</b> ₽'+pc(rj)+'</dd></div></dl>';
 }
 function q5Find(id){var L=q5Rows();for(var i=0;i<L.length;i++)if(L[i].v.id===id)return L[i];return null;}
 
+/* текущий период: период самой поздней загрузки цен или отчёта «Поступления» в регионе */
+function q5CurPer(){
+  var g=curRegion(),best=null;
+  try{phList(S.cfg,g).forEach(function(b){if(!b.from||!b.to)return;if(!best||b.to>best.to||(b.to===best.to&&(b.at||0)>best.at))best={from:b.from,to:b.to,at:b.at||0,label:phLabel(b)};});}catch(e){}
+  if(S.fc&&S.fc.ld)Object.keys(S.fc.batches).forEach(function(k){var b=S.fc.batches[k];if(b.type!=='receipts'||!b.from||!b.to||(b.reg&&b.reg!==fcReg()))return;if(!best||b.to>best.to)best={from:b.from,to:b.to,at:b.at||0,label:fcIsoRu(b.from)+' – '+fcIsoRu(b.to)};});
+  return best;
+}
 /* ---- журнал ---- */
 function q5Events(){
   var g=curRegion(),ev=[],d=q5Db(),bs=phList(S.cfg,g);
@@ -292,19 +311,24 @@ function q5Events(){
     b.it.forEach(function(x){if(x.pv>0&&Math.abs(x.pv-x.pr)>=0.01)ev.push({at:b.at||0,by:b.by||'не записано',type:'price',obj:phObjOf(b)||'без объекта',period:phLabel(b),file:b.file||'',bid:bid,row:'',nm:(S.ings[x.ing]?S.ings[x.ing].name:x.ing),from:money(x.pv)+' ₽/кг',to:money(x.pr)+' ₽/кг',why:'',st:(function(){var o=q5Info(x.ing);return o&&o.b&&o.b.from===b.from?'в расчёте '+(o.eff!==null?money(o.eff)+' ₽/кг':'нет цены')+' ('+o.how+')':(rb?'загрузка отменена':'в расчёте');})()});});
     fcPhAll(phSlug(phObjOf(b))).rows.forEach(function(v){if(v.bid!==bid||!v.qr.length)return;var s=q5St(v);ev.push({at:b.at||0,by:'автоматически',type:'quar',obj:phObjOf(b)||'без объекта',period:phLabel(b),file:b.file||'',bid:bid,row:v.id,nm:v.nm,from:'',to:money(v.pk)+' ₽/кг · '+money(v.s)+' ₽',why:v.qr.map(function(r){return r.t;}).join('; '),st:Q5_ST[s.s]});});
   });
+  /* v102.1: отчёты «Поступления» — загрузки, их можно откатить */
+  if(S.fc&&S.fc.ld)Object.keys(S.fc.batches).forEach(function(k){var b=S.fc.batches[k];if(b.type!=='receipts'||(b.reg&&b.reg!==fcReg()))return;
+    var ref='fc:'+b.id,rb=d.rb[ref],rub=0,n=0;fcOps('receipts',b.obj,'0000-01-01','9999-12-31').forEach(function(o){if(o.b===b.id){n++;rub+=o.s||0;}});
+    ev.push({at:b.at||0,by:b.by||'не записано',type:'load',obj:b.objName||b.obj||'без объекта',period:fcIsoRu(b.from)+' – '+fcIsoRu(b.to),file:'отчёт «Поступления» '+(b.file||''),bid:ref,row:'',nm:'',from:'',to:n+' строк · '+money(rub)+' ₽',why:'',st:rb?'отменена: '+rb.by+', '+pfDate(rb.at):(d.prop[ref]?'предложен откат: '+d.prop[ref].by:'активна'),act:'rb',ref:ref});});
   /* ранее созданные связи и их судьба */
   try{nmPos(g).forEach(function(p){var lk=nmPosLink(p);if(lk.how!=='hist'&&lk.how!=='alias'&&!(lk.how==='conf'||lk.how==='off'))return;var ing=S.ings[p.ing];if(!ing||p.k===normKey(ing.name))return;
     var fate=lk.how==='off'?'отвязана: '+lk.e.by+', '+pfDate(lk.e.at):(lk.how==='conf'?(NM_ST[lk.e.s]||'подтверждена')+': '+lk.e.by+', '+pfDate(lk.e.at):(lk.cf?'«Признаки различаются»: не в расчёте до подтверждения ('+lk.cf.join('; ')+')':(lk.how==='alias'?'действует по синониму, не подтверждена':'действует, не подтверждена')));
     ev.push({at:p.at0||0,by:'загрузка цен',type:'link0',obj:Object.keys(p.objs||{}).join(', '),period:p.bl,file:p.file,bid:'',row:'',nm:p.nm,from:'',to:'→ «'+ing.name+'»',why:'',st:fate});});}catch(e){}
   /* решения этапа 4 */
-  nmDb().log.forEach(function(x,i){ev.push({nmUndo:['link','relink','same','sep','own','off'].indexOf(x.act)>-1,at:x.at,by:x.by,type:x.act==='off'||x.act==='sep'?'unlink':(x.act==='link'||x.act==='relink'||x.act==='own'||x.act==='same'?'link':'nm'),obj:'',period:'',file:'',bid:'',row:'',nm:(x.names||[]).join('; '),from:'',to:(NM_ACT[x.act]||x.act)+(x.ingNm?' → «'+x.ingNm+'»':''),why:x.why||'',st:'',act:'undoNm',ref:String(i)});});
+  nmDb().log.forEach(function(x,i){ev.push({nmUndo:!x.pend&&['link','relink','same','sep','own','off'].indexOf(x.act)>-1,at:x.at,by:x.by,dev:x.dev||'',pend:x.pend,mig:x.mig?q5MigNote(x):'',type:x.act==='off'||x.act==='sep'?'unlink':(x.act==='link'||x.act==='relink'||x.act==='own'||x.act==='same'?'link':'nm'),obj:'',period:'',file:'',bid:'',row:'',nm:(x.names||[]).join('; '),from:'',to:(NM_ACT[x.act]||x.act)+(x.ingNm?' → «'+x.ingNm+'»':''),why:x.why||'',st:'',act:'undoNm',ref:String(i)});});
   /* сверка строк этапа 3 */
   try{fcRc().log.forEach(function(x){ev.push({at:x.at,by:x.by,type:'row',obj:'',period:'',file:'',bid:x.bid||'',row:x.id,nm:x.nm,from:FC_RC_ST[x.from]||x.from||'не сверено',to:FC_RC_ST[x.to]||x.to||'не сверено',why:'',st:''});});}catch(e){}
   /* решения этапа 5 */
-  d.log.forEach(function(x){ev.push({at:x.at,by:x.by,type:x.type,obj:x.objName||x.obj||'',period:x.period||'',file:x.file||'',bid:x.bid||'',row:x.row||'',nm:x.nm||'',from:x.from||'',to:x.to||'',why:x.why||'',st:x.st||'',act:(x.type==='ok'||x.type==='rej'||x.type==='fix'||x.type==='keep')?'undoRow':(x.type==='rb'?'rbUndo':(x.type==='rbProp'?'rbProp':'')),ref:x.row||x.bid||'',eid:x.id});});
+  d.log.forEach(function(x){ev.push({dev:x.dev||'',pend:x.pend,mig:x.mig?q5MigNote(x):'',at:x.at,by:x.by,type:x.type,obj:x.objName||x.obj||'',period:x.period||'',file:x.file||'',bid:x.bid||'',row:x.row||'',nm:x.nm||'',from:x.from||'',to:x.to||'',why:x.why||'',st:x.st||'',act:x.pend?'':((x.type==='ok'||x.type==='rej'||x.type==='fix'||x.type==='keep')?'undoRow':(x.type==='rb'?'rbUndo':(x.type==='rbProp'?'rbProp':''))),ref:x.row||x.bid||'',eid:x.id});});
   ev.sort(function(a,b){return b.at-a.at;});
   return ev;
 }
+function q5MigNote(x){return'перенесено с устройства'+(x.migBy?': '+x.migBy+(x.migAt?', '+pfDate(x.migAt):''):'');}
 function q5JFilter(ev){
   var f=q5S().jf;
   return ev.filter(function(e){
@@ -318,9 +342,10 @@ function q5JFilter(ev){
   });
 }
 function q5JournalHtml(){
+  if(S.mode==='local'&&syLinked())q5SyncSoon();
   var A=q5S(),f=A.jf,ev=q5Events(),L=q5JFilter(ev),objs={},users={},types={};
   ev.forEach(function(e){if(e.obj)e.obj.split(', ').forEach(function(o){objs[o]=1;});users[e.by]=1;types[e.type]=1;});
-  var h='<section class="card q5j" id="q5Jr"><h2>Журнал</h2><p class="hint">Загрузки, изменения цен, карантин, подтверждения, отклонения, исправления, привязки и отвязки, откаты — в одном списке. Записи только добавляются: редактировать и удалять их нельзя. Ранее созданные связи показаны с их судьбой.</p>'
+  var h='<section class="card q5j" id="q5Jr"><h2>Журнал</h2><p class="hint">Загрузки, изменения цен, карантин, подтверждения, отклонения, исправления, привязки и отвязки, откаты — в одном списке. Записи только добавляются: редактировать и удалять их нельзя. Ранее созданные связи показаны с их судьбой.'+(q5Sh()?' Журнал общий: решения всех пользователей из общей базы; своё неотправленное решение помечено «ожидает отправки».':'')+'</p>'+q5StatusHtml()+q5MigBanner()
     +'<div class="fgrid"><label class="field w220"><span class="lbl">Объект</span><select data-act="q5JF" data-k="obj"><option value="">все</option>'+Object.keys(objs).sort().map(function(k){return'<option'+(f.obj===k?' selected':'')+'>'+esc(k)+'</option>';}).join('')+'</select></label>'
     +'<label class="field w140"><span class="lbl">С</span><input type="date" data-act="q5JF" data-k="from" value="'+esc(f.from)+'"></label><label class="field w140"><span class="lbl">По</span><input type="date" data-act="q5JF" data-k="to" value="'+esc(f.to)+'"></label>'
     +'<label class="field w180"><span class="lbl">Тип</span><select data-act="q5JF" data-k="type"><option value="">все</option>'+Object.keys(types).map(function(k){return'<option value="'+k+'"'+(f.type===k?' selected':'')+'>'+esc(Q5_T[k]||k)+'</option>';}).join('')+'</select></label>'
@@ -330,19 +355,19 @@ function q5JournalHtml(){
   h+='<p class="rgnote">Записей: <b>'+L.length+'</b> из '+ev.length+'</p><div class="scroll"><table class="fctab fcwrap q5jt"><thead><tr><th>Когда</th><th>Кто</th><th>Тип</th><th>Объект · период · загрузка</th><th>Строка / позиция</th><th>Было</th><th>Стало</th><th>Причина</th><th>Статус</th><th></th></tr></thead><tbody>';
   L.slice(0,A.jn||200).forEach(function(e){
     var btn='';
-    if(e.act==='rb'&&!q5Db().rb[e.ref]){if(q5CanRb())btn='<button class="btn mini" data-act="q5PvRb" data-k="'+esc(e.ref)+'">Откатить загрузку…</button>';else if(q5CanProp()&&!q5Db().prop[e.ref])btn='<button class="btn mini" data-act="q5PvRb" data-k="'+esc(e.ref)+'">Предложить откат…</button>';}
-    if(e.act==='rbUndo'&&q5Db().rb[e.ref]&&q5CanRb())btn='<button class="btn mini" data-act="q5PvRbU" data-k="'+esc(e.ref)+'">Отменить откат…</button>';
+    if(e.act==='rb'&&!q5Db().rb[e.ref]&&!(q5Sh()&&(q5PendOf('rb:'+e.ref)||q5PendOf('pr:'+e.ref)))){if(q5CanRb())btn='<button class="btn mini" data-act="q5PvRb" data-k="'+esc(e.ref)+'">Откатить загрузку…</button>';else if(q5CanProp()&&!q5Db().prop[e.ref])btn='<button class="btn mini" data-act="q5PvRb" data-k="'+esc(e.ref)+'">Предложить откат…</button>';}
+    if(e.act==='rbUndo'&&q5Db().rb[e.ref]&&q5CanRb()&&!(q5Sh()&&q5PendOf('rb:'+e.ref)))btn='<button class="btn mini" data-act="q5PvRbU" data-k="'+esc(e.ref)+'">Отменить откат…</button>';
     if(e.act==='rbProp'&&!q5Db().rb[e.ref]&&q5Db().prop[e.ref]&&q5CanRb())btn='<button class="btn mini" data-act="q5PvRb" data-k="'+esc(e.ref)+'">Рассмотреть предложение…</button>';
     if(e.act==='undoRow'&&q5CanRb()){var cur=q5Db().st[e.ref];if(cur&&cur.at===e.at)btn='<button class="btn mini" data-act="q5PvUndo" data-k="'+esc(e.eid)+'">Отменить решение…</button>';}
     if(e.act==='undoNm'&&q5CanRb()&&e.nmUndo)btn='<button class="btn mini" data-act="q5PvNm" data-k="'+esc(e.ref)+'">Отменить решение…</button>';
-    h+='<tr><td>'+(e.at?esc(pfDate(e.at)):'—')+'</td><td>'+esc(e.by)+'</td><td>'+esc(Q5_T[e.type]||e.type)+'</td><td>'+esc(e.obj)+'<small class="c1sub">'+esc(e.period)+(e.file?' · «'+esc(e.file)+'»':'')+'</small></td><td>'+esc(e.nm)+'</td><td>'+esc(e.from)+'</td><td>'+esc(e.to)+'</td><td><small>'+esc(e.why)+'</small></td><td><small>'+esc(e.st)+'</small></td><td class="fcra">'+btn+'</td></tr>';
+    h+='<tr'+(e.pend?' class="q5pendr"':'')+'><td>'+(e.at?esc(pfDate(e.at)):'—')+'</td><td>'+esc(e.by)+(e.dev?'<small class="c1sub">'+esc(e.dev)+'</small>':'')+'</td><td>'+esc(Q5_T[e.type]||e.type)+'</td><td>'+esc(e.obj)+'<small class="c1sub">'+esc(e.period)+(e.file?' · «'+esc(e.file)+'»':'')+'</small></td><td>'+esc(e.nm)+'</td><td>'+esc(e.from)+'</td><td>'+esc(e.to)+'</td><td><small>'+esc(e.why)+'</small></td><td><small>'+(e.pend?'<b class="warnt">ожидает отправки в общую базу</b> ':'')+esc(e.st)+(e.mig?' · '+esc(e.mig):'')+'</small></td><td class="fcra">'+btn+'</td></tr>';
   });
   h+='</tbody></table></div>'+(L.length>(A.jn||200)?'<div class="btns"><button class="btn mini" data-act="q5JMore">Показать ещё ('+(L.length-(A.jn||200))+')</button></div>':'');
   return h+'</section>';
 }
 function q5Csv(){
-  var L=q5JFilter(q5Events()),rows=[['Когда','Кто','Тип','Объект','Период','Файл/загрузка','Строка/позиция','Было','Стало','Причина','Статус']];
-  L.forEach(function(e){rows.push([e.at?pfDate(e.at):'',e.by,Q5_T[e.type]||e.type,e.obj,e.period,e.file,e.nm,e.from,e.to,e.why,e.st]);});
+  var L=q5JFilter(q5Events()),rows=[['Когда','Кто','Устройство','Тип','Объект','Период','Файл/загрузка','Строка/позиция','Было','Стало','Причина','Статус']];
+  L.forEach(function(e){rows.push([e.at?pfDate(e.at):'',e.by,e.dev||'',Q5_T[e.type]||e.type,e.obj,e.period,e.file,e.nm,e.from,e.to,e.why,(e.pend?'ожидает отправки в общую базу; ':'')+e.st+(e.mig?' · '+e.mig:'')]);});
   return toCsv(rows);
 }
 
@@ -354,6 +379,7 @@ function q5Measure(ings,rowIds){
   ings.forEach(function(id){var ing=S.ings[id];o.pr[id]=ing?pricePerKg(ing,g):null;});
   var objs={};phList(S.cfg,g).forEach(function(b){objs[phSlug(phObjOf(b))]=1;});
   Object.keys(objs).forEach(function(sl){fcPhAll(sl).rows.forEach(function(v){if(rowIds[v.id])o.rows[v.id]=q5St(v).s;});});
+  var R=(S.fc&&S.fc.ops&&S.fc.ops.receipts)||{},RRc={};Object.keys(rowIds).forEach(function(id){var x=R[id];if(!x||o.rows[id])return;var RR=RRc[x.obj]||(RRc[x.obj]=q5RepReasons(x.obj));o.rows[id]=q5St(x,RR.r[id]||[]).s;});
   Object.keys(S.recipes||{}).forEach(function(rid){var r=S.recipes[rid];if(!r||!r.rows)return;var c;try{c=costOf(r,S.ings,1,g);}catch(e){return;}
     if(c.rows.some(function(x){return ings.indexOf(x.ing)>-1;}))o.rc[rid]=c.sum;});
   return o;
@@ -361,11 +387,13 @@ function q5Measure(ings,rowIds){
 function q5Preview(kind,ref){
   var g=curRegion(),d=q5Db(),ings={},rowIds={},rows=[],conf=[],title='',b=null;
   if(kind==='rb'||kind==='rbU'){
-    b=S.cfg[ref];if(!b)return null;
-    fcPhAll(phSlug(phObjOf(b))).rows.forEach(function(v){if(v.bid===ref||(v.also||[]).indexOf(ref)>-1){rowIds[v.id]=1;ings[v.ing]=1;rows.push(v);}});
-    title=(kind==='rb'?'Откатить загрузку':'Отменить откат загрузки')+' «'+(b.file||'файл не указан')+'» · '+phLabel(b)+' · '+(phObjOf(b)||'без объекта');
+    var I=q5BatchInfo(ref);if(!I)return null;b=I.b;
+    if(I.fc)fcOps('receipts',b.obj,'0000-01-01','9999-12-31').forEach(function(o){if(o.b!==b.id)return;rowIds[o.id]=1;var l=fcRowLink(o);if(l)ings[l]=1;rows.push(o);});      /* v102.1: отчёт «Поступления» */
+    else fcPhAll(phSlug(phObjOf(b))).rows.forEach(function(v){if(v.bid===ref||(v.also||[]).indexOf(ref)>-1){rowIds[v.id]=1;ings[v.ing]=1;rows.push(v);}});
+    title=(kind==='rb'?(I.fc?'Откатить отчёт «Поступления»':'Откатить загрузку'):(I.fc?'Отменить откат отчёта «Поступления»':'Отменить откат загрузки'))+' «'+I.file+'» · '+I.period+' · '+I.objName;
     if(kind==='rb'){
-      phList(S.cfg,g).forEach(function(x){if(x===b||!(x.at>(b.at||0)))return;var hit=x.it.filter(function(it){return ings[it.ing];});if(hit.length)conf.push('более новая загрузка «'+(x.file||'')+'» · '+phLabel(x)+' · '+(phObjOf(x)||'')+' ('+pfDate(x.at)+'): общих позиций '+hit.length);});
+      if(I.fc)Object.keys(S.fc.batches).forEach(function(k){var x=S.fc.batches[k];if(x===b||x.type!=='receipts'||x.obj!==b.obj||!(x.at>(b.at||0))||!fcOverlap(x.from,x.to,b.from,b.to))return;conf.push('более новый отчёт «Поступления» «'+(x.file||'')+'» · '+fcIsoRu(x.from)+' – '+fcIsoRu(x.to)+' ('+pfDate(x.at)+')');});
+      else phList(S.cfg,g).forEach(function(x){if(x===b||!(x.at>(b.at||0)))return;var hit=x.it.filter(function(it){return ings[it.ing];});if(hit.length)conf.push('более новая загрузка «'+(x.file||'')+'» · '+phLabel(x)+' · '+(phObjOf(x)||'')+' ('+pfDate(x.at)+'): общих позиций '+hit.length);});
       rows.forEach(function(v){var e=d.st[v.id];if(e&&e.at>(b.at||0))conf.push('решение по строке «'+v.nm+'» '+fcIsoRu(v.d)+': '+Q5_ST[e.s]+' ('+e.by+', '+pfDate(e.at)+')');var r=fcRc().st[v.id];if(r&&r.at>(b.at||0))conf.push('сверка строки «'+v.nm+'» '+fcIsoRu(v.d)+': '+(FC_RC_ST[r.s]||r.s)+' ('+r.by+', '+pfDate(r.at)+')');});
       var nmL=nmDb().l;rows.forEach(function(v){var e=nmL[normKey(v.nm)];if(e&&e.at>(b.at||0)&&conf.indexOf('n'+v.nm)<0){conf.push('решение по позиции «'+v.nm+'»: '+(NM_ST[e.s]||e.s)+' ('+e.by+', '+pfDate(e.at)+')');}});
     }
@@ -399,7 +427,7 @@ function q5Apply(kind,ref,sim,why){
   else if(kind==='undoNm'){var nl=nmDb().log[+ref],L=nmDb().l;if(nl)(nl.names||[]).forEach(function(n){var k=normKey(n);if(nl.prev&&nl.prev.hasOwnProperty(k)){if(nl.prev[k])L[k]=nl.prev[k];else delete L[k];}else delete L[k];});}
   q5Db.ver++;if(nmPos.c)nmPos.c=null;q5Map.c=null;
   if(sim)return;
-  if(kind==='undoNm'){var nl2=nmDb().log[+ref];nmSave();nmLog('undo',{names:nl2?nl2.names:[],why:why||'',ing:nl2?nl2.ing:'',ingNm:nl2?nl2.ingNm:''});}
+  if(kind==='undoNm'){var nl2=nmDb().log[+ref];nmLog('undo',{names:nl2?nl2.names:[],why:why||'',ing:nl2?nl2.ing:'',ingNm:nl2?nl2.ingNm:''});}
   q5Save();
 }
 function q5PvHtml(){
@@ -431,7 +459,7 @@ function q5Click(act,b){
       if(A.edk==='ok'&&!why){flash('Укажите причину: без неё цена не подтверждается');var tx=$('#q5Ed textarea');if(tx)tx.focus();return true;}
       if(A.edk==='fix'){var p=parseFloat(String(A.p).replace(',','.'));if(!(p>0)&&!A.u){flash('Укажите цену или единицу');return true;}q5Decide(x,'fix',why,{p:p>0?Math.round(p*100)/100:0,u:A.u||''});}
       else q5Decide(x,A.edk,why);
-      A.ed='';A.edk='';A.why='';flash({ok:'Подтверждено: цена входит в расчёт',rej:'Отклонено: строка не в расчёте, исходная сохранена',fix:'Исправлено: в расчёт идёт исправленное значение'}[x?q5Db().st[id].s:'ok']);renderAll();return true;
+      var dk=A.edk;A.ed='';A.edk='';A.why='';flash(q5Sh()?'Решение отправляется в общую базу: в расчёт войдёт после сохранения там':{ok:'Подтверждено: цена входит в расчёт',rej:'Отклонено: строка не в расчёте, исходная сохранена',fix:'Исправлено: в расчёт идёт исправленное значение'}[dk]);renderAll();return true;
     case'q5Keep':if(!q5CanDecide()){roFlash();return true;}x=q5Find(id);if(!x)return true;var mk=q5RowMeta(x);mk.type='keep';mk.from=Q5_ST.q;mk.to=Q5_ST.q;mk.why=String(A.why||'').trim()||'оставлено в карантине';mk.st=Q5_ST.q;mk.reasons=x.qr.map(function(r){return r.t;}).join('; ');q5Log(mk);flash('Оставлено в карантине (запись в журнале)');renderAll();return true;
     case'q5Undo':x=q5Find(id);if(!x)return true;var lgs=q5Db().log.filter(function(l){return l.row===id&&l.type!=='keep'&&l.type!=='undo';});var last=lgs[lgs.length-1];if(!last)return true;A.pv={kind:'undoRow',id:id,data:q5Preview('undoRow',last.id)};A.pvOk=false;A.why='';renderAll();return true;
     case'q5Mass':A.mass=k;A.mWhy='';renderAll();return true;
@@ -455,11 +483,11 @@ function q5Click(act,b){
     case'q5PvGo':
       var P=A.pv&&A.pv.data;if(!P)return true;
       if(P.conf.length&&!A.pvOk){flash('Есть конфликт: отметьте «выполнить всё равно»');return true;}
-      var w2=String(A.why||'').trim(),bb=S.cfg[P.ref];
-      if(P.kind==='rb'&&!q5CanRb()){if(!q5CanProp()){roFlash();return true;}q5Db().prop[P.ref]={by:q5Who(),at:Date.now(),why:w2};q5Save();q5Log({type:'rbProp',bid:P.ref,objName:phObjOf(bb),period:phLabel(bb),file:bb.file||'',to:'предложен откат загрузки',why:w2,st:'ждёт технолога'});A.pv=null;flash('Предложение отката отправлено технологу (в журнале)');renderAll();return true;}
+      var w2=String(A.why||'').trim(),bi=q5BatchInfo(P.ref)||{objName:'',period:'',file:''};
+      if(P.kind==='rb'&&!q5CanRb()){if(!q5CanProp()){roFlash();return true;}q5Db().prop[P.ref]={by:q5Who(),at:Date.now(),why:w2};q5Save();q5Log({type:'rbProp',bid:P.ref,objName:bi.objName,period:bi.period,file:bi.file,to:'предложен откат '+(bi.fc?'отчёта «Поступления»':'загрузки'),why:w2,st:'ждёт технолога'});A.pv=null;flash(q5Sh()?'Предложение отката отправляется в общую базу':'Предложение отката отправлено технологу (в журнале)');renderAll();return true;}
       if(!q5CanRb()){roFlash();return true;}
       var meta={bid:P.ref,why:w2};
-      if(P.kind==='rb'||P.kind==='rbU'){meta.objName=phObjOf(bb);meta.period=phLabel(bb);meta.file=bb.file||'';}
+      if(P.kind==='rb'||P.kind==='rbU'){meta.objName=bi.objName;meta.period=bi.period;meta.file=(bi.fc?'отчёт «Поступления» ':'')+bi.file;}
       if(P.kind==='undoNm'){var nlx=nmDb().log[+P.ref];meta.nm=nlx?(nlx.names||[]).join('; '):'';meta.from=nlx?(NM_ACT[nlx.act]||nlx.act):'';}
       if(P.kind==='undoRow'){var lg0=q5Db().log.filter(function(x){return x.id===P.ref;})[0];if(lg0){meta.row=lg0.row;meta.nm=lg0.nm;meta.d=lg0.d;meta.objName=lg0.objName;meta.period=lg0.period;meta.file=lg0.file;meta.bid=lg0.bid;meta.from=lg0.to;meta.to=lg0.from;}}
       q5Apply(P.kind,P.ref,false,w2);
@@ -468,7 +496,13 @@ function q5Click(act,b){
       if(P.kind==='rbU'){meta.from='отменена';meta.to='активна';meta.st='откат снят';}
       if(P.kind==='undoNm'){meta.to='решение снято';meta.st=P.conf.length?'выполнено при конфликте':'';}
       if(P.kind==='undoRow')meta.st='решение снято'+(P.conf.length?' (при конфликте)':'');
-      q5Log(meta);A.pv=null;flash('Готово: история сохранена, запись в журнале');renderAll();return true;
+      q5Log(meta);A.pv=null;flash(q5Sh()?'Отправляется в общую базу: в силу вступит после сохранения там (видно в журнале)':'Готово: история сохранена, запись в журнале');renderAll();return true;
+    case'q5Sync':q5Sync().then(function(){var D=q5sDb();flash(D.err==='net'?'Нет связи с общей базой: решения ждут отправки':(D.out.length?'Ожидает отправки: '+D.out.length:'Синхронизировано'));});return true;
+    case'q5CfPick':q5CfPick(k,b.getAttribute('data-g'));return true;
+    case'q5MigOpen':A.mig=1;if(S.pview!=='q5'){S.tab='base';S.bsub='price';S.pview='q5';try{lsSet('kbzhu:pview','q5');}catch(e){}}renderAll();setTimeout(function(){var e=$('#q5Mig');if(e&&e.scrollIntoView)e.scrollIntoView({block:'start'});},0);return true;
+    case'q5MigX':A.mig=0;renderAll();return true;
+    case'q5MigSkip':var Ls=q5Legacy(),Ds=q5sDb();Ds.mig.skip=Ls.h;q5sSave();q5Emit([],{type:'mig',nm:'решения с устройства '+q5DevName(),to:'не перенесены (отказ)',why:'',st:'прежние решения остаются только на этом устройстве'});A.mig=0;flash('Решения устройства не перенесены: они остаются только на этом устройстве');renderAll();return true;
+    case'q5MigGo':var nM=q5MigGo();A.mig=0;flash(nM?'Перенос: '+nM+' записей отправляются в общую базу':'Переносить нечего');renderAll();return true;
   }
   return false;
 }
@@ -493,7 +527,7 @@ function q5Input(act,t){
   if(act==='q5MWhy'){A.mWhy=t.value;return true;}
   return false;
 }
-function q5CountQ(){try{var n=0,g=curRegion(),objs={};phList(S.cfg,g).forEach(function(b){objs[phSlug(phObjOf(b))]=1;});Object.keys(objs).forEach(function(sl){fcPhAll(sl).rows.forEach(function(v){if(q5St(v).s==='q')n++;});});return n;}catch(e){return 0;}}
+function q5CountQ(){try{var n=0,g=curRegion(),objs={},cur=q5Sh()?q5CurPer():null;phList(S.cfg,g).forEach(function(b){objs[phSlug(phObjOf(b))]=1;});Object.keys(objs).forEach(function(sl){fcPhAll(sl).rows.forEach(function(v){if(cur&&!fcOverlap(v.bfrom,v.bto,cur.from,cur.to))return;if(q5St(v).s==='q')n++;});});return n;}catch(e){return 0;}}
 /* строки загрузок цен периода в карантине — для «Анализа» */
 function q5PerSum(cur){
   var o={n:0,pos:0,rub:0},k={};if(!cur)return o;
@@ -503,4 +537,4 @@ function q5PerSum(cur){
 }
 /* переход к карантину из карточки сырья и «Строк прихода» */
 function q5Open(o){var A=q5S();A.ing=o.ing||'';A.row=o.row||'';A.st='';A.obj='';A.per='';S.tab='base';S.bsub='price';S.pview='q5';try{lsSet('kbzhu:pview','q5');}catch(e){}renderAll();setTimeout(function(){var e=$('#q5View');if(e&&e.scrollIntoView)e.scrollIntoView({block:'start'});},0);}
-try{window.kbzhuQ5={canRb:q5CanRb,canProp:q5CanProp,db:q5Db,rows:q5Rows,info:q5Info,cfg:q5Cfg,events:q5Events,csv:q5Csv,preview:q5Preview,apply:q5Apply,decide:q5Decide,find:q5Find,st:q5St,rep:q5RepReasons};}catch(e){}      /* для проверок */
+try{window.kbzhuQ5={view:function(v){S.tab='base';S.bsub='price';S.pview=v;renderAll();},sh:q5Sh,sync:q5Sync,store:q5sDb,fold:q5Fold,status:q5StatusHtml,mig:q5MigItems,migGo:q5MigGo,cur:q5CurPer,dev:q5DevName,canRb:q5CanRb,canProp:q5CanProp,db:q5Db,rows:q5Rows,info:q5Info,cfg:q5Cfg,events:q5Events,csv:q5Csv,preview:q5Preview,apply:q5Apply,decide:q5Decide,find:q5Find,st:q5St,rep:q5RepReasons};}catch(e){}      /* для проверок */

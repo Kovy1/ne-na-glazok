@@ -646,7 +646,7 @@ function pviewHtml(bs){
     +((no>=2||v==='obj')?'<button class="seg" role="tab" data-act="pview" data-k="obj" aria-selected="'+(v==='obj')+'">По объектам'+(no>=2?' · '+no:'')+'</button>':'')
     +((bs.length||v==='nm')?'<button class="seg" role="tab" data-act="pview" data-k="nm" aria-selected="'+(v==='nm')+'">Смешанные номенклатуры'+(nmo?' · '+nmo:'')+'</button>':'')
     +((bs.length||v==='q5')?'<button class="seg" role="tab" data-act="pview" data-k="q5" aria-selected="'+(v==='q5')+'">Карантин цен'+(q5n?' · '+q5n:'')+'</button>':'')
-    +((bs.length||v==='jr')?'<button class="seg" role="tab" data-act="pview" data-k="jr" aria-selected="'+(v==='jr')+'">Журнал</button>':'')+'</div>';
+    +((bs.length||v==='jr')?'<button class="seg" role="tab" data-act="pview" data-k="jr" aria-selected="'+(v==='jr')+'">Журнал</button>':'')+'</div>'+((v!=='q5'&&v!=='jr'&&v!=='nm')?q5MigBanner():'');      /* v102.1: прежние решения устройства — предложить перенос */
 }
 function cloudPriceHtml(){
   return'<details class="pgroup cloud" id="cloudPrice"'+(S.cloudOpenP?' open':'')+'><summary>Прайс по ссылке (Google Таблица, CSV)</summary>'

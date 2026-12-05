@@ -9,6 +9,12 @@ var NM_LS='kbzhu:nmlk';
 var NM_ST={same:'«Это одно и то же»',link:'связь подтверждена',own:'отдельное сырьё',sep:'«Это разные позиции»: без связи',off:'отвязано: без связи'};
 var NM_ACT={same:'Это одно и то же',link:'Связь подтверждена',own:'Создано отдельное сырьё',sep:'Это разные позиции',off:'Отвязано',later:'Не сейчас',massNew:'Массово: новое сырьё',relink:'Перепривязано',undo:'Решение снято'};
 function nmDb(){
+  if(typeof q5Sh==='function'&&q5Sh()){      /* v102.1: общая база — решения из записей листа «Решения по ценам» */
+    q5sDb();var sk=q5sDb.k+'|'+q5sDb.ver;
+    if(nmDb.v&&nmDb.sk===sk)return nmDb.v;
+    var V=nmShView();nmDb.v=V.d;nmDb.base=V.base;nmDb.sk=sk;nmDb.raw=null;return nmDb.v;
+  }
+  nmDb.sk='';nmDb.base=null;
   var raw=lsGet(NM_LS)||'';
   if(nmDb.v&&nmDb.raw===raw)return nmDb.v;
   var d;try{d=JSON.parse(raw||'{}')||{};}catch(e){d={};}
@@ -16,7 +22,7 @@ function nmDb(){
   if(!Array.isArray(d.log))d.log=[];
   nmDb.raw=raw;nmDb.v=d;return d;
 }
-function nmSave(){var d=nmDb();if(d.log.length>2000)d.log.length=2000;var s=JSON.stringify(d);if(lsSet(NM_LS,s)){nmDb.raw=s;}else flash('Решение не сохранилось: память браузера заполнена');}
+function nmSave(){if(typeof q5Sh==='function'&&q5Sh()){q5Flush(null);return;}var d=nmDb();if(d.log.length>2000)d.log.length=2000;var s=JSON.stringify(d);if(lsSet(NM_LS,s)){nmDb.raw=s;}else flash('Решение не сохранилось: память браузера заполнена');}
 function nmWho(){var w='';try{w=fcWho();}catch(e){}return w||'пользователь этого устройства';}
 function nmUnit(u){return C1_UNIT_NAME[u]||(u||'');}
 function nmUnitOk(e,u){return!e.u||!u||e.u.split(',').indexOf(u)>-1;}
@@ -298,7 +304,7 @@ function nmViewHtml(){
   var g=curRegion(),G=nmGroups(g),open=G.filter(function(x){return x.st==='open';}),done=G.filter(function(x){return x.st!=='open';}),C=nmHistCover(g);
   var h='<section class="card nmhead" id="nmView"><h2>Смешанные номенклатуры</h2><p class="hint">Сырьё, к которому в загрузках цен 1С отнесено несколько разных позиций (название, единица, фасовка, жирность, сорт). Без вашего решения такие позиции не склеиваются и их цены не усредняются. Решения хранятся на этом устройстве; общая база и сохранённые загрузки не меняются.</p>';
   h+=C?nmCoverHtml(C,'Покрытие закупок за '+C.label,'Позиция без связи в себестоимость и фудкост не попадает; расчёт не блокируется — остальное считается, покрытие показано здесь.'):'<p class="muted">Загрузок цен 1С в регионе «'+esc(regionName(g))+'» пока нет.</p>';
-  h+='</section>';
+  h+=(typeof q5StatusHtml==='function'?q5StatusHtml()+q5MigBanner():'')+'</section>';
   h+=open.length?'<h3 class="h3 nmsub">Требуют решения · '+open.length+'</h3>'+open.map(nmGroupHtml).join(''):'<p class="muted nmsub">Смешанных номенклатур, требующих решения, нет.</p>';
   if(done.length)h+='<details class="pgroup"><summary>Решённые · '+done.length+'</summary>'+done.map(nmGroupHtml).join('')+'</details>';
   return h+nmAutoHtml(g)+nmLogHtml();

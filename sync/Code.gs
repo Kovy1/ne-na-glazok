@@ -23,6 +23,12 @@
  *   код аудита (необязательный): то же, что у шеф-повара (смотрит и выгружает данные, ничего не меняет и не отправляет), но входит одним кодом, ФИО не нужно.
  * Данные общей базы отдаются только по коду (любой роли).
  *
+ * Версия 32 (выпуск приложения 102.1): решения по ценам в общей базе. Карантин подозрительных цен (подтверждено, отклонено, исправлено,
+ *   решение снято), откаты загрузок цен 1С и отчётов «Поступления», предложения отката, пороги карантина и решения по связям с 1С
+ *   записываются на лист «Решения по ценам»: одна строка — одно решение с автором, временем, устройством и причиной. Лист только
+ *   дополняется: записи не правятся и не удаляются, отмена решения — новая запись. Права проверяются здесь: решать по строкам может
+ *   технолог, редактор и тер. управляющий в своих регионах; откат загрузки и отмену решений — только технолог; предложить откат — редактор.
+ *   Действия: q5put (запись пакета решений, повтор той же записи не дублируется) и q5pull (решения после номера N).
  * Версия 31 (выпуск приложения 92): в меню без входа (действие «menu») у блюда есть отметка декларации о соответствии по регионам:
  *   номер декларации и срок её действия. Отметку ставит технолог в ТТК, она хранится в данных карты.
  * Версия 30 (выпуск приложения 91): фудкост на сервере. Отчёты, версии плана, ответственные, сроки, статусы и комментарии
@@ -113,7 +119,7 @@ var VIEW_CODE = 'ЗАМЕНИТЕ-код-шеф-повара';        // нео�
 
 /* ---------------------------------------------------------------------------------------------- */
 
-var VERSION = 31;
+var VERSION = 32;
 var PTR_NAME = 'ТехнолоGия — адрес подключения';
 var PRICE_KEYS = { ing: ['price', 'priceUnit', 'packG', 'priceSrc', 'px'], rec: [] };   // вырезаются у кода без права на цены (сейчас права на цены есть у всех кодов)
 var LOCK_KEYS = { ing: [], rec: ['sell'] };                                              // цена продажи: у кода без права на цены её тоже нельзя менять
@@ -125,6 +131,7 @@ var SHEETS = {
   log: { name: 'Журнал', n: 9, head: ['Когда', 'Кем', 'Действие', 'Вид', 'Название', 'Комментарий', 'Версия', 'Было', 'Ид'], dates: [1] },
   usr: { name: 'Пользователи', n: 9, head: ['Ид', 'ФИО (логин)', 'Права', 'Код (хэш)', 'Состояние', 'Создан', 'Последний вход', 'Было до отключения', 'Регионы'], dates: [6, 7] },
   dir: { name: 'Справочники', n: 7, head: ['Вид', 'Ид', 'Название', 'Версия', 'Изменено', 'Кем', 'Данные'], dates: [5] },
+  q5: { name: 'Решения по ценам', n: 12, head: ['№', 'Ид', 'Когда', 'Кем', 'Ид пользователя', 'Права', 'Устройство', 'Регион', 'Ключ', 'Тип', 'Основано на', 'Данные'], dates: [3] },
   rev: { name: 'Ревизии', n: 14, head: ['Ид', 'Номер', 'Регион', 'Точка', 'Статус', 'Версия', 'Изменено', 'Кем', 'Дата ревизии', 'Сводка', 'Данные 1', 'Данные 2', 'Данные 3', 'Данные 4'], dates: [7] }
 };
 var WAIT = 'ждёт', OK = 'принято', NO = 'отклонено', REW = 'на доработке', REP = 'доработано', WD = 'снято';
@@ -147,7 +154,7 @@ function doGet(e) {
   if (!p.a && !p.callback) return servePage_();          // открыли адрес в браузере: отдаём страницу калькулятора (если технолог её загрузил)
   try {
     /* данные общей базы отдаются только по коду любой роли; открыты лишь проверка связи и итог своей записи */
-    if (p.a === 'pull' || p.a === 'pending' || p.a === 'log' || p.a === 'files' || p.a === 'file' || p.a === 'prices' || p.a === 'pprev' || p.a === 'parch' || p.a === 'pfile' || p.a === 'bkinfo' || p.a === 'bkget' || p.a === 'pageinfo' || p.a === 'inbox' || p.a === 'lay' || p.a === 'fcidx' || p.a === 'fcget' || p.a === 'fcusers' || p.a === 'fcmine' || p.a === 'phlist' || p.a === 'phget' || p.a === 'hist' || p.a === 'aiinfo' || p.a === 'aimodels' || p.a === 'users' || p.a === 'dir' || p.a === 'rvlist' || p.a === 'rvget') {
+    if (p.a === 'pull' || p.a === 'pending' || p.a === 'log' || p.a === 'files' || p.a === 'file' || p.a === 'prices' || p.a === 'pprev' || p.a === 'parch' || p.a === 'pfile' || p.a === 'bkinfo' || p.a === 'bkget' || p.a === 'pageinfo' || p.a === 'inbox' || p.a === 'lay' || p.a === 'fcidx' || p.a === 'fcget' || p.a === 'fcusers' || p.a === 'fcmine' || p.a === 'phlist' || p.a === 'phget' || p.a === 'hist' || p.a === 'aiinfo' || p.a === 'aimodels' || p.a === 'users' || p.a === 'dir' || p.a === 'rvlist' || p.a === 'rvget' || p.a === 'q5pull') {
       role = ready_() ? role_(p.code, p.who) : '';
       if (!role) return reply_(fail_('code', 'Код не подходит'), String(p.callback || ''));
       if (AUTH_ && AUTH_.st === USR_NEW) return reply_(fail_('usrtemp', 'Сначала задайте свой код доступа'), String(p.callback || ''));
@@ -178,6 +185,7 @@ function doGet(e) {
       case 'fcmine': out = fcMineList_(role); break;
       case 'phlist': out = phListFor_(role); break;
       case 'phget': out = phGet_(String(p.id || ''), role); break;
+      case 'q5pull': out = q5Pull_(Number(p.since) || 0, role); break;
       case 'dir': out = dirView_(role); break;
       case 'rvlist': out = rvList_(role); break;
       case 'rvget': out = rvGet_(String(p.id || ''), role); break;
@@ -554,6 +562,7 @@ function handle_(req) {
       if (req.op === 'usroff') return usrOff_(req);
       if (req.op === 'usrrole') return usrRole_(req);
       return usrDel_(req);
+    case 'q5put': return q5Put_(req, role);                   // с версии 32: решения по ценам (карантин, откаты, связи 1С)
     case 'fcput': return fcPut_(req, role);                   // с версии 30: отчёты, планы и назначения фудкоста на сервере
     case 'fcact': return fcAct_(req, role);
     case 'fcdel': return fcDel_(req, role);
@@ -801,7 +810,7 @@ function sheet_(key) {
   else if (key === 'usr') usrMigrate_(s);
   return s;
 }
-function isNum_(key, c) { return (key === 'pub' && c === 4) || ((key === 'pend' || key === 'parch') && c === 5) || (key === 'log' && c === 7) || (key === 'dir' && c === 4) || (key === 'rev' && c === 6); }
+function isNum_(key, c) { return (key === 'q5' && c === 1) || (key === 'pub' && c === 4) || ((key === 'pend' || key === 'parch') && c === 5) || (key === 'log' && c === 7) || (key === 'dir' && c === 4) || (key === 'rev' && c === 6); }
 function readAll_(key) {
   var s = sheet_(key), n = SHEETS[key].n, last = s.getLastRow();
   return last < 2 ? [] : s.getRange(2, 1, last - 1, n).getValues();
@@ -2965,4 +2974,60 @@ function aiRun_(req, role) {
   var t = Number(req.temp); if (!isFinite(t)) t = 0.3;
   var o = aiChat_(system, user, Math.max(0, Math.min(1, t)), Math.max(100, Math.min(2000, Number(req.max) || 1200)));
   return { ok: true, text: o.text, model: o.model, tokens: o.tokens, prov: aiProv_() };
+}
+
+/* ---------- решения по ценам (версия 32): лист «Решения по ценам», только дополняется ----------
+   Запись — решение одного человека по одному ключу: st:<строка> (карантин), rb:<загрузка> (откат), pr:<загрузка> (предложение отката),
+   cfg:<регион> (пороги), nm:<название 1С> (связь с сырьём), j (только запись журнала). «Основано на» — решения, которые автор видел
+   последними: если две записи основаны на одном и том же, это конфликт, его видят все и разрешают отдельной записью. Номер «№» растёт
+   по порядку записи, по нему приложение забирает новые решения. Ид решения придумывает устройство: повторная отправка не дублирует. */
+var Q5_ID = /^q[\w-]{6,40}$/, Q5_TYPES = { st: 1, undo: 1, rb: 1, rbU: 1, prop: 1, cfg: 1, nm: 1, nmUndo: 1, j: 1, mig: 1, res: 1 }, Q5_MAX = 200, Q5_PULL = 2000;
+function q5Right_(role, k, t) {
+  if (!FC_WRITE[role]) return 'по этому коду решения по ценам не принимаются';
+  if (k.indexOf('rb:') === 0 || t === 'undo' || t === 'nmUndo' || t === 'rbU') return role === 'admin' ? '' : 'откат загрузки и отмену решений выполняет технолог';
+  if (k.indexOf('pr:') === 0) return (role === 'admin' || role === 'editor') ? '' : 'предложить откат может редактор';
+  return '';
+}
+function q5Put_(req, role) {
+  if (ro_(role)) return roFail_(role, 'принимать решения по ценам');
+  var list = Array.isArray(req.ev) ? req.ev : null;
+  if (!list || !list.length || list.length > Q5_MAX) throw err_('ev', 'Нет решений для записи (или больше ' + Q5_MAX + ' за раз)');
+  var ids = readCol_('q5', 2), seqs = readCol_('q5', 1), have = {}, seq = 0, rows = [], acc = [], dup = [], rej = [], now = new Date(), by = by_(req), uid = fcMe_(), sc = scope_(role);
+  ids.forEach(function (x) { have[String(x)] = 1; });
+  seqs.forEach(function (x) { if ((Number(x) || 0) > seq) seq = Number(x); });
+  list.forEach(function (e) {
+    if (!e || typeof e !== 'object') return;
+    var id = String(e.id || ''), k = String(e.k || ''), t = String(e.t || ''), reg = String(e.reg || ''), msg = '', data, prev;
+    if (!Q5_ID.test(id)) { rej.push({ id: id.slice(0, 60), msg: 'неверный идентификатор решения' }); return; }
+    if (have[id]) { dup.push(id); return; }
+    if (!Q5_TYPES[t] || !k || k.length > 300 || /[\r\n]/.test(k)) msg = 'неверная запись';
+    else if (!REG_RE.test(reg)) msg = 'не указан регион';
+    else if (!rgHas_(sc, reg)) msg = 'этот регион вам не назначен';
+    else msg = q5Right_(role, k, t);
+    data = JSON.stringify({ v: e.v === undefined ? null : e.v, m: e.m || null, nl: e.nl || null, at: Number(e.at) || 0, g: String(e.g || '').slice(0, 40) });
+    if (!msg && data.length > 45000) msg = 'запись слишком большая';
+    if (msg) { rej.push({ id: id, msg: msg }); return; }
+    have[id] = 1; seq++;
+    prev = (Array.isArray(e.prev) ? e.prev : []).map(String).filter(function (p) { return Q5_ID.test(p); }).slice(0, 20).join(',');
+    rows.push([seq, id, now, by, uid, role, String(e.dev || '').replace(/[\r\n]+/g, ' ').slice(0, 80), reg, k, t, prev, data]);
+    acc.push(id);
+  });
+  if (rows.length) appendRows_('q5', rows);
+  return { ok: true, acc: acc, dup: dup, rej: rej, seq: seq };
+}
+function q5Pull_(since, role) {
+  var sc = scope_(role), seqs = readCol_('q5', 1), total = seqs.length, from = total, i, rows, out = [], last = since;
+  for (i = 0; i < total; i++) if ((Number(seqs[i]) || 0) > since) { from = i; break; }
+  var cnt = Math.min(total - from, Q5_PULL);
+  rows = cnt > 0 ? sheet_('q5').getRange(2 + from, 1, cnt, SHEETS.q5.n).getValues() : [];
+  rows.forEach(function (r) {
+    var n = Number(r[0]) || 0, reg = String(r[7]), k = String(r[8]), d;
+    if (n > last) last = n;
+    if (n <= since) return;
+    if (sc !== null && !rgHas_(sc, reg) && k.indexOf('nm:') !== 0) return;      // связи с 1С общие для всех регионов
+    d = parse_(String(r[11])) || {};
+    out.push({ n: n, id: String(r[1]), sa: ms_(r[2]), by: String(r[3]), uid: String(r[4]), role: String(r[5]), dev: String(r[6]), reg: reg, k: k, t: String(r[9]),
+      prev: String(r[10]) ? String(r[10]).split(',') : [], v: d.v === undefined ? null : d.v, m: d.m || null, nl: d.nl || null, at: Number(d.at) || 0, g: String(d.g || '') });
+  });
+  return { ok: true, v: VERSION, seq: last, more: from + cnt < total, ev: out };
 }

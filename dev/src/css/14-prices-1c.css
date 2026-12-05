@@ -212,3 +212,12 @@ td.sups b{font-weight:500}
 .q5tab td:nth-child(1){min-width:180px}.q5tab td:nth-child(3){min-width:190px}.q5tab td:nth-child(9){min-width:220px}.q5tab td:nth-child(11){min-width:200px}.q5tab td:nth-child(12){min-width:170px}
 .q5tab td.r{white-space:nowrap}
 .q5jt{min-width:1500px}.q5jt td{min-width:96px}.q5jt td:nth-child(1){min-width:110px}.q5jt td:nth-child(2),.q5jt td:nth-child(4){min-width:150px}.q5jt td:nth-child(5){min-width:180px}.q5jt td:nth-child(8),.q5jt td:nth-child(9){min-width:200px}
+/* v102.1: общая база для решений по ценам */
+.q5sy{margin:8px 0;padding:8px 10px;border-radius:8px;background:var(--soft,rgba(0,0,0,.04));font-size:13px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.q5sy.q5warn,.q5sy.q5loc{background:var(--warn-soft,rgba(220,150,20,.12))}
+.q5sy details{flex-basis:100%}
+.q5pend{color:var(--warn,#a05a00)}
+.q5jt tr.q5pendr td{background:var(--warn-soft,rgba(220,150,20,.08))}
+.q5cf ul ul{margin:4px 0 8px 18px}
+.q5cf .btn,.q5tab .c1sub .btn{margin-left:6px}
+.q5migb,.q5mig{margin:8px 0}
