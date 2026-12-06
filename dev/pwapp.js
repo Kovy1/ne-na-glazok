@@ -78,11 +78,12 @@ const errs = [];
   { const { ctx, page } = await mk(0); await page.waitForSelector('.gmrow'); await sleep(800); assert.strictEqual(await bar(page), ''); await ctx.close(); }
   console.log('1 OK');
 
-  // ===== 2. технолог: версия новее ссылки → подсказка загрузить; старее → как у всех; одинаково → тихо
+  // ===== 2. технолог: версия новее ссылки → полосы нет (v103.3 убрана), сверка — в блоке «Страница по ссылке»; старее → как у всех; одинаково → тихо
   { const { ctx, page } = await mk(NEW); await page.waitForSelector('.gmrow'); await login(page, A, 'Технолог');
-    const b = await waitBar(page, /прежняя версия/); console.log('технолог:', b);
-    assert.ok(/На ссылке лежит прежняя версия приложения/.test(b) && /Загрузить/.test(b) && !/Вышла новая/.test(b));
-    await page.click('#upBar [data-act="upPg"]'); await page.waitForSelector('#pgBox'); await sleep(500);
+    await sleep(6000); await page.evaluate(() => window.dispatchEvent(new Event('focus'))); await sleep(2000);
+    const b = await bar(page); console.log('технолог, версия новее ссылки, полоса:', JSON.stringify(b));
+    assert.ok(!/прежняя версия/.test(b) && !/Вышла новая/.test(b), 'полосы «На ссылке лежит прежняя версия» нет: ' + b);
+    await page.evaluate(() => { kbzhuC1.S.tab = 'sync'; kbzhuC1.render(); }); await page.waitForSelector('#pgBox'); await sleep(500);
     const pg = await page.innerText('#pgBox'); console.log('блок:', pg.replace(/\s+/g, ' ').slice(0, 500));
     assert.ok(/старше вашей/.test(pg), 'в блоке сказано, что на ссылке версия старше');
     assert.ok(await page.isVisible('#pgBox [data-act="pgPick"]'));

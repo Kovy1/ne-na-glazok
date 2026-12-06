@@ -114,7 +114,7 @@ function appBarHtml(){
   var host=appHosted();
   if(S.pwaNew)return'<div class="upbar app" role="alert"><div class="upt"><b>Вышла новая версия приложения</b><span>Нажмите кнопку: страница загрузится заново. Неотправленные изменения сначала отправьте.</span></div><button class="btn big" data-act="pwaGo">Обновить</button></div>';
   if(appNew())return'<div class="upbar app" role="alert"><div class="upt"><b>Вышла новая версия приложения</b><span>'+(host?'Нажмите кнопку: страница загрузится заново.':'Откройте её по ссылке и войдите по коду. Неотправленные изменения сначала отправьте.')+'</span></div><button class="btn big" data-act="upApp">'+(host?'Обновить приложение':'Открыть новую версию')+'</button></div>';
-  if(appOld())return'<div class="upbar rev" role="status"><div class="upt"><b>На ссылке лежит прежняя версия приложения</b><span>Загрузите этот файл в блок «Страница по ссылке»: тогда у всех появится оповещение об обновлении.</span></div><button class="btn big" data-act="upPg">Загрузить</button></div>';
+  /* v103.3: полоса «На ссылке лежит прежняя версия приложения» убрана по просьбе технолога; сверка версий осталась в «Личный кабинет» → «Страница по ссылке» */
   return'';
 }
 function upApp(){
