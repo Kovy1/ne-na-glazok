@@ -65,7 +65,7 @@ function gmRowHtml(x,g){
   return'<div class="gmrow"><div class="gmn"><b>'+esc(x.n)+gmDsBadge(x,g)+'</b>'+(sub.length?'<span class="gmsub">'+esc(sub.join(' · '))+'</span>':'')+'</div><div class="gmp">'+fmt(pr,pr%1?2:0)+'\u00a0₽</div></div>';
 }
 function gmListHtml(){
-  var list=gmItems(),d=GM.d,g=gmRegId(),cats=(d&&d.cats)||[],bySid={},used={},h='';
+  var list=gmItems(),d=GM.d,g=gmRegId(),cats=(d&&d.cats)||[],bySid={},used={},tops={},ord=[],h='';
   if(!d){
     if(GM.busy)return'<p class="muted">Загружаю меню…</p>';
     return'<p class="hint cmsg warn" style="margin:0">'+(GM.err==='old'?'Меню без входа пока недоступно: технолог должен обновить скрипт общей базы. Войдите по коду.':'Не удалось загрузить меню. Проверьте интернет.')+'</p>'
@@ -74,11 +74,15 @@ function gmListHtml(){
   if(!list.length)return'<p class="muted">'+(GM.q?'Ничего не найдено. Измените поиск.':(d.exp?'Технолог пока не выбрал блюда для гостевого меню.':'Блюд с ценой продажи в этом регионе пока нет.'))+'</p>';
   list.forEach(function(x){bySid[x.s]=x;});
   cats.forEach(function(c){
-    var rows=(c.r||[]).map(function(sid){return bySid[sid];}).filter(function(x){return x&&!used[x.s];});
+    var rows=(c.r||[]).map(function(sid){return bySid[sid];}).filter(function(x){return x&&!used[x.s];}),i=String(c.n).indexOf(CAT_SEP),top=i>0?c.n.slice(0,i):c.n,k=normKey(top),o=tops[k];
     if(!rows.length)return;
     rows.forEach(function(x){used[x.s]=1;});
-    h+='<h3 class="gmcat">'+esc(c.n)+' · '+rows.length+'</h3>'+rows.map(function(x){return gmRowHtml(x,g);}).join('');
+    if(!o){o=tops[k]={n:top,c:0,own:'',sub:''};ord.push(o);}
+    o.c+=rows.length;
+    rows=(i>0?'<h4 class="gmcat gmsubc">'+esc(c.n.slice(i+CAT_SEP.length))+' · '+rows.length+'</h4>':'')+rows.map(function(x){return gmRowHtml(x,g);}).join('');
+    if(i>0)o.sub+=rows;else o.own+=rows;
   });
+  ord.forEach(function(o){h+='<h3 class="gmcat">'+esc(o.n)+' · '+o.c+'</h3>'+o.own+o.sub;});      /* папка: свои блюда, за ними подпапки */
   var rest=list.filter(function(x){return!used[x.s];});
   if(rest.length)h+=(cats.length?'<h3 class="gmcat">Другое · '+rest.length+'</h3>':'')+rest.map(function(x){return gmRowHtml(x,g);}).join('');
   return h;
@@ -94,4 +98,4 @@ function viewGuest(){
     +'<div id="gmList">'+gmListHtml()+'</div>'
     +'<div class="btns" style="margin-top:14px"><button class="btn primary" data-act="gmLogin">Войти по коду</button>'+(GM.d&&canDl()?'<button class="btn" data-act="gmXlsx" title="Показанные блюда с ценами и декларацией: для меню на доставку">Скачать Excel</button>':'')+'</div></section>';
 }
-try{window.kbzhuGm={row:gmRowHtml};}catch(e){}      /* для проверок */
+try{window.kbzhuGm={row:gmRowHtml,list:function(d){var o=GM.d;GM.d=d;try{return gmListHtml();}finally{GM.d=o;}}};}catch(e){}      /* для проверок */

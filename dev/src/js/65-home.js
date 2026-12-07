@@ -11,7 +11,7 @@ function hmData(){
   if(fin){
     var rv=0,co=0,nc=0,by={};
     fin.rows.forEach(function(x){
-      var r=S.recipes[x.id],c=catOf(r),k=c?c.name:'Без папки';
+      var r=S.recipes[x.id],c=catOf(r),k=c?(catParent(c)||c).name:'Без папки';      /* подпапки — вместе со своей папкой */
       by[k]=(by[k]||0)+x.rev;
       if(x.profit!==null&&x.rev>0){rv+=x.rev;co+=x.rev-x.profit;nc++;}
     });

@@ -1,7 +1,7 @@
 /* ---------- файлы цен по регионам на Google Диске ---------- */
 function pfFresh(){return{list:null,busy:false,arch:{},archBusy:{}};}
 function pfCtxFor(g){
-  return{region:g,ings:S.ings,recipes:S.recipes,ids:visIds(g).filter(function(id){return!S.recipes[id].arch;}),cats:menuCats(),batches:phMerge(phList(S.cfg,g)),
+  return{region:g,ings:S.ings,recipes:S.recipes,ids:visIds(g).filter(function(id){return!S.recipes[id].arch;}),cats:catTree(),batches:phMerge(phList(S.cfg,g)),
     num:function(r){return String(ttkVal(r,'num')||'');}};
 }
 /* файлы пишет только технолог из браузера, где есть цены; остальные коды файлы только читают */

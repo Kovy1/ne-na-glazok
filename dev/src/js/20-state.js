@@ -326,12 +326,78 @@ function layApply0(){
   if(c.laySh!==on||c.layLs!==rs){c.laySh=on;c.layLs=rs;syPersist();ch2=true;}
   return ch2;
 }
-try{window.kbzhuLay={S:S,cats:menuCats,refresh:layRefresh,apply:layApply};}catch(e){}      /* для проверок */
+try{window.kbzhuLay={S:S,cats:menuCats,refresh:layRefresh,apply:layApply,plan:function(){return lyPlan();},target:function(r){return syTargetForRec(r);},known:catTitleKnown};}catch(e){}      /* для проверок */
+/* ---------- подпапки меню (103.4) ----------
+   Подпапка — обычная папка с названием «Папка › Подпапка»: формат хранения, общая раскладка и скрипт прежние, в старых версиях приложения она видна отдельной папкой.
+   Вложенность одна. Если папки-родителя нет (её убрали в старой версии), подпапка показывается верхним уровнем под полным названием. */
+var CAT_SEP=' › ',CAT_LEN=60,CAT_MAX=60;
+function catClean(s){return String(s==null?'':s).replace(/›/g,' ').replace(/\s+/g,' ').trim().slice(0,CAT_LEN);}
+function catShort(c){var i=c.name.indexOf(CAT_SEP);return i>0?c.name.slice(i+CAT_SEP.length):c.name;}
+function catParent(c){
+  var i=c?c.name.indexOf(CAT_SEP):-1,k,l,j;
+  if(i<1)return null;
+  k=normKey(c.name.slice(0,i));l=menuCats();
+  for(j=0;j<l.length;j++)if(l[j]!==c&&l[j].name.indexOf(CAT_SEP)<0&&normKey(l[j].name)===k)return l[j];
+  return null;
+}
+function catKids(id){return menuCats().filter(function(c){var p=catParent(c);return!!p&&p.id===id;});}
+function catTops(){return menuCats().filter(function(c){return!catParent(c);});}
+/* название в строке папки: у подпапки — короткое, у остальных — как есть */
+function catOwn(c){return catParent(c)?catShort(c):c.name;}
+/* папки по порядку: папка, за ней её подпапки */
+function catTree(){
+  var l=menuCats(),top={},kids={},out=[];
+  if(!l.some(function(c){return c.name.indexOf(CAT_SEP)>0;}))return l.slice();
+  l.forEach(function(c){var k=normKey(c.name);if(c.name.indexOf(CAT_SEP)<0&&!top[k])top[k]=c;});
+  l=l.filter(function(c){var i=c.name.indexOf(CAT_SEP),p=i>0&&top[normKey(c.name.slice(0,i))];if(!p)return true;(kids[p.id]||(kids[p.id]=[])).push(c);return false;});
+  l.forEach(function(c){out.push(c);(kids[c.id]||[]).forEach(function(k){out.push(k);});});
+  return out;
+}
+function catSort(){var t=catTree();ensureMenu();S.cfg.menu.cats=t;}
+/* id самой папки и её подпапок: фильтр по папке показывает и блюда подпапок */
+function catWith(id){var o={};o[id]=1;catKids(id).forEach(function(k){o[k.id]=1;});return o;}
+/* название + папка-родитель -> полное название; текст ошибки, если так назвать нельзя */
+function catFull(nm,par){return par?par.name+CAT_SEP+nm:nm;}
+function catNameErr(nm,par,exceptId){
+  var full=catFull(nm,par);
+  if(!normKey(nm))return'Введите название папки';
+  if(full.length>CAT_LEN)return'Слишком длинно: папка и подпапка вместе — до '+(CAT_LEN-CAT_SEP.length)+' знаков, сейчас '+(full.length-CAT_SEP.length);
+  return catNameTaken(full,exceptId)?(par?'В папке «'+par.name+'» уже есть подпапка с таким названием или есть похожая папка':'Папка с таким названием уже есть'):'';
+}
+/* папка меню по названию папки Диска или листа файла: полное название, иначе единственная подпапка с таким названием */
+function catForTitle(title){
+  var k=normKey(title),l=menuCats(),a;
+  if(!k)return null;
+  a=l.filter(function(c){return normKey(c.name)===k;});
+  if(a.length)return a[0];
+  a=l.filter(function(c){return catParent(c)&&normKey(catShort(c))===k;});
+  return a.length===1?a[0]:null;
+}
+/* блюдо в папке c уже лежит «как на Диске» в папке title: та же папка, подпапка с этим названием или подпапка внутри неё */
+function catFits(c,title){
+  var k=normKey(title),p=c&&catParent(c);
+  return!!c&&(normKey(c.name)===k||(!!p&&(normKey(catShort(c))===k||normKey(p.name)===k)));
+}
+function catTitleKnown(t){var k=normKey(t);return catNameTaken(t,'')||menuCats().some(function(c){return catParent(c)&&normKey(catShort(c))===k;});}
+/* переименовать папку и (или) перенести её внутрь другой; подпапки переименованной папки идут за ней. Возвращает текст ошибки */
+function catSet(c,nm,par){
+  var kids=catKids(c.id),full=catFull(nm,par),e=catNameErr(nm,par,c.id),i,ke;
+  if(par&&(par===c||catParent(par)))return'Подпапку можно сделать только внутри папки верхнего уровня';
+  if(par&&kids.length)return'В папке «'+c.name+'» есть подпапки: сначала перенесите их';
+  if(e)return e;
+  for(i=0;i<kids.length;i++){ke=catNameErr(catShort(kids[i]),{name:full},kids[i].id);if(ke)return'Подпапка «'+catShort(kids[i])+'»: '+ke;}
+  kids.forEach(function(k){k.name=full+CAT_SEP+catShort(k);});
+  c.name=full;catSort();saveMenu();
+  return'';
+}
+function catParOpts(cur,exceptId,none){
+  return'<option value="">'+none+'</option>'+catTops().filter(function(c){return c.id!==exceptId&&c.name.indexOf(CAT_SEP)<0;}).map(function(c){return'<option value="'+esc(c.id)+'"'+(c.id===cur?' selected':'')+'>'+esc(c.name)+'</option>';}).join('');
+}
 function catById(id){var l=menuCats(),i;for(i=0;i<l.length;i++)if(l[i].id===id)return l[i];return null;}
 function catOf(r){return(r&&r.cat)?catById(r.cat):null;}
 function catNameTaken(nm,exceptId){var k=normKey(nm);return!!k&&menuCats().some(function(c){return c.id!==exceptId&&normKey(c.name)===k;});}
 function catOptionsHtml(cur){
-  return'<option value="">Без папки</option>'+menuCats().map(function(c){return'<option value="'+esc(c.id)+'"'+(c.id===cur?' selected':'')+'>'+esc(c.name)+'</option>';}).join('');
+  return'<option value="">Без папки</option>'+catTree().map(function(c){return'<option value="'+esc(c.id)+'"'+(c.id===cur?' selected':'')+'>'+esc(c.name)+'</option>';}).join('');
 }
 function setRecCat(id,catId){
   var r=S.recipes[id];if(!r)return;

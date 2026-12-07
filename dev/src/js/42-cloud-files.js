@@ -124,7 +124,9 @@ function syWantDefault(x){
 function syTargetForRec(r){
   var rs=syRegs(),reg=(r&&r.reg&&rs.some(function(g){return g.id===r.reg;}))?r.reg:syDefReg();
   var c=r&&r.cat&&catById(r.cat),dir='';
-  if(c){var k=syNorm(c.name);syRegDirs(reg).forEach(function(d){if(!dir&&(syNorm(d.name)===k||syNorm(syDirTitle(d.name))===k))dir=d.id;});}
+  if(c){var p=catParent(c);(p?[c.name,catShort(c),p.name]:[c.name]).forEach(function(t){      /* у подпапки: своя папка на Диске, а если её нет — папка раздела */
+    var k=syNorm(t);syRegDirs(reg).forEach(function(d){if(!dir&&(syNorm(d.name)===k||syNorm(syDirTitle(d.name))===k))dir=d.id;});
+  });}
   return{reg:reg,dir:dir};
 }
 function syWhere(x){

@@ -65,11 +65,12 @@ function ttkSavedHtml(){
   var ids=visIds();
   function ropt(id){return'<option value="'+esc(id)+'">'+esc(recLabel(S.recipes[id])+(compute(S.recipes[id],S.ings).unk.length?' · КБЖУ не заполнено':'')+(S.recipes[id].spec?' · нет ТТК':''))+'</option>';}
   var idsA=ids.filter(function(id){return!S.recipes[id].arch;}),idsZ=ids.filter(function(id){return S.recipes[id].arch;});
-  var cats=menuCats(),fcat=S.calcCat||'';
+  var cats=catTree(),fcat=S.calcCat||'',fset;
   if(fcat&&fcat!=='__none__'&&!catById(fcat))fcat=S.calcCat='';
-  function inCat(id,f){var c=S.recipes[id].cat,has=!!(c&&catById(c));return f==='__none__'?!has:c===f;}
+  function inCat(id,f){var c=S.recipes[id].cat,has=!!(c&&catById(c));return f==='__none__'?!has:!!(has&&fset[c]);}
   var catCnt={},noCat=0;
   idsA.forEach(function(id){var c=S.recipes[id].cat;if(c&&catById(c))catCnt[c]=(catCnt[c]||0)+1;else noCat++;});
+  fset=fcat&&fcat!=='__none__'?catWith(fcat):{};
   var shownA=fcat?idsA.filter(function(id){return inCat(id,fcat);}):idsA;
   var opts;
   if(cats.length&&!fcat){
@@ -79,7 +80,7 @@ function ttkSavedHtml(){
   }else opts=shownA.map(ropt).join('');
   if(idsZ.length)opts+='<optgroup label="В архиве">'+idsZ.map(ropt).join('')+'</optgroup>';
   var catSel=cats.length?'<label class="field w180"><span class="lbl">Папка</span><select data-act="calcCat" data-fk="calcCat" aria-label="Показать ТТК из папки"><option value="">Все папки · '+idsA.length+'</option>'
-    +cats.map(function(c){return'<option value="'+esc(c.id)+'"'+(fcat===c.id?' selected':'')+'>'+esc(c.name)+' · '+(catCnt[c.id]||0)+'</option>';}).join('')
+    +cats.map(function(c){return'<option value="'+esc(c.id)+'"'+(fcat===c.id?' selected':'')+'>'+esc(c.name)+' · '+Object.keys(catWith(c.id)).reduce(function(s,k){return s+(catCnt[k]||0);},0)+'</option>';}).join('')
     +'<option value="__none__"'+(fcat==='__none__'?' selected':'')+'>Без папки · '+noCat+'</option></select></label>':'';
   return'<div class="bar ttkbar"><button class="btn" id="ttkBack" data-act="ttkHome" title="К выбору: создать новую или скачать из облака">‹ ТТК</button></div>'
     +'<section class="card"><h2>Сохранённые карты</h2><div class="bar" style="margin-bottom:0">'+catSel

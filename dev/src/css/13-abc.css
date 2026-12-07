@@ -164,6 +164,14 @@ p.cmsg.warn{color:var(--warn)}
 #syFChips:empty{display:none}
 #syFTools{margin-top:12px}
 .mfrow + .mfrow{margin-top:6px}
+/* подпапки меню (103.4) */
+.mfrow.mfsub{margin-left:18px;padding-left:12px;border-left:2px solid var(--line)}
+.mfrow .mfpar{flex:0 1 190px}
+.mfbtns{flex-wrap:wrap}
+:root .mtable .mfold .mfold.mfold.mfold{margin:8px 0 0 16px}
+.mfold .mfold > summary{font-size:14px;border-left-width:2px}
+.gmcat.gmsubc{margin:12px 0 2px 12px}
+@media (max-width:640px){:root .mtable .mfold .mfold.mfold.mfold{margin-left:8px}.mfrow.mfsub{margin-left:6px;padding-left:8px}}
 .syst select[data-act="syFMove"],.syst select[data-act="syFWant"]{max-width:190px}
 .syrow{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line)}
 .syrow:first-child{border-top:0}

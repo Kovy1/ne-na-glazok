@@ -263,27 +263,33 @@ function onClick(e){
     case'mCatAdd':doCatAdd();break;
     case'mCatDrive':doCatDrive();break;
     case'mCatUp':case'mCatDown':
-      var cl=ensureMenu(),ci=-1,cid=b.getAttribute('data-cat');
-      cl.forEach(function(c,i){if(c.id===cid)ci=i;});
-      var cj=act==='mCatUp'?ci-1:ci+1;
-      if(ci>-1&&cj>=0&&cj<cl.length){var tmpc=cl[ci];cl[ci]=cl[cj];cl[cj]=tmpc;saveMenu();renderAll();}
+      (function(c){                                  /* папка меняется местами с соседней папкой (вместе с подпапками), подпапка — с соседней подпапкой */
+        if(!c)return;
+        catSort();
+        var cl=ensureMenu(),par=catParent(c),sib=par?catKids(par.id):catTops(),o=sib[sib.indexOf(c)+(act==='mCatUp'?-1:1)],i,j;
+        if(!o)return;
+        i=cl.indexOf(c);j=cl.indexOf(o);cl[i]=o;cl[j]=c;catSort();saveMenu();renderAll();
+      })(catById(b.getAttribute('data-cat')));
       break;
+    case'mCatSub':S.mnewPar=b.getAttribute('data-cat');S.mfOpen=true;S.focusFk='mnewcat';renderAll();break;
     case'mCatDel':
       (function(cid2){
+        if(catKids(cid2).length){flash('В папке есть подпапки: сначала перенесите или удалите их');return;}
         arm(b,'Удалить?',function(){
-          var cl2=ensureMenu(),k2=-1,nm2='',n2=0;
+          var cl2=ensureMenu(),k2=-1,nm2='',n2=0,up=catParent(catById(cid2));
           cl2.forEach(function(c,i){if(c.id===cid2){k2=i;nm2=c.name;}});
           if(k2<0)return;
           cl2.splice(k2,1);saveMenu();
-          Object.keys(S.recipes).forEach(function(rid){if(S.recipes[rid].cat===cid2){delete S.recipes[rid].cat;queueSave('recipes',rid);n2++;}});
+          Object.keys(S.recipes).forEach(function(rid){if(S.recipes[rid].cat===cid2){if(up)S.recipes[rid].cat=up.id;else delete S.recipes[rid].cat;queueSave('recipes',rid);n2++;}});
           if(S.mmove===cid2)S.mmove='';
-          renderAll();flash('Папка «'+nm2+'» удалена'+(n2?', блюд без папки: '+n2:''));
+          renderAll();flash('Папка «'+nm2+'» удалена'+(n2?(up?', блюд перешло в «'+up.name+'»: ':', блюд без папки: ')+n2:''));
         });
       })(b.getAttribute('data-cat'));break;
     case'mMergeGo':
       (function(){
         var mg=S.mmerge||{};
         if(!mg.from||!mg.to||mg.from===mg.to||!catById(mg.from)||!catById(mg.to)){flash('Выберите две разные папки');return;}
+        if(catKids(mg.from).length){flash('В папке «'+catById(mg.from).name+'» есть подпапки: сначала перенесите их');return;}
         arm(b,'Точно объединить?',function(){
           var f=catById(mg.from),to=catById(mg.to),cl=ensureMenu(),n=0,k=-1;
           if(!f||!to)return;
@@ -565,7 +571,7 @@ function onChange(e){
     case'calcCat':{
       S.calcCat=t.value;
       var vl=visIds().filter(function(id){return!S.recipes[id].arch;});
-      if(S.calcCat){var lf=vl.filter(function(id){return S.calcCat==='__none__'?!(S.recipes[id].cat&&catById(S.recipes[id].cat)):S.recipes[id].cat===S.calcCat;});if(lf.length&&lf.indexOf(S.active)<0)setActive(lf[0]);}
+      if(S.calcCat){var lf=vl.filter(function(id){return S.calcCat==='__none__'?!(S.recipes[id].cat&&catById(S.recipes[id].cat)):!!catWith(S.calcCat)[S.recipes[id].cat];});if(lf.length&&lf.indexOf(S.active)<0)setActive(lf[0]);}
       renderAll();break;
     }
     case'gpTog':(function(){
@@ -586,9 +592,19 @@ function onChange(e){
       queueSave('recipes',S.active);break;
     case'mCatName':
       var cn=catById(t.getAttribute('data-cat'));if(!cn)break;
-      var nn2=t.value.replace(/\s+/g,' ').trim().slice(0,60);
-      if(!nn2||catNameTaken(nn2,cn.id)){flash(!nn2?'Название папки не может быть пустым':'Папка с таким названием уже есть');t.value=cn.name;break;}
-      if(nn2!==cn.name){cn.name=nn2;saveMenu();renderAll();}break;
+      var nn2=catClean(t.value),ne2;
+      if(nn2===catOwn(cn)){t.value=nn2;break;}
+      ne2=nn2?catSet(cn,nn2,catParent(cn)):'Название папки не может быть пустым';
+      if(ne2){flash(ne2);t.value=catOwn(cn);break;}
+      renderAll();break;
+    case'mNewPar':S.mnewPar=t.value;break;
+    case'mCatPar':
+      (function(c,par){
+        if(!c)return;
+        var nm=catShort(c),e=catSet(c,nm,par);
+        S.mfOpen=true;renderAll();
+        flash(e||(par?'«'+nm+'» теперь подпапка папки «'+par.name+'»':'«'+nm+'» теперь отдельная папка'));
+      })(catById(t.getAttribute('data-cat')),t.value?catById(t.value):null);break;
     case'mMoveSel':S.mmove=t.value;break;
     case'mMergeFrom':S.mmerge=S.mmerge||{};S.mmerge.from=t.value;if(S.mmerge.to===t.value)S.mmerge.to='';S.mfOpen=true;renderAll();break;
     case'mMergeTo':S.mmerge=S.mmerge||{};S.mmerge.to=t.value;break;

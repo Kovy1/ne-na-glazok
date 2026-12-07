@@ -431,16 +431,22 @@ function mFoldFill(el){
   });
 }
 function mGroupsHtml(list){
-  var cats=menuCats(),by={},none=[];
+  var by={},none=[];
   list.forEach(function(it){var c=catOf(it.r);if(c)(by[c.id]||(by[c.id]=[])).push(it);else none.push(it);});
   var filtering=!!((S.mq||'').trim()||(S.mflt||'all')!=='all'),h='';
-  function fold(key,title,arr){
-    var cnt='<span class="sysub">'+arr.length+' '+plural(arr.length,['блюдо','блюда','блюд'])+'</span>';
+  function fold(key,title,own,subs){
+    var arr=own.concat.apply(own,(subs||[]).map(function(x){return x.arr;})),cnt='<span class="sysub">'+arr.length+' '+plural(arr.length,['блюдо','блюда','блюд'])+'</span>';
     return'<details class="mfold" id="mf-'+esc(key)+'"'+(mFoldOpen(key)?' open':'')+'>'
       +(NOPRICE||!arr.length?'<summary><span class="mfh"><span class="mft">'+esc(title)+'</span>'+cnt+'</span></summary>':'<summary class="mfavg"><span class="mfh"><span class="mft">'+esc(title)+'</span>'+cnt+'</span>'+mAvgCellsHtml(mAvg(arr))+'</summary>')
-      +(arr.length?arr.map(mRowHtml).join(''):'<p class="hint" style="margin:4px 0 10px">В папке пока нет блюд. Перенесите их из строки блюда или из блока «Папки меню».</p>')+'</details>';
+      +own.map(mRowHtml).join('')+(subs||[]).map(function(x){return fold(x.c.id,catShort(x.c),x.arr);}).join('')      /* сначала блюда самой папки, за ними подпапки */
+      +(arr.length||(subs&&subs.length)?'':'<p class="hint" style="margin:4px 0 10px">В папке пока нет блюд. Перенесите их из строки блюда или из блока «Папки меню».</p>')+'</details>';
   }
-  cats.forEach(function(c){var arr=by[c.id]||[];if(!arr.length&&(filtering||layOn()))return;h+=fold(c.id,c.name,arr);});
+  var hide=filtering||layOn();
+  catTops().forEach(function(c){
+    var arr=by[c.id]||[],subs=catKids(c.id).map(function(k){return{c:k,arr:by[k.id]||[]};}).filter(function(x){return x.arr.length||!hide;});
+    if(!arr.length&&!subs.length&&hide)return;
+    h+=fold(c.id,c.name,arr,subs);
+  });
   if(none.length)h+=fold('_none','Без папки',none);
   return h;
 }
@@ -473,19 +479,22 @@ function mListHtml(){
 }
 function mFoldersHtml(){
   if(layOn())return'';                      /* у не-технолога папки общие, их ведёт технолог */
-  var cats=menuCats(),cnt={},all={};
+  var cats=catTree(),subN=cats.filter(catParent).length,cnt={},all={};
   Object.keys(S.recipes).forEach(function(id){var c=catOf(S.recipes[id]);if(c)all[c.id]=(all[c.id]||0)+1;});
   visIds().forEach(function(id){var r=S.recipes[id];if(r.arch)return;var c=catOf(r);if(c)cnt[c.id]=(cnt[c.id]||0)+1;});    /* как в меню: выбранный регион, без архива */
-  var h='<details class="pgroup" id="mFolders"'+(S.mfOpen?' open':'')+'><summary>Папки меню · '+cats.length+'</summary>'
-    +'<p class="hint" style="margin:8px 0 0">Папки делят меню на разделы: первые блюда, салаты, гарниры и т. д. Блюдо переносят в папку в строке блюда или на вкладке «ТТК», а сразу много блюд: найдите их поиском (например, «суп») и нажмите «Перенести» над списком. '+(syAdmin()&&syLinked()?'Эти папки и раскладка блюд видны всем сотрудникам, подключённым к общей базе: у них меню разложено так же. Название и порядок можно взять с Диска из папок региона. Архив у каждого свой.':'Папки и архив только ваши: в общую базу они не отправляются.')+'</p>'
+  var h='<details class="pgroup" id="mFolders"'+(S.mfOpen?' open':'')+'><summary>Папки меню · '+(cats.length-subN)+(subN?', подпапок: '+subN:'')+'</summary>'
+    +'<p class="hint" style="margin:8px 0 0">Папки делят меню на разделы: первые блюда, салаты, гарниры и т. д. Внутри папки можно сделать подпапки («Вторые блюда» → «Мясные», «Рыбные»): кнопка «+ Подпапка» или поле «Внутри папки». Блюдо переносят в папку в строке блюда или на вкладке «ТТК», а сразу много блюд: найдите их поиском (например, «суп») и нажмите «Перенести» над списком. '+(syAdmin()&&syLinked()?'Эти папки и раскладка блюд видны всем сотрудникам, подключённым к общей базе: у них меню разложено так же. Название и порядок можно взять с Диска из папок региона. Архив у каждого свой.':'Папки и архив только ваши: в общую базу они не отправляются.')+'</p>'
     +(syAdmin()&&syLinked()&&S.sy.layOld?'<p class="hint cmsg warn" style="margin:8px 0 0">В таблице стоит скрипт прежней версии: общие папки у остальных появятся, когда вы вставите новый скрипт (вкладка «Личный кабинет» → «Настройка скрипта») и создадите новую версию развёртывания.</p>':'')
     +(syAdmin()&&syLinked()&&S.sy.layErr?'<p class="hint cmsg warn" style="margin:8px 0 0">Общие папки не отправились: '+esc(S.sy.layErr)+'</p>':'')
-    +'<div class="cloudrow"><label class="field"><span class="lbl">Новая папка</span><input id="mNewCat" maxlength="60" autocomplete="off" data-act="mCatNew" data-edit data-fk="mnewcat" placeholder="Например: Первые блюда"></label><button class="btn primary" data-act="mCatAdd" data-edit>Создать папку</button>'
-    +(syAdmin()&&syFilesOn()?'<button class="btn" data-act="mCatDrive" data-edit title="Создать папки меню с названиями папок на Диске и разложить по ним блюда, чьи файлы лежат в этих папках">Взять папки с Диска'+(syFReady()?' ('+syDriveTitles().filter(function(t){return!catNameTaken(t.name,'');}).length+')':'')+'</button>':'')+'</div>';
-  cats.forEach(function(c,i){
-    h+='<div class="mfrow"><label class="field"><span class="lbl">Название папки</span><input maxlength="60" autocomplete="off" data-act="mCatName" data-cat="'+esc(c.id)+'" data-edit data-fk="mcn:'+esc(c.id)+'" value="'+esc(c.name)+'"></label>'
+    +'<div class="cloudrow"><label class="field"><span class="lbl">Новая папка</span><input id="mNewCat" maxlength="60" autocomplete="off" data-act="mCatNew" data-edit data-fk="mnewcat" placeholder="Например: Первые блюда"></label>'
+    +(cats.length?'<label class="field"><span class="lbl">Внутри папки</span><select id="mNewPar" data-act="mNewPar" data-edit data-fk="mnewpar">'+catParOpts(S.mnewPar||'','','Нет, отдельная папка')+'</select></label>':'')+'<button class="btn primary" data-act="mCatAdd" data-edit>Создать папку</button>'
+    +(syAdmin()&&syFilesOn()?'<button class="btn" data-act="mCatDrive" data-edit title="Создать папки меню с названиями папок на Диске и разложить по ним блюда, чьи файлы лежат в этих папках">Взять папки с Диска'+(syFReady()?' ('+syDriveTitles().filter(function(t){return!catTitleKnown(t.name);}).length+')':'')+'</button>':'')+'</div>';
+  cats.forEach(function(c){
+    var par=catParent(c),sib=par?catKids(par.id):catTops(),i=sib.indexOf(c),kn=par?0:catKids(c.id).length;
+    h+='<div class="mfrow'+(par?' mfsub':'')+'"><label class="field"><span class="lbl">'+(par?'Подпапка в «'+esc(par.name)+'»':'Название папки')+'</span><input maxlength="60" autocomplete="off" data-act="mCatName" data-cat="'+esc(c.id)+'" data-edit data-fk="mcn:'+esc(c.id)+'" value="'+esc(catOwn(c))+'"></label>'
+      +(!kn&&(par||catTops().length>1)?'<label class="field mfpar"><span class="lbl">Внутри папки</span><select data-act="mCatPar" data-cat="'+esc(c.id)+'" data-edit data-fk="mcp:'+esc(c.id)+'" aria-label="Внутри какой папки: '+esc(c.name)+'">'+catParOpts(par?par.id:'',c.id,'Нет, отдельная папка')+'</select></label>':'')
       +'<span class="sysub mfcnt"'+((all[c.id]||0)>(cnt[c.id]||0)?' title="Остальные блюда папки лежат в архиве или в другом регионе"':'')+'>блюд: '+(cnt[c.id]||0)+((all[c.id]||0)>(cnt[c.id]||0)?' · ещё '+((all[c.id]||0)-(cnt[c.id]||0))+' в архиве или другом регионе':'')+'</span>'
-      +'<span class="mfbtns"><button class="btn mini" data-act="mCatUp" data-cat="'+esc(c.id)+'" data-edit aria-label="Папку «'+esc(c.name)+'» выше"'+(i?'':' disabled')+'>↑</button><button class="btn mini" data-act="mCatDown" data-cat="'+esc(c.id)+'" data-edit aria-label="Папку «'+esc(c.name)+'» ниже"'+(i<cats.length-1?'':' disabled')+'>↓</button>'
+      +'<span class="mfbtns">'+(par||c.name.indexOf(CAT_SEP)>0?'':'<button class="btn mini" data-act="mCatSub" data-cat="'+esc(c.id)+'" data-edit aria-label="Создать подпапку в «'+esc(c.name)+'»">+ Подпапка</button>')+'<button class="btn mini" data-act="mCatUp" data-cat="'+esc(c.id)+'" data-edit aria-label="Папку «'+esc(c.name)+'» выше"'+(i?'':' disabled')+'>↑</button><button class="btn mini" data-act="mCatDown" data-cat="'+esc(c.id)+'" data-edit aria-label="Папку «'+esc(c.name)+'» ниже"'+(i<sib.length-1?'':' disabled')+'>↓</button>'
       +'<button class="btn mini danger" data-act="mCatDel" data-cat="'+esc(c.id)+'" data-edit>Удалить</button></span></div>';
   });
   if(cats.length>1){
@@ -495,7 +504,7 @@ function mFoldersHtml(){
       +'<button class="btn" data-act="mMergeGo" data-edit>Объединить</button></div>'
       +'<p class="hint" style="margin:6px 0 0">Блюда первой папки во всех регионах и в архиве перейдут во вторую, первая папка удалится. Так у регионов будут одинаковые папки.</p>';
   }
-  if(cats.length)h+='<p class="hint" style="margin:10px 0 0">При удалении папки её блюда не удаляются: они переходят в «Без папки».</p>';
+  if(cats.length)h+='<p class="hint" style="margin:10px 0 0">При удалении папки её блюда не удаляются: они переходят в «Без папки», а из подпапки — в папку, где она лежала. Папку с подпапками удалить нельзя, пока подпапки не убраны.</p>';
   return h+'</details>';
 }
 /* папки на Диске («1.Первые блюда», «2.Вторые блюда»…) -> папки меню: номер в начале задаёт порядок и в название не входит */
@@ -562,7 +571,7 @@ function syDriveAssign(){
     });
     if(cnt>1){amb++;return;}
     if(cnt!==1)return;
-    var title=Object.keys(hit)[0],c=menuCats().filter(function(x){return normKey(x.name)===title;})[0];
+    var title=Object.keys(hit)[0],c=catForTitle(title);
     if(c){r.cat=c.id;queueSave('recipes',id);n++;}
   });
   return{n:n,amb:amb};
@@ -576,7 +585,7 @@ function doCatDrive(){
   var cl=ensureMenu(),made=0,total=syDriveTitles();
   if(!total.length){flash('На Диске пока нет папок: создайте их в «ТТК в облаке» или прямо на Диске');return;}
   total.forEach(function(t){
-    if(cl.length>=60||catNameTaken(t.name,''))return;
+    if(cl.length>=60||catTitleKnown(t.name))return;
     cl.push({id:newId(),name:t.name});made++;
   });
   var as=syDriveAssign();
@@ -588,7 +597,7 @@ function doCatDrive(){
 function syFileById(id){return syFiles().filter(function(x){return x.id===id;})[0]||null;}
 function lyFileTitle(f){var d=f&&f.dir?syDirInfo(f.dir):null;return d?syDirTitle(d.name):'';}
 function lyCatFor(title,make){
-  var k=normKey(title),c=menuCats().filter(function(x){return normKey(x.name)===k;})[0];
+  var c=catForTitle(title);
   if(c)return c.id;
   if(!make||menuCats().length>=60||!String(title||'').trim())return'';
   c={id:newId(),name:String(title).slice(0,60)};ensureMenu().push(c);
@@ -683,7 +692,7 @@ function lyPlan(){
     });
     if(nt===1){
       var title=titles[Object.keys(titles)[0]];cur=r.cat&&catById(r.cat);
-      if(!cur||normKey(cur.name)!==normKey(title)){it.title=title;out.cat++;}
+      if(!catFits(cur,title)){it.title=title;out.cat++;}
     }else if(nt>1)out.amb++;
     if(!rr&&multi&&nr===1){it.reg=Object.keys(regs)[0];out.reg++;}
     if(it.title||it.reg)out.items.push(it);
@@ -721,12 +730,11 @@ function lyStart(btn){
 }
 function doCatAdd(){
   var el=$('#mNewCat');if(!el)return;
-  var nm=el.value.replace(/\s+/g,' ').trim().slice(0,60);
-  if(!nm){flash('Введите название папки');return;}
-  if(catNameTaken(nm,'')){flash('Папка с таким названием уже есть');return;}
-  if(menuCats().length>=60){flash('Можно создать не больше 60 папок');return;}
-  ensureMenu().push({id:newId(),name:nm});saveMenu();S.mfOpen=true;renderAll();
-  flash('Папка «'+nm+'» создана');
+  var nm=catClean(el.value),sp=$('#mNewPar'),par=sp&&sp.value?catById(sp.value):null,e=catNameErr(nm,par,'');
+  if(e){flash(e);return;}
+  if(menuCats().length>=CAT_MAX){flash('Можно создать не больше '+CAT_MAX+' папок вместе с подпапками');return;}
+  ensureMenu().push({id:newId(),name:catFull(nm,par)});catSort();saveMenu();S.mfOpen=true;S.mnewPar=par?par.id:'';renderAll();
+  flash(par?'Подпапка «'+nm+'» создана в папке «'+par.name+'»':'Папка «'+nm+'» создана');
 }
 /* обновление цифр без перерисовки: поле, в котором сейчас печатают, не трогаем */
 function mFill(el,force){
@@ -750,7 +758,7 @@ function menuRefresh(){
 }
 /* выгрузка меню в Excel: цена продажи, финансы и КБЖУ блюд, без состава (ингредиентов). Весь список меню региона, без учёта поиска и фильтра */
 function menuXlsxTable(){
-  var g=curRegion(),np=NOPRICE,cats=menuCats();
+  var g=curRegion(),np=NOPRICE,cats=catTree();
   function rd(v,d){if(v===null||v===undefined||!isFinite(v))return'';var m=Math.pow(10,d);return Math.round(v*m)/m;}
   function ci(r){var k=-1;cats.forEach(function(c,i){if(r.cat&&c.id===r.cat)k=i;});return k<0?9999:k;}
   var items=menuItems().sort(function(a,b){return ci(a.r)-ci(b.r)||String(a.r.name||'').localeCompare(String(b.r.name||''),'ru');});
