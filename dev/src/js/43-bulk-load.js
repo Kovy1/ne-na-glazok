@@ -89,15 +89,14 @@ function bulkPlan(B){
   Object.keys(S.ings).forEach(function(id){V[id]={name:S.ings[id].name,aliases:S.ings[id].aliases};});
   function nameOf(id){return V[id]?V[id].name:'';}
   function sameInRun(t,reg){
-    var nm=normKey(ttkName(t)),core=ttkCore(t.dish),i,c;
-    for(i=0;i<cards.length;i++){
-      c=cards[i];
-      if(c.reg!==reg)continue;
-      if(c.key===nm)return c;
-      if(t.number&&c.t.number===t.number&&sameDishCore(core,c.core))return c;
-    }
+    var q=ttkSig(t),i;
+    for(i=0;i<cards.length;i++)if(cards[i].reg===reg&&ttkSameStrict(q,cards[i].sig))return cards[i];
     return null;
   }
+  /* какая карта базы соответствует файлу: каждой карте — один файл, поэтому «14» и «14.1», разный вес и разные блюда с одним номером не склеиваются */
+  var regT=B.got.map(function(g){return g.t&&g.t.rows.length&&String(g.t.dish||'').trim()?g.t:null;});
+  B.got.forEach(function(g){if(g.t)g.t.breg=bulkReg(g.f);});
+  var asg=sameAssign(regT,function(t){return t.breg;});
   function step(){
     var end=Math.min(B.got.length,k+25);
     for(;k<end;k++){
@@ -106,7 +105,7 @@ function bulkPlan(B){
       if(!t.rows.length){probs.push({name:f.name,why:'не найдена таблица рецептуры с колонками «Брутто» и «Нетто»'});continue;}
       if(!String(t.dish||'').trim()){probs.push({name:f.name,why:'не найдено название блюда («Наименование блюда:»)'});continue;}
       reg=bulkReg(f);
-      same=findSameRecipe(t,reg);
+      same=asg[k];
       if(same){
         skips.push({name:f.name,as:S.recipes[same].name||''});
         if(!updSeen[same]){updSeen[same]=1;var u0=bulkTxtDiff(same,t,f);if(u0)upds.push(u0);}      /* из нескольких файлов одной карты берётся самый свежий */
@@ -135,7 +134,9 @@ function bulkPlan(B){
       if(bad)warns.push({name:f.name,why:'строк без названия сырья: '+bad+' (пропущены)'});
       if(!rows.some(function(r){return r.ing;})){probs.push({name:f.name,why:'в карте нет ни одной строки с сырьём и массой'});continue;}
       if(!(Number(t.output)>0))warns.push({name:f.name,why:'не найден выход блюда'});
-      cards.push({f:f,t:t,reg:reg,rows:rows,key:normKey(ttkName(t)),core:ttkCore(t.dish)});
+      else if(t.outTitle)warns.push({name:f.name,why:'выход '+fmtOut(t.output)+' взят из названия карты'});
+      if(t.more)warns.push({name:f.name,why:'в карте несколько рецептур на разный вес: взята первая'});
+      cards.push({f:f,t:t,reg:reg,rows:rows,sig:ttkSig(t)});
     }
     bulkMsg('busy','Сверяю с базой: '+Math.min(k,B.got.length)+' из '+B.got.length+'…');bulkPaint();
     if(k<B.got.length)return new Promise(function(ok){setTimeout(ok,0);}).then(step);

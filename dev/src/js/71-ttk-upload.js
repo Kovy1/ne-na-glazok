@@ -157,7 +157,7 @@ function ttkRecipe(rows){
   /* шапка говорит «кг», а «Выход готового блюда» — 50 и больше (в «кг» это 50 кг на карту): в файле граммы, подпись ошибочна */
   var kgFix=false;
   if(mul===1000){
-    var finRe0=/^выход\s*готов\S*(\s+(блюда|блюдо|изделия|продукта|порции))?\s*[:.]?\s*$/i;
+    var finRe0=/^выход\s*готов\S*(\s+(блюда|блюд|блюдо|изделия|продукта|продукции|порции))?\s*[:.]?\s*$/i;
     for(i=hi+1;i<rows.length;i++){
       var g0=rows[i].grid,n0=(g0[namec]||'').trim();
       if(n0&&finRe0.test(n0)){var m0=String(g0[nc]||'').match(/\d+(?:[.,]\d+)?/);if(m0&&Number(m0[0].replace(',','.'))>=50){mul=1;kgFix=true;}break;}
@@ -165,11 +165,12 @@ function ttkRecipe(rows){
   }
   var out={rows:[],output:0,outputText:'',semi:[],alts:[],groups:[],skipped:[],totals:[],subs:[],hdrFix:hfix,kgFix:kgFix,unitFix:unitFix},run=0,runAll=0,sq=0;
   var orphan=false;function lead(o){if(orphan)o.lead=true;return o;}
-  var finalRe=/^выход\s*(готов\S*)?(\s+(блюда|блюдо|изделия|продукта|порции))?\s*[:.]?\s*$/i,altRe=/^или(?:\s+|\s*[:,]\s*)/i,lastIdx=-1;
+  var finalRe=/^выход\s*(готов\S*)?(\s+(блюда|блюд|блюдо|изделия|продукта|продукции|порции))?\s*[:.]?\s*$/i,altRe=/^или(?:\s+|\s*[:,]\s*)/i,lastIdx=-1;
   for(i=hi+1;i<rows.length;i++){
     g=rows[i].grid;
     var name=(g[namec]||'').trim();
     if(!name||name.length>120)continue;
+    if(out.rows.length&&/^наименование\s+сырья/i.test(name)){out.more=1;break;}      /* шапка повторилась: дальше та же рецептура на другой вес, складывать её нельзя */
     var net=ttkNum(g[nc]),gross=ttkNum(g[gc]);
     /* «Или Чеснок сушёный» — вариант строки выше (количество может быть не указано: тогда то же): считать второй раз нельзя, но запоминаем, чтобы его можно было выбрать вместо основной */
     orphan=false;
@@ -196,7 +197,9 @@ function ttkRecipe(rows){
         var vals=nums.map(function(x){return Number(x.replace(',','.'));});
         /* «250/10» — блюдо и добавка к нему (например, суп и мясо): выход порции равен сумме */
         out.output=vals.length?(txt.indexOf('/')>-1?vals.reduce(function(a,b){return a+b;},0):vals[0])*mul:0;
+        var one=/^1\s*\/\s*(\d+(?:[.,]\d+)?)(?!\s*\/|\d)/.exec(txt);if(one)out.output=Number(one[1].replace(',','.'))*mul;      /* «1/100» и «1/100 80/20» — порция 100 г, а не сумма */
         out.outputText=txt;
+        for(j=i+1;j<rows.length;j++)if(/^наименование\s+сырья/i.test((rows[j].grid[namec]||'').trim()))out.more=1;
         break;
       }
       /* «Выход куриного бульона» и подобные: промежуточный полуфабрикат, не выход блюда */
@@ -424,7 +427,7 @@ function parseTtk(xml){
   var ps=doc.getElementsByTagNameNS(W_NS,'p');
   for(i=0;i<ps.length&&(!res.number||!res.dish);i++){
     var t=pText(ps[i]).replace(/\s+/g,' ').trim();
-    if(!res.number&&(m=/КАРТА\s*№\s*(\d+)/i.exec(t)))res.number=m[1];
+    if(!res.number&&(m=/КАРТА\s*№\s*(\d+(?:[.\/]\d{1,2}(?!\d))?)/i.exec(t)))res.number=ttkNumN(m[1]);      /* «14/1» и «14.1» — своя карта, не №14 */
     if(!res.dish&&(m=/Наименование блюда\s*:?\s*(.+)$/i.exec(t)))res.dish=cleanDish(m[1]);
   }
   var tbls=doc.getElementsByTagNameNS(W_NS,'tbl');
@@ -434,9 +437,12 @@ function parseTtk(xml){
     if(rc&&rc.rows.length){
       if(!res.rows.length){res.rows=rc.rows;res.output=rc.output;res.outputText=rc.outputText;res.semi=rc.semi;res.alts=rc.alts;res.groups=rc.groups;res.skipped=rc.skipped;res.hdrFix=!!rc.hdrFix;res.kgFix=!!rc.kgFix;res.unitFix=!!rc.unitFix;res.totals=rc.totals||[];res.subs=rc.subs||[];}
       else res.extraTables++;
+      if(rc.more)res.more=true;
     }
     if(!res.ref)res.ref=ttkRef(rows);
   }
+  /* строки «Выход» в таблице нет или она подписана иначе («Выход готового компота»): выход берётся из названия карты */
+  if(res.rows.length&&!(res.output>0)){var to=ttkTitleOut(res.dish);if(to){res.output=to;res.outTitle=true;}}
   /* сноски вида «*Масса жареной капусты **Масса пассерованного лука»: название строки с массой после обработки по числу звёздочек */
   var foot={},fi,fr,fm;
   for(fi=0;fi<ps.length;fi++){
@@ -448,6 +454,13 @@ function parseTtk(xml){
   (res.subs||[]).forEach(function(x){if(x.cooked&&!x.name)x.name=foot[x.star]||('Масса после обработки: '+x.rowName);});
   try{res.fields=ttkFields(doc);}catch(e){res.fields={};res.fieldsErr=true;}
   return res;
+}
+function ttkNumN(s){return String(s==null?'':s).replace(/\s+/g,'').replace(/[\/,]/g,'.');}
+/* выход из названия: «1/170 г», «1/120 (80/40)» → первое число после «1/»; «140/15 г» → сумма */
+function ttkTitleOut(s){
+  var m=/(?:^|[^\d\/])1\s*\/\s*(\d+(?:[.,]\d+)?)(?!\s*\/|\d)/.exec(String(s||'')),v=m?Number(m[1].replace(',','.')):0,o;
+  if(v>=5&&v<=5000)return v;
+  o=outFromName(s);return o?o.v:0;
 }
 function ttkName(t){return(t.dish||'Блюдо из ТТК')+(t.number?' (ТТК №'+t.number+')':'');}
 /* название блюда без «(ТТК №N)», цифр и единиц: по нему отличают разные блюда с одним номером ТТК */
@@ -477,20 +490,60 @@ function sameDishCore(a,b){
   sh.forEach(function(w){if(lg.indexOf(w)>-1)n++;});
   return sh.join('').length>=4&&n/sh.length>=0.75;
 }
-/* та же ТТК среди карт с той же привязкой к региону (reg), а при any=true среди всех.
-   Совпадение по номеру ТТК нужно подтвердить названием блюда: у разных блюд номера бывают одинаковыми */
-/* reg и pt — чья карта нужна: общая, региона или объекта; any — любая */
-function findSameRecipe(t,reg,any,pt){
-  var nm=normKey(ttkName(t)),re=t.number?new RegExp('ттк\\s*№\\s*'+t.number+'(?!\\d)','i'):null,core=ttkCore(t.dish),found='';
+/* те же слова названия в обе стороны (разница в окончаниях допустима): «Оливье» и «Оливье с форелью» — разные блюда */
+function dishStrict(a,b){
+  var f=function(x){return x.split(' ').filter(function(w){return w.length>2;});},ta=f(a),tb=f(b),in1=function(p,q){return p.every(function(w){return q.some(function(z){return lyTokEq(w,z);});});};
+  return a===b||(ta.length>0&&tb.length>0&&in1(ta,tb)&&in1(tb,ta));
+}
+function wSame(a,b){return!(a>0)||!(b>0)||Math.abs(a-b)<=1;}
+function ttkSameStrict(a,b){return a.key===b.key||(!!a.num&&a.num===b.num&&dishStrict(a.core,b.core)&&wSame(a.out,b.out));}
+function ttkSig(t){return{key:normKey(ttkName(t)),num:ttkNumN(t.number),core:ttkCore(t.dish),dish:normKey(t.dish),out:t.output};}
+/* весь состав карты r — как в файле */
+function ttkRowsSame(t,r){
+  var m={},n=0,L=(t.rows||[]).filter(function(x){return x.net>0;});
+  r.rows.forEach(function(x){var k=normKey(x.tname||(S.ings[x.ing]?S.ings[x.ing].name:''))+'|'+Math.round((x.net||0)*10);m[k]=(m[k]||0)+1;});
+  L.forEach(function(x){var k=normKey(x.name)+'|'+Math.round(x.net*10);if(m[k]>0){m[k]--;n++;}});
+  return L.length>0&&n===L.length&&n===r.rows.filter(function(x){return x.net>0;}).length;
+}
+/* Та же ТТК среди карт с той же привязкой (reg — регион, pt — объект; any=true — среди всех).
+   Точно: то же название, или тот же полный номер, те же слова и тот же выход. Похоже (findSameRecipe.loose=true): тот же номер и почти то же название —
+   это новая редакция карты или другое блюдо, решает человек. Карта без дробной части могла быть загружена до 103.6 из файла «14.1»: она тоже «похожая».
+   skip — карты, которые уже заняты другими файлами: как «похожие» они не предлагаются */
+function findSameRecipe(t,reg,any,pt,skip){
+  var q=ttkSig(t),base=q.num.split('.')[0],best='',bl=0;
   reg=reg||'';
   Object.keys(S.recipes).forEach(function(id){
-    var r=S.recipes[id],n=r.name||'';
+    var r=S.recipes[id],n=r.name||'',rb=recBase(r),num,core,l=0;
     if(!any&&((r.reg&&regKnown(r.reg)?r.reg:'')!==reg||recPt(r)!==(pt||'')))return;
-    if(found)return;
-    if(normKey(n)===nm||normKey(recBase(r))===nm)found=id;
-    else if(re&&re.test(n.toLowerCase().replace(/ё/g,'е'))&&sameDishCore(core,ttkCore(recBase(r))))found=id;
+    if(normKey(n)===q.key||normKey(rb)===q.key)l=9;
+    else if(q.num){
+      num=lyFullNum({name:rb,ttk:r.ttk});
+      if(num.split('.')[0]!==base)return;
+      core=ttkCore(rb);
+      if(num===q.num&&dishStrict(q.core,core)&&wSame(q.out,r.output))l=8;
+      else if(skip&&skip[id])return;
+      else if(num!==q.num&&num.indexOf('.')>-1&&!t.lax)return;
+      else if(sameDishCore(q.core,core))l=1+(num===q.num?2:0)+(dishStrict(q.core,core)?1:0)+(wSame(q.out,r.output)?1:0);
+    }
+    if(l>bl){bl=l;best=id;}
   });
-  return found;
+  findSameRecipe.loose=bl>0&&bl<8&&!(t.rows&&ttkRowsSame(t,S.recipes[best]));
+  return best;
+}
+/* карты для списка файлов: сначала точные совпадения, затем похожие среди незанятых — два файла не претендуют на одну карту */
+function sameAssign(list,regOf,ptOf){
+  var used={},out=list.map(function(t){
+    if(!t)return'';
+    var id=findSameRecipe(t,regOf(t),false,ptOf?ptOf(t):'');
+    if(id&&!findSameRecipe.loose){used[id]=1;return id;}
+    return null;
+  });
+  return out.map(function(id,i){
+    if(id!==null)return id;
+    id=findSameRecipe(list[i],regOf(list[i]),false,ptOf?ptOf(list[i]):'',used);
+    if(id)used[id]=1;
+    return id;
+  });
 }
 /* шапка «Утверждаю»: в одном регионе бывает несколько столовых с разными юридическими лицами и директорами, поэтому шапки хранятся списком (на этом устройстве) и выбираются одним нажатием */
 var HDR_KEYS=['org','head','headName','date'];
@@ -561,8 +614,8 @@ function startTtk(parsed,fileName){
   });
   t.reg='';
   if(t.cloudId&&!t.review){var cf=syFileById(t.cloudId);if(cf&&cf.reg&&regKnown(cf.reg)&&regionList().length>1)t.reg=cf.reg;}   /* регион ТТК — как у файла в облаке */
-  t.sameId=t.review?null:findSameRecipe(t,t.reg);
-  if(t.forId&&!t.review&&S.recipes[t.forId]){t.sameId=t.forId;t.reg=S.recipes[t.forId].reg||'';}   /* «Привязать ТТК» из карты без ТТК: файл ложится в эту карту */
+  t.sameId=t.review?null:findSameRecipe(t,t.reg);t.loose=!!t.sameId&&findSameRecipe.loose;
+  if(t.forId&&!t.review&&S.recipes[t.forId]){t.sameId=t.forId;t.loose=false;t.reg=S.recipes[t.forId].reg||'';}   /* «Привязать ТТК» из карты без ТТК: файл ложится в эту карту */
   t.hdr=ttkHdrInit(t);t.hdr0=hdrFromFile(t)?{org:t.hdr.org,head:t.hdr.head,headName:t.hdr.headName,date:t.hdr.date}:null;
   t.back=(S.tab==='cloud'||t.cloudId||t.review)?'cloud':(S.ttkHome?'home':'');     /* куда вернуться по «Отмена»: список облака, стартовый экран или открытая карта */
   S.ttk=t;S.tab='calc';S.ttkHome=false;
@@ -672,7 +725,9 @@ function ttkHtml(){
     });
   }
   if(t.groups&&t.groups.length)notes.push(['good','Заголовки полуфабрикатов без количества: '+t.groups.map(esc).join('; ')+'. Сами заголовки в расчёт не входят, учтены строки состава под ними.']);
-  if(t.extraTables)notes.push(['warn','В файле есть ещё таблицы с колонками «Брутто» и «Нетто» ('+t.extraTables+'). Использована первая, остальные не читались.']);
+  if(t.outTitle&&t.output>0)notes.push(['warn','Строка «Выход» в таблице не прочиталась: '+fmtOut(t.output)+' взято из названия карты. Проверьте.']);
+  if(t.more)notes.push(['warn','В карте несколько рецептур на разный вес. Прочитана только первая, для остальных создайте отдельные карты.']);
+  else if(t.extraTables)notes.push(['warn','В файле есть ещё таблицы с колонками «Брутто» и «Нетто» ('+t.extraTables+'). Использована первая, остальные не читались.']);
   if(t.rows.some(function(x){return x.note;}))notes.push(['warn','В строках с пометкой вместо нетто взято брутто: проверьте количество.']);
   var leadN=t.rows.filter(function(x){return x.lead;});
   if(leadN.length)notes.push(['warn','Перед названием стояло «Или», но основной строки выше нет: '+leadN.map(function(x){return esc(x.name);}).join('; ')+'. Строка принята как обычное сырьё, слово «Или» убрано из названия. Если оно нужно в карте, допишите его в названии после создания расчёта.']);
@@ -688,6 +743,7 @@ function ttkHtml(){
   }else notes.push(['warn','Раздел VII с КБЖУ в ТТК не найден, сверки не будет.']);
   ttkFoundNotes(t).forEach(function(q){notes.push(q);});
   if(t.review){}
+  else if(t.sameId&&t.loose)notes.push(['warn','Есть похожая карта: «'+esc(recLabel(S.recipes[t.sameId]))+'»'+(S.recipes[t.sameId].output>0?', выход '+fmtOut(S.recipes[t.sameId].output):'')+'. Номер тот же, но отличается название, выход или состав. Если это другое блюдо или другой вес, создайте отдельную карту. Если это новая редакция, обновите прежнюю.']);
   else if(t.sameId)notes.push(['warn','Расчёт этой ТТК уже есть'+(t.reg?' для региона «'+esc(regionName(t.reg))+'»':'')+': «'+esc(S.recipes[t.sameId].name)+'». Кнопка «Обновить расчёт» заменит его состав, значения протокола в блоке сверки сохранятся.']);
   else{
     var oth=findSameRecipe(t,t.reg||'',true);
@@ -695,7 +751,7 @@ function ttkHtml(){
   }
   h+='<ul class="warns">'+notes.map(function(n){return'<li class="w-'+n[0]+'">'+n[1]+'</li>';}).join('')+'</ul>';
   h+='<div class="btns" style="margin-top:12px">'
-    +(t.review?'<button class="btn primary" data-act="ttkCreate" data-edit>Открыть для проверки</button>':(t.sameId?'<button class="btn primary" data-act="ttkCreate" data-edit>Обновить расчёт</button><button class="btn" data-act="ttkCreateNew" data-edit>Создать как новый</button>':'<button class="btn primary" data-act="ttkCreate" data-edit>Создать расчёт</button>'))
+    +(t.review?'<button class="btn primary" data-act="ttkCreate" data-edit>Открыть для проверки</button>':(t.sameId&&t.loose?'<button class="btn primary" data-act="ttkCreateNew" data-edit>Создать отдельную карту</button><button class="btn" data-act="ttkCreate" data-edit>Обновить «'+esc(recLabel(S.recipes[t.sameId]))+'»</button>':t.sameId?'<button class="btn primary" data-act="ttkCreate" data-edit>Обновить расчёт</button><button class="btn" data-act="ttkCreateNew" data-edit>Создать как новый</button>':'<button class="btn primary" data-act="ttkCreate" data-edit>Создать расчёт</button>'))
     +(S.mode==='local'&&syLinked()&&!t.cloudId&&t.buf?'<button class="btn" data-act="syFSaveLoaded">'+(syAdmin()?'Положить файл в облако':'Отправить файл на проверку')+'</button>':'')
     +'<button class="btn" data-act="ttkCancel">Отмена</button></div>'+syMsgHtml('fload')+'</section>';
   return h;

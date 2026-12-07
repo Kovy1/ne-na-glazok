@@ -610,7 +610,7 @@ function onChange(e){
     case'mMergeTo':S.mmerge=S.mmerge||{};S.mmerge.to=t.value;break;
     case'hdrPick':(function(ctx,i){var ps=hdrPresets(),h=hdrObj(ctx);if(h&&ps[i]){h.org=ps[i].org;h.head=ps[i].head;h.headName=ps[i].headName;S.focusFk='th:'+ctx+'org';renderAll();}})(t.getAttribute('data-ctx'),t.value===''?-1:Number(t.value));break;
     case'ttkReg':
-      if(S.ttk){S.ttk.reg=(t.value&&regKnown(t.value))?t.value:'';S.ttk.sameId=findSameRecipe(S.ttk,S.ttk.reg);renderAll();}
+      if(S.ttk){S.ttk.reg=(t.value&&regKnown(t.value))?t.value:'';S.ttk.sameId=findSameRecipe(S.ttk,S.ttk.reg);S.ttk.loose=!!S.ttk.sameId&&findSameRecipe.loose;renderAll();}
       break;
     case'rPt':
       if(!r||!r.reg)break;

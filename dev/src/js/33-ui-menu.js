@@ -530,11 +530,16 @@ function syMatchKey(s){
 }
 /* тот же файл ТТК в облаке: то же блюдо и тот же номер (если номера нет у одного из двух, совпасть должна и порция); правило такое же, как в скрипте */
 function syTtkNum(n){var m=/№\s*(\d+)/.exec(String(n||''));return m?m[1]:'';}
-function syTtkSize(n){return(String(n||'').replace(/\.docx$/i,'').replace(/№\s*\d+/g,' ').match(/\d+(?:[.,]\d+)?/g)||[]).join('/').replace(/,/g,'.');}
+/* вес порции из названия: сумма частей («250/10», «250 10» → 260), начальная «1/» не считается */
+function syTtkSize(n){
+  var a=(String(n||'').replace(/\.docx$/i,'').replace(/№\s*\d+(?:[.,\/]\d{1,2}(?!\d))?/g,' ').match(/\d+/g)||[]).map(Number);
+  if(a.length>1&&a[0]===1)a.shift();
+  return a.reduce(function(s,x){return s+x;},0);
+}
 function syTtkSame(a,b){
   var ka=syMatchKey(a),kb=syMatchKey(b),na=syTtkNum(a),nb=syTtkNum(b),sa,sb;
   if(!ka||ka!==kb)return false;
-  if(na&&nb)return na===nb;
+  if(na&&nb&&lyFileNum(a)!==lyFileNum(b))return false;      /* «14» и «14.1» — разные карты; разный вес — тоже */
   sa=syTtkSize(a);sb=syTtkSize(b);
   return!sa||!sb||sa===sb;
 }
@@ -609,16 +614,16 @@ function lyMatchK(rk,rn,fk,fn){
   if(fk===rk)return rk.length>=3||!!(rn&&fn);      /* короткое название («Щи») — только при одинаковом номере ТТК */
   return(rk.length>=5&&fk.indexOf(rk)>-1)||(fk.length>=5&&rk.indexOf(fk)>-1);
 }
-function lyRecNum(r){return(r.ttk&&r.ttk.num)?String(r.ttk.num).replace(/\D/g,''):syTtkNum(r.name);}
+function lyRecNum(r){return lyFullNum(r).split('.')[0];}
 function lyMatch(r,f){return lyMatchK(syMatchKey(r.name),lyRecNum(r),syMatchKey(f.name),syTtkNum(f.name));}
 /* значок у файла в облаке: карта этого блюда опубликована в общей базе и есть в меню (указана цена продажи) */
 var SY_MX=null;
 /* полный номер ТТК с точкой («382» и «382.1» — разные карты); у карты — из поля номера или из названия, у файла — из названия */
 function lyFullNum(r){
-  var m=/\d+(?:[.,]\d+)?/.exec(String(r.ttk&&r.ttk.num||''))||/№\s*(\d+(?:[.,]\d+)?)/.exec(String(r.name||''));
-  return m?String(m[1]||m[0]).replace(',','.'):'';
+  var m=/(\d+(?:[.,\/]\d{1,2}(?!\d))?)/.exec(String(r.ttk&&r.ttk.num||''))||/№\s*(\d+(?:[.,\/]\d{1,2}(?!\d))?)/.exec(String(r.name||''));
+  return m?ttkNumN(m[1]):'';
 }
-function lyFileNum(n){var m=/№\s*(\d+(?:[.,]\d+)?)/.exec(String(n||''));return m?m[1].replace(',','.'):'';}
+function lyFileNum(n){var m=/№\s*(\d+(?:[.,\/]\d{1,2}(?!\d))?)/.exec(String(n||''));return m?ttkNumN(m[1]):'';}
 /* тот же полный номер ТТК и слова одного названия целиком входят в другое («Борщ … с курочкой» и «Борщ … на к/б с курочкой 250/10 г») */
 function lyTokEq(a,b){
   if(a===b)return true;

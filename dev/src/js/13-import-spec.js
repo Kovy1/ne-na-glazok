@@ -16,8 +16,8 @@ function specCols(cells){
 function specClean(s){return String(s||'').replace(/(\s+[-–])+\s*$/,'').replace(/\s+/g,' ').trim();}
 /* «СМ Борщ с курицей 250/10 ТТК №381» → номер ТТК и название без номера */
 function specDishName(raw){
-  var s=String(raw||'').replace(/\s+/g,' ').trim(),m=/(?:^|\s)\(?\s*т?тк\s*№?\s*(\d+)\s*\)?/i.exec(s),num='';
-  if(m){num=m[1];s=(s.slice(0,m.index)+' '+s.slice(m.index+m[0].length)).replace(/\s+/g,' ').trim();}
+  var s=String(raw||'').replace(/\s+/g,' ').trim(),m=/(?:^|\s)\(?\s*т?тк\s*№?\s*(\d+(?:[.\/]\d{1,2}(?!\d))?)\s*\)?/i.exec(s),num='';
+  if(m){num=m[1].replace('/','.');s=(s.slice(0,m.index)+' '+s.slice(m.index+m[0].length)).replace(/\s+/g,' ').trim();}
   return{num:num,dish:specClean(s)};
 }
 /* sheets: [{name, rows}] — строки листов как в выгрузке (ячейки по колонкам) */

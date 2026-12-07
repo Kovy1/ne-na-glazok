@@ -36,7 +36,8 @@ function specOnFile(file){
   else bad('Нужен файл .xlsx или .xls со спецификацией из 1С.');
 }
 /* та же карта в базе: по названию или номеру ТТК с похожим названием блюда */
-function specFind(d,reg,pt){return findSameRecipe({dish:d.dish,number:d.num},reg,false,pt);}
+function specT(d){return{dish:d.dish,number:d.num,output:d.out,lax:true};}
+function specFind(d,reg,pt){return findSameRecipe(specT(d),reg,false,pt);}
 /* для кого состав (103.5): t.reg — null не выбрано, '' все регионы, иначе регион; t.pt — объект региона или '' */
 function specAsk(){return regionList().length>1||acRegs()!==null||(S.dr.ld&&S.dr.pts.length>0);}
 function specWho(t){return t.reg?'«'+regionName(t.reg)+(t.pt&&drPt(t.pt)?' · '+drPt(t.pt).name:'')+'»':'всех регионов';}
@@ -56,8 +57,9 @@ function specSame(d,r){
 /* new — новая карта; upd — обновится; has — есть ТТК для этого же региона и объекта; own — действует более общая карта, будет отдельная; same — состав как в более общей карте */
 function specScope(t){
   if(t.reg===null&&!specAsk())t.reg='';
+  var asg=sameAssign(t.P.dishes.map(specT),function(){return t.reg||'';},function(){return t.pt;});      /* два блюда файла не попадают в одну карту */
   t.ds=t.P.dishes.map(function(d,i){
-    var ex=specFind(d,t.reg||'',t.pt),er=ex?S.recipes[ex]:null,base='',st;
+    var ex=asg[i],er=ex?S.recipes[ex]:null,base='',st;
     if(!ex&&t.pt)base=specFind(d,t.reg,'');
     if(!ex&&!base&&t.reg)base=specFind(d,'','');
     st=ex?(specNoTtk(er)?'upd':'has'):(!base?'new':(specSame(d,S.recipes[base])?'same':'own'));
@@ -279,4 +281,4 @@ function specPick(inp,v){
   e.edit=false;S.focusFk='sp:'+k;renderAll();
   return true;
 }
-try{window.kbzhuSpec={parse:specParse,start:specStart,S:S,apply:specApply,ingSt:specIngSt,vis:function(){return visIds();},pub:function(){return sySend(true);},open:function(id){setActive(id);S.ttkHome=false;S.tab='calc';renderAll();}};}catch(e){}      /* для проверок */
+try{window.kbzhuSpec={parse:specParse,start:specStart,S:S,apply:specApply,ingSt:specIngSt,vis:function(){return visIds();},bulk:bulkScan,bulkGo:bulkApply,pub:function(){return sySend(true);},open:function(id){setActive(id);S.ttkHome=false;S.tab='calc';renderAll();}};}catch(e){}      /* для проверок */
