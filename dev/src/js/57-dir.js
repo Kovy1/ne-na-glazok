@@ -16,7 +16,7 @@ function drLoad(force){
   d.busy=true;
   return syGet({a:'dir'}).then(function(r){
     d.pts=r.pts||[];d.les=r.les||[];d.rev=r.rev;d.ld=true;d.err='';d.at=Date.now();
-  },function(e){if(e&&e.code==='gas'&&(e.err==='a'||e.err==='op'))d.old=true;else d.err=syErrText(e);}).then(function(){d.busy=false;if(S.dg)drGenPaint();if(S.tab==='dir'||S.tab==='rev'||S.sy.dl)scheduleRender();});
+  },function(e){if(e&&e.code==='gas'&&(e.err==='a'||e.err==='op'))d.old=true;else d.err=syErrText(e);}).then(function(){d.busy=false;if(S.dg)drGenPaint();if(S.tab==='dir'||S.tab==='rev'||S.sy.dl||S.spec)scheduleRender();});
 }
 function drPt(id){var i;for(i=0;i<S.dr.pts.length;i++)if(S.dr.pts[i].id===id)return S.dr.pts[i];return null;}
 function drLe(id){var i;for(i=0;i<S.dr.les.length;i++)if(S.dr.les[i].id===id)return S.dr.les[i];return null;}

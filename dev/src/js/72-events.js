@@ -378,7 +378,7 @@ function onClick(e){
         var l2=ensureRegions(),k;
         for(k=0;k<l2.length;k++)if(l2[k].id===rgid){l2.splice(k,1);break;}
         Object.keys(S.ings).forEach(function(iid){var ig=S.ings[iid];if(ig.px&&ig.px[rgid]){delete ig.px[rgid];if(!Object.keys(ig.px).length)delete ig.px;queueSave('ingredients',iid);}});
-        Object.keys(S.recipes).forEach(function(rid2){var rr=S.recipes[rid2],ch2=false;['sell','qty'].forEach(function(fk){if(rr[fk]&&rr[fk][rgid]){delete rr[fk][rgid];if(!Object.keys(rr[fk]).length)delete rr[fk];ch2=true;}});if(rr.reg===rgid){delete rr.reg;ch2=true;}if(ch2)queueSave('recipes',rid2);});
+        Object.keys(S.recipes).forEach(function(rid2){var rr=S.recipes[rid2],ch2=false;['sell','qty'].forEach(function(fk){if(rr[fk]&&rr[fk][rgid]){delete rr[fk][rgid];if(!Object.keys(rr[fk]).length)delete rr[fk];ch2=true;}});if(rr.reg===rgid){delete rr.reg;delete rr.pt;ch2=true;}if(ch2)queueSave('recipes',rid2);});
         if(S.region===rgid)setRegion(MAIN);
         S.rgOpen=true;saveRegions();renderAll();flash('Регион удалён');
       });break;
@@ -612,9 +612,18 @@ function onChange(e){
     case'ttkReg':
       if(S.ttk){S.ttk.reg=(t.value&&regKnown(t.value))?t.value:'';S.ttk.sameId=findSameRecipe(S.ttk,S.ttk.reg);renderAll();}
       break;
+    case'rPt':
+      if(!r||!r.reg)break;
+      (function(pt){
+        var nb=recBase(r);
+        if(pt){r.pt=pt;r.name=nb+ptTag(pt);}else{delete r.pt;r.name='';r.name=nameTaken(nb)?nb+' · '+regionName(r.reg):nb;}
+        queueSave('recipes',S.active);drSetCurPt(pt);renderAll();
+      })(t.value&&drPt(t.value)?t.value:'');
+      break;
     case'rReg':
       if(!r)break;
       var rg0=(t.value&&regKnown(t.value))?t.value:'';
+      if(r.pt){r.name=recBase(r);delete r.pt;}      /* объект относится к прежнему региону */
       if(rg0)r.reg=rg0;else delete r.reg;
       if(rg0){var nk0=normKey(r.name);if(nk0&&Object.keys(S.recipes).some(function(i2){return i2!==S.active&&normKey(S.recipes[i2].name)===nk0;}))r.name=recBase(r)+' · '+regionName(rg0);}
       queueSave('recipes',S.active);

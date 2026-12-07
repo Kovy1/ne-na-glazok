@@ -32,15 +32,33 @@ function recBase(r){
 }
 function recKey(r){return normKey(recBase(r));}
 function regKnown(g){var l=regionList(),i;for(i=0;i<l.length;i++)if(l[i].id===g)return true;return false;}
-/* что видно в регионе g: общие ТТК и привязанные к нему; общая ТТК скрыта, если у региона есть своя карта этого блюда */
-function visIds(g){
-  g=g||curRegion();
-  var ids=Object.keys(S.recipes),own={};
-  if(syLimited())ids=ids.filter(function(id){return calcReady(S.recipes[id]);});      /* тер. управляющий и шеф-повар не видят нерассчитанные ТТК */
-  ids.forEach(function(id){var r=S.recipes[id];if(r.reg&&r.reg===g&&regKnown(g))own[recKey(r)]=1;});
-  return ids.filter(function(id){var r=S.recipes[id];if(r.reg&&regKnown(r.reg))return r.reg===g;return!own[recKey(r)];}).sort(byName(S.recipes));
+/* карта объекта (103.5): r.reg — регион, r.pt — точка из справочника. Название всегда «Блюдо · объект Точка» */
+function recPt(r){return(r&&r.pt&&r.reg&&regKnown(r.reg))?r.pt:'';}
+function ptLost(id){return!!(S.dr&&S.dr.ld&&!drPt(id));}      /* точку удалили из справочника: карта видна всегда, чтобы не потерялась */
+function ptTag(id){var p=S.dr?drPt(id):null;return' · объект '+String(p?p.name:'').replace(/\s*·\s*/g,' ').trim();}
+/* какая карта блюда действует: карта объекта pt → карта региона g → общая. Без выбранного объекта карты объектов видны, только если другой карты этого блюда нет */
+function recScope(ids,g,pt){
+  var best={},lv={};
+  ids.forEach(function(id){
+    var r=S.recipes[id],rp=recPt(r),own=!!(r.reg&&regKnown(r.reg)),l,k;
+    if(own&&r.reg!==g)l=-1;
+    else if(rp)l=ptLost(rp)?9:(rp===pt?3:(pt?-1:0));
+    else l=own?2:1;
+    lv[id]=l;
+    if(l>=0&&l<9){k=recKey(r);if(!(best[k]>=l))best[k]=l;}
+  });
+  return ids.filter(function(id){return lv[id]===9||(lv[id]>=0&&lv[id]===best[recKey(S.recipes[id])]);});
 }
-function visMap(g){var m={};visIds(g).forEach(function(id){m[id]=S.recipes[id];});return m;}
+/* что видно в регионе g: общие ТТК и привязанные к нему; общая ТТК скрыта, если у региона есть своя карта этого блюда.
+   pt — объект: не передан — выбранный вверху («Точка»), '' — без объекта (ABC и файлы цен считаются по региону) */
+function visIds(g,pt){
+  g=g||curRegion();
+  if(pt===undefined)pt=g===curRegion()&&S.dr?drCurPtId():'';
+  var ids=Object.keys(S.recipes);
+  if(syLimited())ids=ids.filter(function(id){return calcReady(S.recipes[id]);});      /* тер. управляющий и шеф-повар не видят нерассчитанные ТТК */
+  return recScope(ids,g,pt).sort(byName(S.recipes));
+}
+function visMap(g,pt){var m={};visIds(g,pt).forEach(function(id){m[id]=S.recipes[id];});return m;}
 function recLabel(r){
   var n=r.name||'Без названия';
   if(r.reg&&regKnown(r.reg)&&regionList().length>1&&n.indexOf(regionName(r.reg))<0)n+=' · '+regionName(r.reg);
@@ -436,8 +454,8 @@ function layArchFlush(){
     if(e&&e.err==='op')S.sy.layOld=true;
   });
 }
-function abIds(){return visIds().filter(function(id){return!S.recipes[id].arch;});}
-function abMap(g){var m={};visIds(g).forEach(function(id){if(!S.recipes[id].arch)m[id]=S.recipes[id];});return m;}
+function abIds(){return visIds('','').filter(function(id){return!S.recipes[id].arch;});}
+function abMap(g){var m={};visIds(g,'').forEach(function(id){if(!S.recipes[id].arch)m[id]=S.recipes[id];});return m;}
 /* активное блюдо должно быть видно в текущем регионе: иначе берём то же блюдо региона или первое */
 function fixActive(){
   var ids=visIds();

@@ -479,12 +479,13 @@ function sameDishCore(a,b){
 }
 /* та же ТТК среди карт с той же привязкой к региону (reg), а при any=true среди всех.
    Совпадение по номеру ТТК нужно подтвердить названием блюда: у разных блюд номера бывают одинаковыми */
-function findSameRecipe(t,reg,any){
+/* reg и pt — чья карта нужна: общая, региона или объекта; any — любая */
+function findSameRecipe(t,reg,any,pt){
   var nm=normKey(ttkName(t)),re=t.number?new RegExp('ттк\\s*№\\s*'+t.number+'(?!\\d)','i'):null,core=ttkCore(t.dish),found='';
   reg=reg||'';
   Object.keys(S.recipes).forEach(function(id){
     var r=S.recipes[id],n=r.name||'';
-    if(!any&&(r.reg&&regKnown(r.reg)?r.reg:'')!==reg)return;
+    if(!any&&((r.reg&&regKnown(r.reg)?r.reg:'')!==reg||recPt(r)!==(pt||'')))return;
     if(found)return;
     if(normKey(n)===nm||normKey(recBase(r))===nm)found=id;
     else if(re&&re.test(n.toLowerCase().replace(/ё/g,'е'))&&sameDishCore(core,ttkCore(recBase(r))))found=id;
@@ -761,6 +762,7 @@ function doTtkCreate(asNew){
   }   /* «Создать как новый»: название всегда своё, чтобы карты не путались и не склеивались при синхронизации */
   var nrd={name:nm0,output:t.output,rows:rows,ref:ref,ttk:tf};
   if(reg)nrd.reg=reg;
+  if(old&&old.pt&&old.reg===reg)nrd.pt=old.pt;
   if(old)['sell','qty','aliases','op','cat','arch'].forEach(function(k){if(old[k]!==undefined)nrd[k]=old[k];});
   S.recipes[rid]=normRecipe(nrd);
   if(t.cloudId&&!rev&&!layOn()&&!(S.recipes[rid].cat&&catById(S.recipes[rid].cat))){      /* папка — как у файла в облаке */

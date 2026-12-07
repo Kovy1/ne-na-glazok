@@ -282,6 +282,7 @@ function normRecipe(d){
   var qt=normQty(d.qty);if(qt)o.qty=qt;
   if(Array.isArray(d.aliases)&&d.aliases.length)o.aliases=d.aliases.map(function(a){return String(a).slice(0,120);}).filter(Boolean).slice(0,20);
   if(typeof d.reg==='string'&&d.reg)o.reg=d.reg.slice(0,40);
+  if(o.reg&&typeof d.pt==='string'&&d.pt)o.pt=d.pt.slice(0,40);      /* карта одного объекта (точки) региона */
   if(typeof d.cat==='string'&&d.cat)o.cat=d.cat.slice(0,40);
   if(d.arch===true)o.arch=true;
   return o;

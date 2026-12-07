@@ -17,6 +17,7 @@ const errs = [];
   await page.waitForSelector('#specLoad');
   await page.setInputFiles('#specFile', 'fixtures/spec/spec_test.xlsx');
   await page.waitForSelector('#specCard');
+  await page.selectOption('[data-act="specReg"]', '');      // 103.5: сначала выбирается, для кого состав
   let t = await page.innerText('#specCard');
   assert.ok(/Блюд\s*4/.test(t), 'четыре блюда с двух листов: ' + t.slice(0, 300));
   assert.ok(/выпечка/.test(t) && /1 бл/.test(t), 'листы видны');

@@ -45,8 +45,9 @@ function fcIngOf(res,id){
   return e;
 }
 function fcCalc(obj,from,to,cfgIn,regionIn){
+  var sc=FC_SC;FC_SC={g:regionIn||curRegion(),obj:obj};
   fcRecIndex(true);fcRecIndex.hold=true;
-  try{return fcCalc0(obj,from,to,cfgIn,regionIn);}finally{fcRecIndex.hold=false;}
+  try{return fcCalc0(obj,from,to,cfgIn,regionIn);}finally{fcRecIndex.hold=false;FC_SC=sc;}
 }
 function fcCalc0(obj,from,to,cfgIn,regionIn){
   var cfg=cfgIn||fcCfg(),region=regionIn||curRegion(),res={algo:FC_ALGO,vat:fcVatNew(),obj:obj,objName:'',from:from,to:to,region:region,cfg:cfg,ings:{},dishes:{},limits:[],unmatched:{},dens:{},flags:[],have:{},metrics:[],ver:{}},

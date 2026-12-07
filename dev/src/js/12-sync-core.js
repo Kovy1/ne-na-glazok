@@ -24,7 +24,7 @@ function sySid(ctx,kind,id,create){
 function syIngClean(j){var o=normIng(j);if(NOPRICE)stripIngPrice(o);return o;}
 function syRecClean(j){
   j=j||{};
-  var b=normRecipe({name:j.name,output:j.output,rows:[],ref:j.ref,ttk:j.ttk,sell:j.sell,ds:j.ds,aliases:j.aliases,reg:j.reg,pf:j.pf});
+  var b=normRecipe({name:j.name,output:j.output,rows:[],ref:j.ref,ttk:j.ttk,sell:j.sell,ds:j.ds,aliases:j.aliases,reg:j.reg,pt:j.pt,pf:j.pf});
   var o={name:b.name,output:b.output,
     rows:(Array.isArray(j.rows)?j.rows:[]).slice(0,300).map(function(x){
       x=x||{};
@@ -41,11 +41,12 @@ function syRecClean(j){
   if(b.sell)o.sell=b.sell;   // цена продажи уходит в предложение как есть: принимает или отклоняет её технолог
   if(b.aliases)o.aliases=b.aliases;
   if(b.reg)o.reg=b.reg;
+  if(b.pt)o.pt=b.pt;
   return o;       // папка меню и «в архиве» — личное дело каждого, в общую базу не уходят (там остаются все ТТК, а меню у каждой столовой своё)
 }
 function syRecShared(ctx,id){
   var n=normRecipe(ctx.recipes[id]);
-  return syRecClean({name:n.name,output:n.output,ref:n.ref,ttk:n.ttk,sell:n.sell,ds:n.ds,aliases:n.aliases,reg:n.reg,pf:n.pf,
+  return syRecClean({name:n.name,output:n.output,ref:n.ref,ttk:n.ttk,sell:n.sell,ds:n.ds,aliases:n.aliases,reg:n.reg,pt:n.pt,pf:n.pf,
     rows:n.rows.map(function(x){
       var g=x.ing?ctx.ings[x.ing]:null;
       var q={ing:g?sySid(ctx,'ing',x.ing,false):'','in':g?g.name:'',net:x.net,share:x.share,gross:x.gross,tname:x.tname};
@@ -134,7 +135,7 @@ function syRecToLocal(ctx,j){
   var sidIdx=Object.create(null),nameIdx=Object.create(null),m=syMap(ctx,'ing');
   Object.keys(m).forEach(function(id){if(m[id].sid&&ctx.ings[id])sidIdx[m[id].sid]=id;});
   Object.keys(ctx.ings).forEach(function(id){var k=normKey(ctx.ings[id].name);if(k&&!nameIdx[k])nameIdx[k]=id;});
-  var nr=normRecipe({name:j.name,output:j.output,ref:j.ref,ttk:j.ttk,sell:j.sell,ds:j.ds,aliases:j.aliases,reg:j.reg,pf:j.pf,
+  var nr=normRecipe({name:j.name,output:j.output,ref:j.ref,ttk:j.ttk,sell:j.sell,ds:j.ds,aliases:j.aliases,reg:j.reg,pt:j.pt,pf:j.pf,
     rows:j.rows.map(function(x){
       var r={rid:uid(),ing:sidIdx[x.ing]||nameIdx[normKey(x['in'])]||'',net:x.net,share:x.share};
       if(x.gross!==undefined)r.gross=x.gross;
@@ -245,7 +246,7 @@ function syPlanPull(ctx,items){
       }
       var j=kind==='ing'?syIngClean(R.json):syRecClean(R.json),rh=syH(j),id=sidIdx[R.sid]||'',adopt=false;
       if(!id){
-        var cand=(byName[normKey(R.name)]||[]).filter(function(c){return!claimed[c]&&(kind!=='rec'||(src[c].reg||'')===(j.reg||''));})[0];   // одноимённые карты разных регионов — разные ТТК
+        var cand=(byName[normKey(R.name)]||[]).filter(function(c){return!claimed[c]&&(kind!=='rec'||((src[c].reg||'')===(j.reg||'')&&(src[c].pt||'')===(j.pt||'')));})[0];   // одноимённые карты разных регионов — разные ТТК
         if(cand){id=cand;adopt=true;}
       }
       var ent={kind:kind,sid:R.sid,name:R.name,rev:R.rev,by:R.by,at:R.at,json:j,h:rh,localId:id,adopt:adopt,state:'new'};
@@ -425,6 +426,7 @@ function syDescribe(kind,oldJ,newJ,regName){
   if(r1.name!==r2.name)out.push('название «'+r1.name+'» → «'+r2.name+'»');
   if(r1.output!==r2.output)out.push('выход '+syNum(r1.output)+' → '+syNum(r2.output)+' г');
   if((r1.reg||'')!==(r2.reg||''))out.push('регион ТТК: '+(r1.reg?regName(r1.reg):'все')+' → '+(r2.reg?regName(r2.reg):'все'));
+  if((r1.pt||'')!==(r2.pt||''))out.push(r2.pt?'карта теперь только для одного объекта':'карта теперь для всех объектов');
   var gs={};
   Object.keys(r1.sell||{}).concat(Object.keys(r2.sell||{})).forEach(function(g){gs[g]=1;});
   Object.keys(gs).sort().forEach(function(g){
@@ -545,6 +547,7 @@ function syDiffItems(kind,oldJ,newJ,regName){
   if(r1.name!==r2.name)ch('название','«'+r1.name+'»','«'+r2.name+'»');
   if(r1.output!==r2.output)ch('выход',syNum(r1.output)+' г',syNum(r2.output)+' г');
   if((r1.reg||'')!==(r2.reg||''))ch('регион ТТК:',r1.reg?regName(r1.reg):'все',r2.reg?regName(r2.reg):'все');
+  if((r1.pt||'')!==(r2.pt||''))ch('объект ТТК:',r1.pt?'один объект':'все',r2.pt?'один объект':'все');
   var gs={};
   Object.keys(r1.sell||{}).concat(Object.keys(r2.sell||{})).forEach(function(g){gs[g]=1;});
   Object.keys(gs).sort().forEach(function(g){

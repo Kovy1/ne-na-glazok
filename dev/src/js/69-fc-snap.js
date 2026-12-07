@@ -5,6 +5,13 @@
 var FC_SNAP_V=1;
 function fcClone(o){return JSON.parse(JSON.stringify(o));}
 var FC_SNAP_WARN='Цены, единицы, плотности и ТТК в снимке — состояние общей базы на дату построения версии. Какие значения действовали в самом периоде, приложение не хранит, поэтому эти данные нельзя считать подтверждённым состоянием прошлого периода. Закупочные цены из загруженных отчётов относятся к периоду.';
+/* связи блюд в снимке указывают сразу на ту карту, по которой посчитано (карта региона или объекта) */
+function fcSnapMap(res){
+  var m=fcClone(S.fc.map||{}),sc=FC_SC;
+  FC_SC={g:res.region,obj:res.obj};
+  try{Object.keys(m).forEach(function(k){if(k.indexOf('r:')===0&&m[k]!=='-')m[k]=fcRecOwn(m[k]);});}finally{FC_SC=sc;}
+  return m;
+}
 function fcSnapMake(res,cfg){
   var ops={},batches={},ings={},recs={},ph={},n={ops:0,batches:0,ings:0,recs:0,ph:0},sn,txt;
   function addIng(id){if(id&&!ings[id]&&S.ings[id])ings[id]=fcClone(S.ings[id]);}
@@ -19,7 +26,7 @@ function fcSnapMake(res,cfg){
   Object.keys(res.dishes).forEach(addRec);
   Object.keys(S.cfg||{}).filter(isPhId).forEach(function(k){var b=S.cfg[k];if(b&&b.region===res.region&&b.it&&b.it.length&&phSlug(phObjOf(b))===fcObjSlug(res.obj)&&b.from<=res.to&&b.to>=res.from)ph[k]=fcClone(b);});
   n.batches=Object.keys(batches).length;n.ings=Object.keys(ings).length;n.recs=Object.keys(recs).length;n.ph=Object.keys(ph).length;
-  sn={v:FC_SNAP_V,obj:res.obj,objName:res.objName||'',from:res.from,to:res.to,region:res.region,algo:FC_ALGO,rules:FC_RULES_VER,cfg:fcCanon(cfg),map:fcClone(S.fc.map||{}),ops:ops,batches:batches,ings:ings,recs:recs,ph:ph,
+  sn={v:FC_SNAP_V,obj:res.obj,objName:res.objName||'',from:res.from,to:res.to,region:res.region,algo:FC_ALGO,rules:FC_RULES_VER,cfg:fcCanon(cfg),map:fcSnapMap(res),sc:1,ops:ops,batches:batches,ings:ings,recs:recs,ph:ph,
     warn:FC_SNAP_WARN};
   txt=JSON.stringify(fcCanon(sn));
   return{snap:sn,info:{v:FC_SNAP_V,h:fcH(txt),bytes:txt.length,n:n,hist:false}};
@@ -30,10 +37,11 @@ function fcSnapEnv(snap,fn){
   Object.keys(snap.ops||{}).forEach(function(t){o[t]={};snap.ops[t].forEach(function(x){o[t][x.id]=x;});});
   Object.keys(keep.scfg||{}).forEach(function(k){if(!isPhId(k))c2[k]=keep.scfg[k];});
   Object.keys(snap.ph||{}).forEach(function(k){c2[k]=snap.ph[k];});
+  var off=FC_SC_OFF;
   try{
-    S.fc.ops=o;S.fc.batches=snap.batches||{};S.fc.map=snap.map||{};S.fc.cfg=snap.cfg||{};S.ings=snap.ings||{};S.recipes=snap.recs||{};S.cfg=c2;
+    FC_SC_OFF=snap.sc?1:2;S.fc.ops=o;S.fc.batches=snap.batches||{};S.fc.map=snap.map||{};S.fc.cfg=snap.cfg||{};S.ings=snap.ings||{};S.recipes=snap.recs||{};S.cfg=c2;
     r=fn();
-  }finally{S.fc.ops=keep.ops;S.fc.batches=keep.batches;S.fc.map=keep.map;S.fc.cfg=keep.cfg;S.ings=keep.ings;S.recipes=keep.recipes;S.cfg=keep.scfg;}
+  }finally{FC_SC_OFF=off;S.fc.ops=keep.ops;S.fc.batches=keep.batches;S.fc.map=keep.map;S.fc.cfg=keep.cfg;S.ings=keep.ings;S.recipes=keep.recipes;S.cfg=keep.scfg;}
   return r;
 }
 /* пересчёт версии по её снимку → {fp, same, was} */

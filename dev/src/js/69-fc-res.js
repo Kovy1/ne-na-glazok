@@ -178,8 +178,8 @@ function fcTokExact(a,b){return a.length>0&&b.length>0&&fcTokShared(a,b)===a.len
 function fcTokFit(a,b){var s=fcTokShared(a,b);return s>=1&&s>=Math.ceil(Math.min(a.length,b.length)/2);}
 function fcGrossIx(){
   var sig=fcRecSig()+'\u0004'+Object.keys(S.recipes).map(function(id){var r=S.recipes[id];return r?ttkVal(r,'num')+'\u0001'+r.output:'';}).join('\u0003');if(fcGrossIx.v&&fcGrossIx.sig===sig)return fcGrossIx.v;
-  var L=[];Object.keys(S.recipes).forEach(function(id){var r=S.recipes[id];if(!r||r.arch)return;
-    var nm=[r.name,ttkVal(r,'dish')].concat(r.aliases||[]).filter(Boolean);
+  var L=[];fcRecIds().forEach(function(id){var r=S.recipes[id];
+    var nm=[r.name,ttkVal(r,'dish')].concat(r.aliases||[],fcRecBase(r)).filter(Boolean);
     L.push({id:id,num:fcGrossNum('№'+String(ttkVal(r,'num')||'').replace(/^\s*№\s*/,'')),out:r.output>0?r.output:null,toks:nm.map(fcGrossTok).filter(function(t){return t.length;}),full:(r.aliases||[]).map(normKey)});});
   fcGrossIx.v=L;fcGrossIx.sig=sig;return L;
 }

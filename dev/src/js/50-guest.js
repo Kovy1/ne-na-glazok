@@ -24,9 +24,11 @@ function gmRegId(){
 function gmItems(){
   var d=GM.d,g=gmRegId(),own={},q=normKey(GM.q||''),out=[];
   if(!d)return out;
-  d.items.forEach(function(x){if(x.g===g)own[normKey(x.n)]=1;});
+  /* посетитель объект не выбирает: карта объекта видна, только если нет карты региона или общей; карта региона «Блюдо · Регион» заменяет общую */
+  var isPt=function(x){return!!x.g&&/\s·\sобъект\s[^·]+$/.test(x.n);},bk=function(x){return normKey(x.g?String(x.n).replace(/\s+·\s+[^·]+$/,''):x.n);},gen={};
+  d.items.forEach(function(x){if(x.g===g&&!isPt(x))own[bk(x)]=1;if((!x.g||x.g===g)&&!isPt(x))gen[bk(x)]=1;});
   d.items.forEach(function(x){
-    if(x.g?x.g!==g:own[normKey(x.n)])return;
+    if(x.g?(x.g!==g||(isPt(x)&&gen[bk(x)])):own[bk(x)])return;
     if(!(x.p&&x.p[g]>0))return;
     if(q&&(normKey(x.n)+' '+String(x.t||'')).indexOf(q)<0)return;
     if(GM.f==='ds'&&!dsValid(gmDs(x,g)))return;
@@ -98,4 +100,4 @@ function viewGuest(){
     +'<div id="gmList">'+gmListHtml()+'</div>'
     +'<div class="btns" style="margin-top:14px"><button class="btn primary" data-act="gmLogin">Войти по коду</button>'+(GM.d&&canDl()?'<button class="btn" data-act="gmXlsx" title="Показанные блюда с ценами и декларацией: для меню на доставку">Скачать Excel</button>':'')+'</div></section>';
 }
-try{window.kbzhuGm={row:gmRowHtml,list:function(d){var o=GM.d;GM.d=d;try{return gmListHtml();}finally{GM.d=o;}}};}catch(e){}      /* для проверок */
+try{window.kbzhuGm={row:gmRowHtml,list:function(d,g){var o=GM.d,r=GM.reg;GM.d=d;if(g)GM.reg=g;try{return gmListHtml();}finally{GM.d=o;GM.reg=r;}}};}catch(e){}      /* для проверок */

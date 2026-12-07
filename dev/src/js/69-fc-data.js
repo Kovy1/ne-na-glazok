@@ -246,16 +246,39 @@ function fcKg(ingId,u,q,region){
 function fcMapKey(kind,nm,code){return kind+':'+(code?'c:'+code:'n:'+normKey(nm));}
 /* индекс названий блюд. Подпись строится из названий, видов блюда, псевдонимов и признака архива каждой ТТК: переименование, замена или архивация
    меняют подпись и пересобирают индекс (раньше проверялось только число ТТК). Внутри одного расчёта индекс держится без перепроверки. */
+/* карты для фудкоста (103.5): действующие в регионе и на объекте расчёта. Объект 1С и точка справочника сопоставляются по названию.
+   Карты других регионов — только если своей нет (как раньше); карты других объектов не берутся. В снимке версии плана отбор не применяется: он воспроизводится как был */
+var FC_SC=null,FC_SC_OFF=false;
+function fcRecIds(){
+  var all=Object.keys(S.recipes).filter(function(id){return S.recipes[id]&&!S.recipes[id].arch;}),sc=FC_SC||{g:curRegion(),obj:S.fc.sel&&S.fc.sel.obj},sl,pt='',on,have={};
+  if(FC_SC_OFF||!all.some(function(id){return S.recipes[id].reg;}))return all;
+  sl=sc.obj?fcObjSlug(sc.obj):'';
+  if(sl&&S.dr.ld)drPtsOf(sc.g,true).forEach(function(p){if(!pt&&phSlug(p.name)===sl)pt=p.id;});
+  on=recScope(all,sc.g,pt||'-');
+  on.forEach(function(id){have[recKey(S.recipes[id])]=1;});
+  return on.concat(all.filter(function(id){var r=S.recipes[id];return on.indexOf(id)<0&&!r.pt&&!have[recKey(r)];}));
+}
+/* подтверждённая связь указывает на общую карту, а у региона или объекта есть своя — берётся своя */
+function fcRecOwn(id){
+  var r=S.recipes[id],ids,k,h;
+  if(FC_SC_OFF||!r)return id;
+  ids=(fcRecIndex(),fcRecIndex.ids);
+  if(!ids||ids.indexOf(id)>-1)return id;
+  k=recKey(r);h=ids.filter(function(x){return recKey(S.recipes[x])===k;});
+  return h.length===1?h[0]:id;
+}
+/* карта региона или объекта узнаётся и по названию без приписки «· Москва», «· объект …»; в снимках до 103.5 — как тогда */
+function fcRecBase(r){return r.reg&&FC_SC_OFF!==2?[recBase(r)]:[];}
 function fcRecSig(){
-  var a=[];Object.keys(S.recipes).forEach(function(id){var r=S.recipes[id];if(r&&!r.arch)a.push(id+'\u0001'+r.name+'\u0001'+ttkVal(r,'dish')+'\u0001'+(r.aliases||[]).join('\u0002'));});
+  var a=[JSON.stringify(FC_SC_OFF?FC_SC_OFF:(FC_SC||[curRegion(),S.fc.sel&&S.fc.sel.obj])),S.dr.rev];Object.keys(S.recipes).forEach(function(id){var r=S.recipes[id];if(r&&!r.arch)a.push(id+'\u0001'+r.name+'\u0001'+ttkVal(r,'dish')+'\u0001'+(r.aliases||[]).join('\u0002')+'\u0001'+(r.reg||'')+'\u0001'+(r.pt||''));});
   return a.join('\u0003');
 }
 function fcRecIndex(force){
   if(!force&&fcRecIndex.v&&(fcRecIndex.hold||fcRecIndex.sig===fcRecSig()))return fcRecIndex.v;
-  var ix={};
-  Object.keys(S.recipes).forEach(function(id){
+  var ix={},ids=fcRecIds();fcRecIndex.ids=ids;
+  ids.forEach(function(id){
     var r=S.recipes[id];if(!r||r.arch)return;
-    [r.name,ttkVal(r,'dish')].concat(r.aliases||[]).forEach(function(n){var k=fcRecKey(n);if(k&&!ix[k])ix[k]=id;});
+    [r.name,ttkVal(r,'dish')].concat(r.aliases||[],fcRecBase(r)).forEach(function(n){var k=fcRecKey(n);if(k&&!ix[k])ix[k]=id;});
   });
   fcRecIndex.sig=fcRecSig();fcRecIndex.v=ix;return ix;
 }
@@ -263,8 +286,8 @@ function fcRecKey(n){return normKey(String(n==null?'':n).replace(/\d+(?:[.,]\d+)
 /* → {id, how: map|alias|exact|fuzzy|none|ignore, cand} ; fuzzy и none требуют решения пользователя */
 function fcMatch(kind,nm,code){
   var m=S.fc.map[fcMapKey(kind,nm,code)],mt,ix,k,id;
-  if(m){if(m==='-')return{id:'',how:'ignore'};if(kind==='i'?S.ings[m]:S.recipes[m])return{id:m,how:'map'};}
-  if(code&&S.fc.map[fcMapKey(kind,nm,'')]){m=S.fc.map[fcMapKey(kind,nm,'')];if(m==='-')return{id:'',how:'ignore'};if(kind==='i'?S.ings[m]:S.recipes[m])return{id:m,how:'map'};}
+  if(m){if(m==='-')return{id:'',how:'ignore'};if(kind==='i'?S.ings[m]:S.recipes[m])return{id:kind==='i'?m:fcRecOwn(m),how:'map'};}
+  if(code&&S.fc.map[fcMapKey(kind,nm,'')]){m=S.fc.map[fcMapKey(kind,nm,'')];if(m==='-')return{id:'',how:'ignore'};if(kind==='i'?S.ings[m]:S.recipes[m])return{id:kind==='i'?m:fcRecOwn(m),how:'map'};}
   if(kind==='i'){
     mt=matchIng(nm,S.ings);
     if(mt.id&&(mt.how==='exact'||mt.how==='alias'))return{id:mt.id,how:mt.how};

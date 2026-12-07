@@ -273,7 +273,7 @@ function viewAbc(){
 }
 /* ---- загрузка продаж из таблицы ---- */
 function startSales(rows,fileName){
-  var items=[],fake={},vm=visMap();
+  var items=[],fake={},vm=visMap('','');
   Object.keys(vm).forEach(function(id){fake[id]={name:dishKey(vm[id].name)};});
   parseSales(rows).forEach(function(x){
     var mt=x.qty===null?{id:'',how:'none',score:0}:matchRecipe(x.name,vm,fake);
@@ -314,7 +314,7 @@ function salesRowHtml(x,i,opts){
 }
 function salesCardHtml(){
   var t=S.sales;if(!t)return'';
-  var g=curRegion(),ids=visIds();
+  var g=curRegion(),ids=visIds('','');
   var opts='<option value="">— пропустить —</option>'+ids.map(function(id){return'<option value="'+esc(id)+'">'+esc(S.recipes[id].name||'Без названия')+'</option>';}).join('');
   var none=[],need=[],check=[],ok=[];
   t.items.forEach(function(x,i){
@@ -332,7 +332,7 @@ function salesCardHtml(){
   t.items.forEach(function(x){if(x.qty===null)return;if(x.rec&&S.recipes[x.rec]){per[x.rec]=(per[x.rec]||0)+x.qty;rows++;}else lost+=x.qty;});
   var nD=Object.keys(per).length,merged=rows-nD;
   Object.keys(per).forEach(function(id){tq+=per[id];});
-  if(t.clear)visIds().forEach(function(id){var q=S.recipes[id].qty;if(q&&q[g]>0&&!per[id])clr++;});
+  if(t.clear)visIds('','').forEach(function(id){var q=S.recipes[id].qty;if(q&&q[g]>0&&!per[id])clr++;});
   var h='<section class="card ttk" id="salesCard"><h2>Загружены продажи</h2>'
     +'<p class="rgtag">Продажи запишутся в регион «'+esc(regionName(g))+'»</p>'
     +'<p class="hint" style="margin-top:2px">Источник: '+esc(t.file)+', строк: '+t.items.length+'. Проверьте, что название из таблицы сопоставлено нужному блюду. Выберите блюдо из списка или оставьте «пропустить».</p>'
@@ -357,7 +357,7 @@ function doSalesApply(){
   var t=S.sales;if(!t)return;
   var g=curRegion(),per={},changed={},n=0;
   t.items.forEach(function(x){if(x.qty===null||!x.rec||!S.recipes[x.rec])return;per[x.rec]=(per[x.rec]||0)+x.qty;});
-  if(t.clear)visIds().forEach(function(id){
+  if(t.clear)visIds('','').forEach(function(id){
     var r=S.recipes[id];
     if(r.qty&&r.qty[g]&&!per[id]){delete r.qty[g];if(!Object.keys(r.qty).length)delete r.qty;changed[id]=1;}
   });
@@ -374,7 +374,7 @@ function doSalesApply(){
 }
 function doSalesClear(){
   var g=curRegion(),n=0;
-  visIds().forEach(function(id){
+  visIds('','').forEach(function(id){
     var r=S.recipes[id];
     if(r.qty&&r.qty[g]){delete r.qty[g];if(!Object.keys(r.qty).length)delete r.qty;queueSave('recipes',id);n++;}
   });
