@@ -241,7 +241,7 @@ function rwOpen(batchId,sid){
     if(m[id].rev>0&&m[id].h===cur.h&&cur.h!==syH(syRecClean(it.json))){
       rvMissingIngs(it.json,b.items,made);
       o=S.recipes[id];nr=syRecToLocal(ctx,syRecClean(it.json));
-      if(o.qty)nr.qty=o.qty;if(o.op)nr.op=o.op;if(o.cat)nr.cat=o.cat;if(o.arch)nr.arch=true;
+      if(o.qty)nr.qty=o.qty;if(o.op)nr.op=o.op;if(o.cat)nr.cat=o.cat;if(o.arch)nr.arch=true;if(o.spec&&nr.spec)nr.spec=o.spec;
       S.recipes[id]=nr;queueSave('recipes',id);if(made.length)queueSave('ingredients','rw');
     }
   }

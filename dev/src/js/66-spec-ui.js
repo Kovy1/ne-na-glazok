@@ -282,4 +282,4 @@ function specPick(inp,v){
   e.edit=false;S.focusFk='sp:'+k;renderAll();
   return true;
 }
-try{window.kbzhuSpec={parse:specParse,start:specStart,S:S,apply:specApply,ingSt:specIngSt,vis:function(){return visIds();},bulk:bulkScan,bulkGo:bulkApply,pub:function(){return sySend(true);},open:function(id){setActive(id);S.ttkHome=false;S.tab='calc';renderAll();}};}catch(e){}      /* для проверок */
+try{window.kbzhuSpec={parse:specParse,start:specStart,S:S,apply:specApply,ingSt:specIngSt,vis:function(){return visIds();},bulk:bulkScan,bulkGo:bulkApply,pull:function(){return upPoll(true);},pub:function(){return sySend(true);},open:function(id){setActive(id);S.ttkHome=false;S.tab='calc';renderAll();}};}catch(e){}      /* для проверок */

@@ -91,6 +91,17 @@ const errs = [];
   const Ed = await mk('Редактор', E, 360);
   await Ed.waitForFunction(() => Object.values(kbzhuSpec.S.recipes).filter(r => /Борщ/.test(r.name)).length === 3, null, { timeout: 25000 });
   assert.deepStrictEqual(await cards(Ed), all3);
+  // 103.7: отметка «ТТК нет» видна на другом компьютере; чужая правка карты её не снимает; имя файла остаётся только у загрузившего; привязанная ТТК снимает отметку у всех
+  const nt = p => p.evaluate(() => Object.values(kbzhuSpec.S.recipes).filter(r => /Борщ/.test(r.name)).map(r => (r.spec ? 'нет' : 'есть') + (r.spec && r.spec.f ? '+файл' : '')).sort().join());
+  assert.strictEqual(await nt(Ed), 'нет,нет,нет'); assert.strictEqual(await nt(T), 'нет+файл,нет+файл,нет+файл');
+  assert.ok(!/spec2?\w*\.xlsx/.test(JSON.stringify(gs.gas.rows('Общая база'))), 'имя файла в общую базу не ушло');
+  const row = () => gs.gas.parseOut(gs.gas.get({ a: 'pull', code: A, by: 'x' })).data.items.find(x => x.kind === 'rec' && /Борщ/.test(x.name) && !x.json.reg);
+  const put = f => { const x = row(), j = JSON.parse(JSON.stringify(x.json)); f(j); const r = post({ op: 'publish', code: A, items: [{ kind: 'rec', sid: x.sid, name: x.name, baseRev: x.rev, json: j }] }); assert.ok(r.ok, JSON.stringify(r)); };
+  const com = p => p.evaluate(() => { const r = Object.values(kbzhuSpec.S.recipes).find(r => /Борщ/.test(r.name) && !r.reg); return r.output + '|' + (r.spec ? r.spec.f || 'нет' : 'есть'); });
+  const upd = async (p, w) => { for (let i = 0; i < 20 && !(await com(p)).startsWith(w); i++) { await p.evaluate(() => kbzhuSpec.pull()); await sleep(700); } return (await com(p)) + (await p.evaluate(() => kbzhuSpec.S.sy.plan ? ' план:' + JSON.stringify(kbzhuSpec.S.sy.plan).slice(0, 300) : '')); };
+  const o0 = Number((await com(T)).split('|')[0]);
+  put(j => { j.output = o0 + 1; }); assert.strictEqual(await upd(T, o0 + 1 + '|'), o0 + 1 + '|spec_test.xlsx', 'у загрузившего отметка и имя файла на месте');
+  put(j => { j.output = o0 + 2; delete j.nt; }); assert.strictEqual(await upd(T, o0 + 2 + '|'), o0 + 2 + '|есть', 'ТТК привязали на другом компьютере'); assert.strictEqual(await upd(Ed, o0 + 2 + '|'), o0 + 2 + '|есть');
   await Ed.setInputFiles('#specFile', 'fixtures/spec/spec_test.xlsx'); await Ed.waitForSelector('#specWho'); await Ed.selectOption('[data-act="specReg"]', 'msk'); await Ed.waitForSelector('[data-act="specPt"]');
   const over = await Ed.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(over <= 0, 'горизонтальный скролл ' + over);
   if (SHOT) await Ed.screenshot({ path: SHOT + '/spec-360.png' });
