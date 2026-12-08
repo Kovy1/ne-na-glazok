@@ -251,3 +251,22 @@ dialog.dg .btns{margin-top:16px}
 .edmini>span{flex:1 1 220px}
 .edmini .btns{margin-top:0}
 @media (max-width:999.98px){#edBar{right:8px;left:8px;max-width:none;bottom:calc(88px + env(safe-area-inset-bottom,0px))}}
+
+/* v103.8: состояния ТТК, липкая строка меню, порции списка, «данные на…» */
+.ttkno.ttkpd{background:rgba(94,135,165,.16);color:#33546d}
+.ttkok{color:var(--good,#2f6b4a);white-space:nowrap}
+.mstick{position:sticky;top:var(--mTop,0px);z-index:20;margin:12px -8px 8px;padding:6px 8px 4px;background:var(--surface);border-radius:0 0 12px 12px;box-shadow:0 6px 10px -8px rgba(32,48,60,.35)}
+.mstick .mtools{display:flex;gap:8px;align-items:center;margin:0}
+.mstick .mtools .field{margin:0;min-width:0}
+.mstick .mtools .grow{flex:1 1 200px}
+.mstick .mfsel{flex:0 1 250px}
+.mstick .mfsel select,.mstick #msearch{width:100%;min-width:0;min-height:40px;box-sizing:border-box}
+.mstick .mctx{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;padding:3px 2px 0;font-size:12px;line-height:16px;min-height:16px;color:var(--ink-2)}
+.mstick #mNow{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+@media (max-width:999.98px){.mstick{margin-left:-4px;margin-right:-4px;padding-left:4px;padding-right:4px}}
+@media (max-width:599.98px){.mstick .mtools .grow{flex:1 1 55%}.mstick .mfsel{flex:1 1 45%}}
+.mmorebtn{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 10px 12px}
+.upoff{margin:0 0 8px;padding:7px 14px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:13px;font-weight:600}
+/* плашка обновления: белый текст на светлом стекле не читался */
+:root[data-theme="light"]:not([data-accent]) #upBar .upbar.upbar:not(.rev){background:#35607e;color:#fff}
+:root[data-theme="light"]:not([data-accent]) #upBar .upbar.upbar:not(.rev) .btn.big{background:#fff;color:#22343f}

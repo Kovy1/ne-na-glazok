@@ -1,7 +1,7 @@
 /* v99.1/v100.1: карточки «Меню и цены» раскладываются по ширине самой карточки (container queries), а не окна.
    Контейнер — таблица меню (.mtable). Подпись над каждым показателем внутри карточки — на любой ширине (шапка группы при прокрутке не видна).
    От 1200 px — прежняя таблица (22-steel, 19-glass) с подписями у полей; 700–1199 — название на всю ширину, показатели в 4 колонки;
-   380–700 — две колонки, действия отдельной строкой; уже 380 — одна колонка. Расчёты не меняются. */
+   280–700 — две колонки, «⋯» справа от названия (v103.8: раньше одна колонка начиналась с 380 и телефон 390 px показывал одно блюдо); уже 280 — одна колонка. Расчёты не меняются. */
 .mtable{container:mlist / inline-size}
 .mrow .mfld{position:relative;display:block;min-width:0}
 .mrow .mfld input{width:100%;min-width:0;box-sizing:border-box}
@@ -37,12 +37,13 @@
   .mtable .mfold>summary.mfavg .num::before{display:block;content:'ср. ' attr(data-label);margin:0 0 2px;font:400 11px/1.3 var(--font-ui,inherit);color:var(--ink-2)}
 }
 @container mlist (max-width:699.98px){
-  .mtable .mrow:not(.mlite){grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"mn mn" "c p" "mk mg" "pr fc" "op op"}
-  .mtable .mrow:not(.mlite)>.mmore{justify-self:start}
+  .mtable .mrow:not(.mlite){grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"mn mn" "c p" "mk mg" "pr fc"}
+  .mtable .mrow:not(.mlite)>.mmore{grid-area:mn;justify-self:end}
+  .mtable .mrow:not(.mlite)>.mn{margin-right:44px}
   .mtable .mfold>summary.mfavg{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"t t" "c p" "mk mg" "pr fc"}
 }
-@container mlist (max-width:379.98px){
-  .mtable .mrow:not(.mlite){grid-template-columns:minmax(0,1fr);grid-template-areas:"mn" "c" "p" "mk" "mg" "pr" "fc" "op"}
+@container mlist (max-width:279.98px){
+  .mtable .mrow:not(.mlite){grid-template-columns:minmax(0,1fr);grid-template-areas:"mn" "c" "p" "mk" "mg" "pr" "fc"}
   .mtable .mfold>summary.mfavg{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "c" "p" "mk" "mg" "pr" "fc"}
 }
 @container mlist (min-width:1200px){
@@ -60,3 +61,6 @@
   .mtable .mrow span.num.t-g,.mtable .mrow span.num.t-y,.mtable .mrow span.num.t-r{padding-top:2px;padding-bottom:2px}
   .mtable .mrow:not(.mlite):not(.mcols) .cell::before,.mtable .mrow:not(.mlite):not(.mcols) span.num::before{margin-bottom:1px}
 }
+/* «Обсудить» — в строке сведений о блюде, а не отдельной строкой */
+.mtable .mrow .mn small .cmico{margin-left:6px;font-size:11px;padding:1px 7px}
+@media (pointer:fine){.mtable .mrow .mn small .cmico.lbl{min-height:20px}}

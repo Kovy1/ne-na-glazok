@@ -96,7 +96,15 @@ function bulkPlan(B){
   /* какая карта базы соответствует файлу: каждой карте — один файл, поэтому «14» и «14.1», разный вес и разные блюда с одним номером не склеиваются */
   var regT=B.got.map(function(g){return g.t&&g.t.rows.length&&String(g.t.dish||'').trim()?g.t:null;});
   B.got.forEach(function(g){if(g.t)g.t.breg=bulkReg(g.f);});
-  var asg=sameAssign(regT,function(t){return t.breg;});
+  var asg=sameAssign(regT,function(t){return t.breg;}),cl={};
+  /* файл лежит в папке региона, а карта общая: она подходит, если состав тот же или у блюда нет ТТК и на него претендует один файл; иначе, как и раньше, у региона своя карта */
+  var gen=regT.map(function(t,i){
+    if(!t||asg[i]||!t.breg)return'';
+    var id=findSameRecipe(t,'',false,'');
+    if(!id||findSameRecipe.loose||asg.indexOf(id)>-1)return'';
+    cl[id]=(cl[id]||0)+1;return id;
+  });
+  gen.forEach(function(id,i){if(id&&(ttkRowsSame(regT[i],S.recipes[id])||(specNoTtk(S.recipes[id])&&cl[id]===1)))asg[i]=id;});
   function step(){
     var end=Math.min(B.got.length,k+25);
     for(;k<end;k++){
@@ -106,12 +114,12 @@ function bulkPlan(B){
       if(!String(t.dish||'').trim()){probs.push({name:f.name,why:'не найдено название блюда («Наименование блюда:»)'});continue;}
       reg=bulkReg(f);
       same=asg[k];
-      if(same){
+      if(same&&(!specNoTtk(S.recipes[same])||ttkRowsSame(t,S.recipes[same]))){      /* файл с тем же составом, что в спецификации, собран программой до 103.8: это не ТТК */
         skips.push({name:f.name,as:S.recipes[same].name||''});
         if(!updSeen[same]){updSeen[same]=1;var u0=bulkTxtDiff(same,t,f);if(u0)upds.push(u0);}      /* из нескольких файлов одной карты берётся самый свежий */
         continue;
       }
-      twin=sameInRun(t,reg);
+      twin=same?null:sameInRun(t,reg);
       if(twin){dups.push({name:f.name,as:twin.f.name});continue;}
       rows=[];bad=0;
       t.rows.forEach(function(x){
@@ -136,7 +144,7 @@ function bulkPlan(B){
       if(!(Number(t.output)>0))warns.push({name:f.name,why:'не найден выход блюда'});
       else if(t.outTitle)warns.push({name:f.name,why:'выход '+fmtOut(t.output)+' взят из названия карты'});
       if(t.more)warns.push({name:f.name,why:'в карте несколько рецептур на разный вес: взята первая'});
-      cards.push({f:f,t:t,reg:reg,rows:rows,sig:ttkSig(t)});
+      cards.push({f:f,t:t,reg:reg,rows:rows,sig:ttkSig(t),into:same||''});
     }
     bulkMsg('busy','Сверяю с базой: '+Math.min(k,B.got.length)+' из '+B.got.length+'…');bulkPaint();
     if(k<B.got.length)return new Promise(function(ok){setTimeout(ok,0);}).then(step);
@@ -151,20 +159,26 @@ function bulkPlan(B){
     scheduleRender();
   });
 }
+/* файлы, для которых в базе есть блюдо без ТТК (из спецификации 1С), и «ТТК без блюда» — раздельно: вторые создаются только своей кнопкой */
+function bulkInto(P){return P.cards.filter(function(c){return c.into;});}
+function bulkFree(P){return P.cards.filter(function(c){return!c.into;});}
 /* 3. создание карт в этой базе и публикация пачками. Файлы .docx заново не грузятся: в облаке уже лежат оригиналы */
-function bulkApply(){
-  var B=S.sy.bulk,P=B&&B.plan;
-  if(!B||B.st!=='ready'||!P||!P.cards.length||S.sy.busy.send||!bulkOn())return;
+function bulkApply(into){
+  var B=S.sy.bulk,P=B&&B.plan,take=P?(into?bulkInto(P):bulkFree(P)):[],need={};
+  if(!B||B.st!=='ready'||!P||!take.length||S.sy.busy.send||!bulkOn())return;
   var idMap={},recIds=[],menuTouched=false,nCats=0;
-  B.st='apply';bulkMsg('busy','Создаю карты…');bulkPaint();
+  B.st='apply';bulkMsg('busy',into?'Привязываю ТТК…':'Создаю карты…');bulkPaint();
+  take.forEach(function(c){c.rows.forEach(function(r){if(r.ing.indexOf('n:')===0)need[r.ing.slice(2)]=1;});});
   P.nOrder.forEach(function(key){
+    if(!need[key])return;
     var n=P.newIngs[key],id=newId();
     S.ings[id]=normIng({name:n.name,p:0,f:0,c:0,kind:'estimate',source:'Добавлено из ТТК (загрузка из облака): значения КБЖУ не заполнены'});
     S.ings[id].aliases=[key];
     idMap['n:'+key]=id;queueSave('ingredients',id);
   });
-  P.cards.forEach(function(c){
-    var t=c.t,rf=t.ref,rid=newId(),reg=c.reg,tf={},k0,ref,rows,nm0,nb0,ni0,nrd;
+  take.forEach(function(c){
+    var t=c.t,rf=t.ref,old=c.into?S.recipes[c.into]:null,rid=old?c.into:newId(),reg=old?(old.reg||''):c.reg,tf={},k0,ref,rows,nm0,nb0,ni0,nrd;
+    if(c.into&&(!old||!specNoTtk(old)))return;
     rows=c.rows.map(function(r){
       var x=r.x,id=r.ing?(r.ing.indexOf('n:')===0?idMap[r.ing]:r.ing):'',nr={rid:newId(),ing:id,net:x.net,share:100,tname:x.name};
       if(r.skip&&!id)nr.skip=true;
@@ -174,6 +188,7 @@ function bulkApply(){
     });
     ref={label:'',p:null,f:null,c:null,kcal:null,tol:10,basis:'100'};
     if(rf)ref={label:'ТТК'+(t.number?' №'+t.number:'')+', раздел VII (значения из файла)',p:rf.p,f:rf.f,c:rf.c,kcal:rf.kcal,tol:10,basis:rf.basis};
+    if(old&&old.ttk)for(k0 in old.ttk)tf[k0]=old.ttk[k0];
     if(t.fields)for(k0 in t.fields)tf[k0]=t.fields[k0];
     if(t.number)tf.num=t.number;
     HDR_KEYS.forEach(function(k){if(tf[k]!==undefined)tf[k]=String(tf[k]==null?'':tf[k]).replace(/\s+/g,' ').trim();});
@@ -181,14 +196,15 @@ function bulkApply(){
       return{n:String(x.name).replace(/\s+/g,' ').trim(),m:x.mass>0?dnum(x.mass,3):'',a:(x.at>0&&rows[x.at-1])?rows[x.at-1].rid:''};
     }));
     tf.semiName='';tf.semiMass='';tf.semiAfter='0';
-    nm0=ttkName(t);
-    if(reg&&nameTaken(nm0))nm0=nm0+' · '+regionName(reg);
+    nm0=old?old.name:ttkName(t);
+    if(!old&&reg&&nameTaken(nm0))nm0=nm0+' · '+regionName(reg);
     var lblTaken=function(n){var kk=normKey(recLabel({name:n,reg:reg||undefined}));return Object.keys(S.recipes).some(function(i){return normKey(recLabel(S.recipes[i]))===kk;});};
-    if(nameTaken(nm0)||lblTaken(nm0)){nb0=nm0;ni0=2;while(nameTaken(nm0)||lblTaken(nm0))nm0=nb0+' ('+(ni0++)+')';}
+    if(!old&&(nameTaken(nm0)||lblTaken(nm0))){nb0=nm0;ni0=2;while(nameTaken(nm0)||lblTaken(nm0))nm0=nb0+' ('+(ni0++)+')';}
     nrd={name:nm0,output:t.output,rows:rows,ref:ref,ttk:tf};
     if(reg)nrd.reg=reg;
+    if(old)['sell','qty','aliases','op','cat','arch','pt','ds','pf'].forEach(function(k){if(old[k]!==undefined)nrd[k]=old[k];});
     S.recipes[rid]=normRecipe(nrd);
-    if(!layOn()&&c.f){
+    if(!layOn()&&c.f&&!S.recipes[rid].cat){
       var tt0=lyFileTitle(c.f),cid0=tt0?lyCatFor(tt0,true):'';
       if(cid0){S.recipes[rid].cat=cid0;menuTouched=true;nCats++;}
     }
@@ -204,7 +220,7 @@ function bulkApply(){
     if(n>40000){big.push(S.recipes[d.id].name);return false;}
     return true;
   });
-  B.made=recIds.length;B.big=big;B.newIng=P.nOrder.length;
+  B.made=into?0:recIds.length;B.tied=into?recIds.length:0;B.big=big;B.newIng=Object.keys(need).length;B.rest=into?bulkFree(P).length:0;
   S.sy.pt={};
   syPersist();renderAll();
   Promise.resolve(sel.length?sySend(true,sel,'imp',{guard:1,noDoc:1,light:1,chunk:100}):null).then(function(){
@@ -232,7 +248,7 @@ function bulkUpdApply(){
     u.diffs.forEach(function(d){r.ttk[d.k]=d.nw;});
     queueSave('recipes',u.rid);ids['rec|'+u.rid]=1;
   });
-  B.st='apply';B.upd=sel.length;B.made=0;B.newIng=0;B.big=[];bulkMsg('busy','Обновляю разделы…');bulkPaint();
+  B.st='apply';B.upd=sel.length;B.made=0;B.tied=0;B.rest=0;B.newIng=0;B.big=[];bulkMsg('busy','Обновляю разделы…');bulkPaint();
   dirty=syDirtyUi().filter(function(d){return ids[sySelKey(d)];});
   dirty=dirty.filter(function(d){
     var n=0;try{n=JSON.stringify(syCur(syCtx(),'rec',d.id).shared).length;}catch(e){n=0;}
@@ -314,9 +330,11 @@ function bulkInnerHtml(){
     +'<div class="btns"><button class="btn" data-act="bulkStop">Остановить</button></div>'+syMsgHtml('imp');
   if(B.st==='apply')return h+'<p class="hint" style="margin-top:0">Создаю карты и публикую пачками. Не закрывайте страницу, пока идёт публикация.</p>'+syMsgHtml('imp');
   if(B.st==='ready'&&P){
-    P.cards.forEach(function(c){var n=c.reg?regionName(c.reg):'Без региона';reg[n]=(reg[n]||0)+1;});
-    h+='<div class="sylist"><div class="syrow"><div class="syn"><b>К созданию: '+P.cards.length+' '+plural(P.cards.length,['карта','карты','карт'])+'</b>'
+    var ti=bulkInto(P),fr=bulkFree(P);
+    fr.forEach(function(c){var n=c.reg?regionName(c.reg):'Без региона';reg[n]=(reg[n]||0)+1;});
+    h+='<div class="sylist"><div class="syrow"><div class="syn"><b>К созданию: '+fr.length+' '+plural(fr.length,['карта','карты','карт'])+'</b>'
       +'<span class="sysub"> '+Object.keys(reg).map(function(n){return esc(n)+': '+reg[n];}).join(' · ')+'</span></div></div>'
+      +(ti.length?'<div class="syrow"><div class="syn"><b>Привязать к блюдам без ТТК: '+ti.length+'</b><span class="sysub"> (карта обновится из файла, цены и папка сохранятся, вторая карта не появится)</span></div></div>':'')
       +'<div class="syrow"><div class="syn">Новое сырьё без КБЖУ: <b>'+P.nOrder.length+'</b><span class="sysub"> (заведено нулями. После загрузки в «Базе сырья» одним нажатием объединяется с вашим похожим сырьём, остальное заполните вручную)</span></div></div>'
       +'<div class="syrow"><div class="syn">Уже есть в базе, пропущено: <b>'+P.skips.length+'</b></div></div>'
       +'<div class="syrow"><div class="syn">Тексты разделов отличаются от файла: <b>'+((P.upds||[]).length)+'</b><span class="sysub"> (технология, подача, срок хранения; рецептура и цены не меняются)</span></div></div>'
@@ -326,16 +344,18 @@ function bulkInnerHtml(){
     h+=bulkList('Замечания по картам (карты создадутся)',P.warns,function(x){return'<b>'+esc(x.name)+'</b> <span class="sysub">'+esc(x.why)+'</span>';},false);
     h+=bulkList('Новое сырьё без КБЖУ',P.nOrder.map(function(k){return P.newIngs[k];}),function(x){return'<b>'+esc(x.name)+'</b> <span class="sysub">в картах: '+x.cards+(x.guess?' · похоже на «'+esc(x.guess)+'»':'')+'</span>';},false);
     h+=bulkList('Дубли файлов (берётся более новый)',P.dups,function(x){return'<b>'+esc(x.name)+'</b> <span class="sysub">то же, что '+esc(x.as)+'</span>';},false);
+    h+=bulkList('Привязать к блюдам без ТТК',ti,function(c){return'<b>'+esc(c.f.name)+'</b> <span class="sysub">'+esc(recLabel(S.recipes[c.into]||{name:''}))+'</span>';},ti.length<=15);
+    h+=bulkList('ТТК без блюда: в базе такого блюда нет',fr,function(c){return'<b>'+esc(c.f.name)+'</b>';},ti.length>0&&fr.length<=15);
     h+=bulkUpdHtml(B);
     h+=bulkList('Уже есть в базе',P.skips,function(x){return'<b>'+esc(x.name)+'</b> <span class="sysub">'+esc(x.as)+'</span>';},false);
-    h+='<div class="btns" style="margin-top:12px">'+(P.cards.length?'<button class="btn primary" data-act="bulkGo">Создать и опубликовать: '+P.cards.length+'</button>':'')
+    h+='<div class="btns" style="margin-top:12px">'+(ti.length?'<button class="btn primary" data-act="bulkTie">Привязать ТТК к блюдам и опубликовать: '+ti.length+'</button>':'')+(fr.length?'<button class="btn'+(ti.length?'':' primary')+'" data-act="bulkGo">Создать и опубликовать: '+fr.length+'</button>':'')
       +'<button class="btn" data-act="bulkCopy">Скопировать список</button><button class="btn" data-act="bulkClose">Закрыть</button></div>'
       +'<p class="hint">Публикация идёт пачками по 100 позиций и ничего не заменяет в общей базе: если карта с таким названием там уже появилась, она останется у вас в «Мои изменения».</p>'+syMsgHtml('imp');
     return h;
   }
   if(B.st==='done'){
-    h+='<div class="sylist"><div class="syrow"><div class="syn"><b>'+(B.upd?'Обновлено карт: '+B.upd:'Создано карт: '+(B.made||0))+', опубликовано: '+(B.pub||0)+'</b>'
-      +(B.newIng?'<span class="sysub"> · нового сырья без КБЖУ: '+B.newIng+'</span>':'')+'</div></div></div>';
+    h+='<div class="sylist"><div class="syrow"><div class="syn"><b>'+(B.upd?'Обновлено карт: '+B.upd:(B.tied?'ТТК привязана к блюдам: '+B.tied:'Создано карт: '+(B.made||0)))+', опубликовано: '+(B.pub||0)+'</b>'
+      +(B.newIng?'<span class="sysub"> · нового сырья без КБЖУ: '+B.newIng+'</span>':'')+(B.rest?'<span class="sysub"> · ТТК без блюда: '+B.rest+', не созданы</span>':'')+'</div></div></div>';
     h+=bulkList('Не опубликованы (остались в «Мои изменения»)',B.left||[],function(x){return'<b>'+esc(x)+'</b>';},true);
     h+=bulkList('Слишком большие для одной ячейки таблицы',B.big||[],function(x){return'<b>'+esc(x)+'</b>';},true);
     if(P){
@@ -357,6 +377,7 @@ function bulkClick(act,b){
     case'bulkScan':bulkScan();return true;
     case'bulkStop':bulkStop();return true;
     case'bulkGo':bulkApply();return true;
+    case'bulkTie':bulkApply(true);return true;
     case'bulkUpd':bulkUpdApply();return true;
     case'bulkClose':bulkClose();return true;
     case'bulkCopy':if(S.sy.bulk)copyText(bulkText(S.sy.bulk),b);return true;

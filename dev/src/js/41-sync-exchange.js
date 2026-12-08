@@ -296,7 +296,7 @@ function syPull(auto,quick){
       syMsg('pull','err',S.sy.loadErr);if(auto)flash('Общая база не применена: копию ваших данных сохранить не удалось');scheduleRender();upBarUpdate();
       return;
     }
-    S.sy.loaded=true;S.sy.loadErr='';S.sy.backupErr='';S.sy.pullAt=Date.now();
+    S.sy.loaded=true;S.sy.loadErr='';S.sy.backupErr='';S.sy.pullAt=Date.now();upOkAt();
     if(!auto&&(n['new']||n.update||n.conflict||n['delete'])&&n.same){
       /* совпавшие позиции только связываются с общей базой, данные не меняются: делаем это сразу, чтобы они не висели в «Моих изменениях» */
       var r0=syApplyPlan(syCtx(),plan.filter(function(p){return p.state==='same';}),{});syPersist();
@@ -695,7 +695,7 @@ function syPubBarHtml(){
 /* очередь файлов: после публикации карты её .docx кладётся в библиотеку; если не получилось (связь, закрыли страницу), он остаётся в очереди и догружается сам */
 var syDocBusy=false,syDocAgain=false;
 function syDocEnq(ids){
-  ids.forEach(function(id){if(S.recipes[id]){var q=S.sy.dq[id]||{};q.n=0;q.err='';S.sy.dq[id]=q;}});
+  ids.forEach(function(id){if(S.recipes[id]&&!specNoTtk(S.recipes[id])){var q=S.sy.dq[id]||{};q.n=0;q.err='';S.sy.dq[id]=q;}});
   syPersist();
 }
 function syDocFlush(manual){

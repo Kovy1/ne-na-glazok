@@ -235,6 +235,7 @@ function onClick(e){
     case'ttkAlt':ttkAltPick(Number(b.getAttribute('data-i')),Number(b.getAttribute('data-k')));break;
     case'ttkCancel':(function(){var bk=S.ttk&&S.ttk.back;S.ttk=null;if(bk==='cloud'&&ttkCloudOn())S.tab='cloud';else if(bk==='home')S.ttkHome=true;renderAll();window.scrollTo(0,0);})();break;
     case'mFlt':S.mflt=b.getAttribute('data-f');renderAll();break;
+    case'mMorePg':if(!S.mmore)S.mmore={};S.mmore[b.getAttribute('data-k')]=Number(b.getAttribute('data-n'));$('#mList').innerHTML=mListHtml();if(uiRO())$$('#mList [data-edit]').forEach(function(x){x.disabled=true;});mStickFit();break;
     case'gpAsk':S.gpAsk='on';renderAll();break;
     case'gpAskOff':S.gpAsk='off';renderAll();break;
     case'gpCancel':S.gpAsk='';renderAll();break;
@@ -312,12 +313,12 @@ function onClick(e){
       id=b.closest('[data-rid]').getAttribute('data-rid');
       if(S.recipes[id]){
         if(syChef()){chefOpenTtk(id);break;}
-        if(syLimited()){setActive(id);S.tab='op1';renderAll();window.scrollTo(0,0);break;}
+        if(syLimited()){mPosKeep(id);setActive(id);S.tab='op1';renderAll();window.scrollTo(0,0);break;}
         S.cardTab='card';mOpenCard(id);
       }break;
     case'cabSeg':S.cabSeg=b.getAttribute('data-s')||'tasks';renderAll();window.scrollTo(0,0);break;
     case'hmGo':S.tab=b.getAttribute('data-t')||'menu';if(b.getAttribute('data-s')==='q5'){S.bsub='price';S.pview='q5';}else if(b.getAttribute('data-s'))S.cabSeg=b.getAttribute('data-s');if(!tabOk(S.tab))S.tab='menu';renderAll();window.scrollTo(0,0);break;
-    case'hmFilter':S.tab='menu';S.mflt=b.getAttribute('data-f')||'all';renderAll();window.scrollTo(0,0);break;
+    case'hmFilter':lsSet('kbzhu:mpos','');S.tab='menu';S.mflt=b.getAttribute('data-f')||'all';renderAll();window.scrollTo(0,0);break;
     case'mView':
       id=b.closest('[data-rid]').getAttribute('data-rid');
       if(S.recipes[id])tvOpen(id,b);
@@ -414,7 +415,7 @@ function onInput(e){
       setTtk(r,tk,t.value);ttkLive(r);return;
     case'mMoveSel':S.mmove=t.value;return;
     case'sxTarget':if(S.sx){S.sx.pt=t.value;S.sx.m=sxMatch(S.sx.items,S.sx.g,S.sx.pt);renderAll();}return;
-    case'mQ':S.mq=t.value;$('#mList').innerHTML=mListHtml();if(uiRO())$$('#mList [data-edit]').forEach(function(x){x.disabled=true;});return;
+    case'mQ':S.mq=t.value;$('#mList').innerHTML=mListHtml();mListTop();if(uiRO())$$('#mList [data-edit]').forEach(function(x){x.disabled=true;});return;
     case'mPrice':
       el=t.closest('.mrow');var mid=el.getAttribute('data-rid'),mr=S.recipes[mid];if(!mr)return;
       p=parseNum(t.value);t.classList.toggle('invalid',!p.ok);
@@ -663,6 +664,7 @@ function onChange(e){
       S.focusFk='rs:'+ri;renderAll();break;
     case'recsRem':
       var ri2=Number(t.closest('.trow').getAttribute('data-i'));if(S.recs&&S.recs.items[ri2])S.recs.items[ri2].remember=t.checked;break;
+    case'mFltS':S.mflt=t.value;renderAll();mListTop();break;
     case'mSort':S.msort=t.value;S.focusFk='msort';renderAll();break;
     case'aMetric':
       var abp=abPrefs();

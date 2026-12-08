@@ -747,6 +747,7 @@ function ttkHtml(){
   else if(t.sameId)notes.push(['warn','Расчёт этой ТТК уже есть'+(t.reg?' для региона «'+esc(regionName(t.reg))+'»':'')+': «'+esc(S.recipes[t.sameId].name)+'». Кнопка «Обновить расчёт» заменит его состав, значения протокола в блоке сверки сохранятся.']);
   else{
     var oth=findSameRecipe(t,t.reg||'',true);
+    if(!oth)notes.push(['warn','ТТК без блюда: в меню нет блюда с таким названием и номером. Само ничего не создаётся: новое блюдо появится, если нажать «Создать расчёт».']);
     if(oth){var orr=S.recipes[oth];notes.push(['good','Такая ТТК уже есть ('+(orr.reg&&regKnown(orr.reg)?'для региона «'+esc(regionName(orr.reg))+'»':'для всех регионов')+'). Будет создана отдельная ТТК'+(t.reg?' для региона «'+esc(regionName(t.reg))+'»':'')+', существующая не изменится.']);}
   }
   h+='<ul class="warns">'+notes.map(function(n){return'<li class="w-'+n[0]+'">'+n[1]+'</li>';}).join('')+'</ul>';

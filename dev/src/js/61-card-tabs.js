@@ -37,6 +37,7 @@ function cardHeadHtml(r){
   var num=ttkVal(r,'num'),m=NOPRICE?null:cardMoney(r),bits=[];
   if(num)bits.push('ТТК №'+esc(num));
   if(r.output>0)bits.push('выход '+fmtOut(r.output));
+  bits.push(ttkBadge(S.active,r));
   if(m&&m.cost!==null)bits.push('себестоимость <b class="num">'+money(m.cost)+' ₽</b>'+(m.ok?'':' <span class="muted">(неполная)</span>'));
   if(m&&m.sell)bits.push('цена <b class="num">'+money(m.sell)+' ₽</b>');
   if(m&&m.mg!==null)bits.push('маржа <b class="num">'+fmt(m.mg,1)+' %</b>');

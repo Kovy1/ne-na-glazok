@@ -77,7 +77,43 @@ function specWhoHtml(t){
   return h+'<p class="hint">'+(t.reg===''?'Карты, заведённые отдельно для региона или объекта, не изменятся.':'Карты других регионов и объектов, а также общие карты не изменятся. '+(t.pt?'Карта объекта показывается, когда он выбран вверху в поле «Точка».':'В этом регионе вместо общей карты будет своя.'))+'</p>';
 }
 function specNoTtk(r){return!!(r&&r.spec);}
-function specBadge(r){return specNoTtk(r)?'<span class="ttkno" title="Карта загружена из ресурсной спецификации 1С: документа ТТК нет">ТТК нет</span> ':'';}
+/* состояние ТТК блюда: 'no' — документа нет, 'pend' — документ у технолога на проверке, 'ok' — загружен.
+   Признак — документ, а не заполненные поля: карта создана или обновлена из .docx (итоговые строки и названия сырья из файла) либо принята в общую базу без отметки «ТТК нет» */
+function ttkDocIn(r){return!!(r&&r.ttk&&r.ttk.subs!==undefined&&r.rows.some(function(x){return x.tname;}));}
+var TTK_PX=null;
+function ttkPendIdx(){
+  var ctx=syCtx(),m=syMap(ctx,'rec'),sid={},ids={},fs=[],k;
+  if(S.mode!=='local'||!syLinked())return{ids:ids,fs:fs};
+  [S.sy.pend,S.sy.rework,S.sy.inbox,S.sy.inboxR].forEach(function(l){(l||[]).forEach(function(b){(b.items||[]).forEach(function(x){if(x.kind==='rec'&&x.json&&!x.json._del&&!x.json.nt)sid[x.sid]=1;});});});
+  for(k in m)if(sid[m[k].sid])ids[k]=1;
+  syFiles().forEach(function(f){if(f.kind==='pend')fs.push({f:f,k:syMatchKey(f.name),n:lyFileNum(f.name)});});
+  return{ids:ids,fs:fs};
+}
+function ttkState(id,r){
+  var m,px=TTK_PX||ttkPendIdx(),e;
+  r=r||S.recipes[id];
+  if(!r)return'ok';
+  if(px.ids[id])return'pend';
+  m=S.sy&&S.sy.map&&S.sy.map.rec[id];
+  if(!specNoTtk(r)){
+    if(m&&m.sent&&!(m.rev>0))return'pend';
+    if((m&&m.rev>0)||ttkDocIn(r))return'ok';
+  }
+  if(px.fs.length){
+    e={rk:syMatchKey(r.name),rf:lyFullNum(r),r:r};
+    if(px.fs.some(function(x){return(!x.f.reg||!r.reg||x.f.reg===r.reg)&&(x.k===e.rk&&(!x.n||!e.rf||x.n===e.rf)||lyStrong(e,x.k,x.n));}))return'pend';
+  }
+  return'no';
+}
+var TTK_ST={no:['ttkno','ТТК нет'],pend:['ttkno ttkpd','ТТК на проверке'],ok:['ttkok','ТТК загружена']};
+function ttkStTip(st,r){return st==='no'?(specNoTtk(r)?'Карта загружена из ресурсной спецификации 1С: документа ТТК нет':'Карта заполнена вручную: документа ТТК нет'):(st==='pend'?'Документ ТТК отправлен, технолог ещё не принял':'Документ ТТК загружен');}
+function ttkBadge(id,r){var st=ttkState(id,r);return'<span class="'+TTK_ST[st][0]+'" title="'+ttkStTip(st,r)+'">'+TTK_ST[st][1]+'</span>';}
+/* блюда меню без ТТК: одно число для фильтра, «Обзора» и списка */
+function ttkNoIds(){
+  TTK_PX=ttkPendIdx();
+  var l=visIds().filter(function(id){return!S.recipes[id].arch&&ttkState(id)==='no';});
+  TTK_PX=null;return l;
+}
 function specStart(P,file){
   var ing={};
   P.dishes.forEach(function(d){d.rows.forEach(function(x){
@@ -237,13 +273,12 @@ function specStripHtml(r){
     +' Загрузите файл ТТК (.docx), когда он будет готов, в том числе из «ТТК в облаке»: карта найдётся по номеру и названию и обновится.</span>'
     +'<button class="btn" data-act="specTtk" data-edit>Привязать ТТК (.docx)</button></div></section>';
 }
-function specNoTtkIds(){return visIds().filter(function(id){return specNoTtk(S.recipes[id])&&!S.recipes[id].arch;});}
 function specHomeHtml(){
-  var ids=specNoTtkIds();
+  var ids=ttkNoIds(),sp=ids.every(function(id){return specNoTtk(S.recipes[id]);});
   if(!ids.length)return'';
   ids.sort(function(a,b){return recLabel(S.recipes[a]).localeCompare(recLabel(S.recipes[b]),'ru');});
-  return'<details class="pgroup spnottk" id="specNoTtk"><summary>Нет ТТК: '+ids.length+' '+plural(ids.length,['блюдо','блюда','блюд'])+' загружено из спецификации</summary><p class="hint">Загрузите файл ТТК в карту блюда кнопкой «Привязать ТТК» или откройте ТТК из облака: карта найдётся по номеру.</p><div class="trows">'
-    +ids.map(function(id){return'<div class="trow" data-rid="'+esc(id)+'"><span class="tn">'+esc(recLabel(S.recipes[id]))+' '+specBadge(S.recipes[id])+'</span><button class="btn mini" data-act="specOpen" data-rid="'+esc(id)+'">Открыть</button></div>';}).join('')+'</div></details>';
+  return'<details class="pgroup spnottk" id="specNoTtk"><summary>Нет ТТК: '+ids.length+' '+plural(ids.length,['блюдо','блюда','блюд'])+(sp?' загружено из спецификации':'')+'</summary><p class="hint">Загрузите файл ТТК в карту блюда кнопкой «Привязать ТТК» или откройте ТТК из облака: карта найдётся по номеру.</p><div class="trows">'
+    +ids.map(function(id){return'<div class="trow" data-rid="'+esc(id)+'"><span class="tn">'+esc(recLabel(S.recipes[id]))+' '+ttkBadge(id,S.recipes[id])+'</span><button class="btn mini" data-act="specOpen" data-rid="'+esc(id)+'">Открыть</button></div>';}).join('')+'</div></details>';
 }
 function specClick(act,b){
   var t=S.spec,e,k=b.getAttribute('data-k');
@@ -282,4 +317,4 @@ function specPick(inp,v){
   e.edit=false;S.focusFk='sp:'+k;renderAll();
   return true;
 }
-try{window.kbzhuSpec={parse:specParse,start:specStart,S:S,apply:specApply,ingSt:specIngSt,vis:function(){return visIds();},bulk:bulkScan,bulkGo:bulkApply,pull:function(){return upPoll(true);},pub:function(){return sySend(true);},open:function(id){setActive(id);S.ttkHome=false;S.tab='calc';renderAll();}};}catch(e){}      /* для проверок */
+try{window.kbzhuSpec={parse:specParse,start:specStart,S:S,apply:specApply,ingSt:specIngSt,vis:function(){return visIds();},bulk:bulkScan,bulkGo:function(){bulkApply(bulkInto(S.sy.bulk.plan).length>0);},bulkNew:function(){bulkApply();},st:function(id){return ttkState(id);},xls:function(){return menuXlsxTable();},prn:function(id){TV.id=id;TV.rec=null;return tvPrintHtml(S.recipes[id],1);},files:function(){return syFilesLoad(true,true);},pull:function(){return upPoll(true);},pub:function(){return sySend(true);},open:function(id){setActive(id);S.ttkHome=false;S.tab='calc';renderAll();}};}catch(e){}      /* для проверок */

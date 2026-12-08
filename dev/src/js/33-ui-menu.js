@@ -178,13 +178,14 @@ function qFilter(list,recOf,q){
   return list.filter(function(x){var r=recOf(x);return String(r.name).toLowerCase().indexOf(q)>-1||String(ttkVal(r,'num')).toLowerCase().indexOf(q)>-1||(nq&&numKey(ttkVal(r,'num')).indexOf(nq)>-1);});
 }
 function menuVisible(items){
+  TTK_PX=ttkPendIdx();
   var q=(S.mq||'').trim().toLowerCase(),f=S.mflt||'all',key=S.msort||'name';
   if(NOPRICE){if(f!=='ds'&&f!=='nods'&&f!=='dsx'&&f!=='nottk')f='all';key='name';}
   if((f==='gpon'||f==='gpoff')&&!(gpAdmin()&&gpExp()))f='all';
   var out=items.filter(function(it){
     var m=it.m;
     if(f==='noprice'&&m.price!==null)return false;
-    if(f==='nottk'&&!specNoTtk(it.r))return false;
+    if(f==='nottk'&&ttkState(it.id,it.r)!=='no')return false;
     if(f==='below'&&!belowTarget(m))return false;
     if(f==='inc'&&m.complete)return false;
     if(f==='anom'&&!dishAnomaly(it.r,m))return false;
@@ -195,6 +196,7 @@ function menuVisible(items){
     if(f==='dsx'&&!dsExpired(dsOf(it.r)))return false;
     return true;
   });
+  TTK_PX=null;
   out=qFilter(out,function(it){return it.r;},q);
   var dir={cost:-1,price:-1,margin:1,markup:1}[key];
   out.sort(function(a,b){
@@ -225,7 +227,7 @@ function menuChipsHtml(items){
   var gx='',gn=0;
   if(gpAdmin()&&gpExp()){items.forEach(function(it){if(gpIs(it.id))gn++;});gx=chip('gpon','Показаны посетителям',gn)+chip('gpoff','Не показаны посетителям',n-gn);}
   var dn=0,de=0;items.forEach(function(it){var x=dsOf(it.r);if(dsValid(x))dn++;else if(x)de++;});
-  var tn=items.filter(function(it){return specNoTtk(it.r);}).length;if(tn||f==='nottk')gx=chip('nottk','Без ТТК',tn)+gx;
+  var tn=ttkNoIds().length;if(tn||f==='nottk')gx=chip('nottk','Без ТТК',tn)+gx;
   var dx=(dn||de)?chip('ds','Задекларировано',dn)+chip('nods','Без декларации',n-dn)+(de?chip('dsx','Срок декларации истёк',de):''):'';
   if(syLoading())return chip('all','Все',n)+gx;
   var an=items.filter(function(it){return dishAnomaly(it.r,it.m);}).length;
@@ -270,7 +272,7 @@ function mRowHtml(it){
   var r=it.r,m=it.m,id=it.id,fk='m:'+esc(id)+':',nm=String(r.name||'Без названия'),num=ttkVal(r,'num');
   var dis=m.cost===null?' disabled':'';
   var lsp=NOPRICE?sellEff(r,curRegion()):null;
-  var mn='<span class="mn"><b>'+esc(nm)+dsBadge(r)+'</b>'+cmIcoHtml(cmObjRec(id))+'<small>'+(num?'ТТК №'+esc(num)+' · ':'')+specBadge(r)+'выход '+dnum(r.output,2)+' г'+(rdOutCheck(r).length?' <span class="warnt" title="'+esc(rdOutCheck(r)[0].txt)+' Проверьте в «Готовности карт»: исправление подтверждает технолог.">⚠ проверьте выход</span>':'')+(lsp?' · цена продажи <b class="lsell">'+money(lsp)+' ₽</b>':'')+(!NOPRICE&&m.fc!==null?' · фудкост <span class="mfc'+(function(){var t=rowTones(m);return t&&t.fc?tcls(t.fc):'';})()+'">'+pctStr(m.fc)+' %</span>':'')+'</small>'
+  var mn='<span class="mn"><b>'+esc(nm)+dsBadge(r)+'</b>'+'<small>'+(num?'ТТК №'+esc(num)+' · ':'')+ttkBadge(id,r)+' · выход '+dnum(r.output,2)+' г'+(rdOutCheck(r).length?' <span class="warnt" title="'+esc(rdOutCheck(r)[0].txt)+' Проверьте в «Готовности карт»: исправление подтверждает технолог.">⚠ проверьте выход</span>':'')+(lsp?' · цена продажи <b class="lsell">'+money(lsp)+' ₽</b>':'')+(!NOPRICE&&m.fc!==null?' · фудкост <span class="mfc'+(function(){var t=rowTones(m);return t&&t.fc?tcls(t.fc):'';})()+'">'+pctStr(m.fc)+' %</span>':'')+cmIcoHtml(cmObjRec(id))+'</small>'
       +'</span>';
   var more=mMoreHtml(it,nm);
   if(NOPRICE)return'<div class="mrow mlite" data-rid="'+esc(id)+'">'+mn+''+mOpenBtn()+more+'</div>';
@@ -325,6 +327,7 @@ function mOpenBtn(){
 function mOpenCard(id){
   if(S.ttk){flash('Сначала закончите или отмените загрузку ТТК из файла');return;}
   if(S.newDraft&&S.newDraft!==id)ttkDropDraft();
+  mPosKeep(id);
   rvShow(id);
 }
 /* шеф-повар: из меню — к файлу ТТК этого блюда в облаке (расчётов ТТК у него нет): поиск по названию блюда, при неудаче по первым словам */
@@ -346,6 +349,7 @@ function chefPick(qs){
 function chefOpenTtk(id){
   var r=S.recipes[id],qs=r?chefQueries(r):[],q;
   if(!r)return;
+  mPosKeep(id);
   S.tab='cloud';S.sy.fshow=SY_PAGE;S.sy.fq=qs[0]||'';S.sy.cin=true;S.sy.creg=(r.reg&&regKnown(r.reg))?r.reg:null;S.sy.cdir='';   /* сразу внутри региона блюда */
   if(syFReady()){
     q=chefPick(qs);S.sy.fq=q;
@@ -423,24 +427,33 @@ function mAvgTitle(a,k){
 function mAvgCellsHtml(a){
   return M_AVG.map(function(x){return'<span class="'+mAvgCls(a,x[0])+'" data-label="'+x[1]+'" data-avg="'+x[0]+'" title="'+esc(mAvgTitle(a,x[0]))+'">'+mAvgTxt(a,x[0])+'</span>';}).join('')+'<span></span>';
 }
+/* длинный список (от 200 блюд): сначала 50 строк, заголовки всех папок видны сразу, дальше — «Показать ещё 50» в папке. Средние считаются по всем блюдам папки */
+var M_BIG=200,M_PG=50,M_FOLD={};
 function mFoldFill(el){
   var arr=[];
-  el.querySelectorAll('.mrow[data-rid]').forEach(function(row){var r=S.recipes[row.getAttribute('data-rid')];if(r)arr.push({r:r,m:finOf(r)});});
+  (M_FOLD[el.id.slice(3)]||[]).forEach(function(id){var r=S.recipes[id];if(r)arr.push({r:r,m:finOf(r)});});
   var a=mAvg(arr);
   M_AVG.forEach(function(x){
     var c=el.querySelector('summary [data-avg="'+x[0]+'"]');if(!c)return;
     c.textContent=mAvgTxt(a,x[0]);c.className=mAvgCls(a,x[0]);c.title=mAvgTitle(a,x[0]);
   });
 }
+function mPageHtml(key,arr,pg){
+  if(!pg.on)return arr.map(mRowHtml).join('');
+  var n=Math.min(arr.length,Math.max((S.mmore||{})[key]||0,pg.left));
+  pg.left=Math.max(0,pg.left-n);
+  return arr.slice(0,n).map(mRowHtml).join('')+(n<arr.length?'<div class="mmorebtn"><button type="button" class="btn" data-act="mMorePg" data-k="'+esc(key)+'" data-n="'+(n+M_PG)+'">Показать '+(n?'ещё ':'')+Math.min(M_PG,arr.length-n)+'</button><span class="sysub">показано '+n+' из '+arr.length+'</span></div>':'');
+}
 function mGroupsHtml(list){
-  var by={},none=[];
+  var by={},none=[],pg={on:list.length>=M_BIG,left:M_PG};M_FOLD={};
   list.forEach(function(it){var c=catOf(it.r);if(c)(by[c.id]||(by[c.id]=[])).push(it);else none.push(it);});
   var filtering=!!((S.mq||'').trim()||(S.mflt||'all')!=='all'),h='';
   function fold(key,title,own,subs){
     var arr=own.concat.apply(own,(subs||[]).map(function(x){return x.arr;})),cnt='<span class="sysub">'+arr.length+' '+plural(arr.length,['блюдо','блюда','блюд'])+'</span>';
+    M_FOLD[key]=arr.map(function(it){return it.id;});
     return'<details class="mfold" id="mf-'+esc(key)+'"'+(mFoldOpen(key)?' open':'')+'>'
       +(NOPRICE||!arr.length?'<summary><span class="mfh"><span class="mft">'+esc(title)+'</span>'+cnt+'</span></summary>':'<summary class="mfavg"><span class="mfh"><span class="mft">'+esc(title)+'</span>'+cnt+'</span>'+mAvgCellsHtml(mAvg(arr))+'</summary>')
-      +own.map(mRowHtml).join('')+(subs||[]).map(function(x){return fold(x.c.id,catShort(x.c),x.arr);}).join('')      /* сначала блюда самой папки, за ними подпапки */
+      +mPageHtml(key,own,mFoldOpen(key)?pg:{on:pg.on,left:0})+(subs||[]).map(function(x){return fold(x.c.id,catShort(x.c),x.arr);}).join('')      /* сначала блюда самой папки, за ними подпапки */
       +(arr.length||(subs&&subs.length)?'':'<p class="hint" style="margin:4px 0 10px">В папке пока нет блюд. Перенесите их из строки блюда или из блока «Папки меню».</p>')+'</details>';
   }
   var hide=filtering||layOn();
@@ -474,10 +487,60 @@ function mArchHtml(){
 }
 function mListHtml(){
   var items=menuItems(),list=menuVisible(items),cats=menuCats(),h='';
+  M_CNT={n:list.length,all:items.length};TTK_PX=ttkPendIdx();
   if(!list.length)h+='<p class="muted">'+(items.length?'Ничего не найдено. Измените поиск или фильтр.':'В меню нет блюд: все ТТК в архиве.')+'</p>';
-  else if(!cats.length)h+='<div class="mtable">'+mColsHtml()+list.map(mRowHtml).join('')+'</div>'+mHeadHtml();
+  else if(!cats.length)h+='<div class="mtable">'+mColsHtml()+mPageHtml('_all',list,{on:list.length>=M_BIG,left:M_PG})+'</div>'+mHeadHtml();
   else h+='<div class="mtable">'+mColsHtml()+mGroupsHtml(list)+'</div>'+mHeadHtml();
+  TTK_PX=null;
   return h+mBulkHtml(list.length)+mArchHtml();
+}
+/* липкая строка меню: поиск, фильтр, сколько найдено, папка, в которой сейчас список */
+var M_CNT={n:0,all:0},M_TICK=0;
+function mStickHtml(chips){
+  var o=[],re=/data-f="(\w+)" aria-pressed="(\w+)">([^<]*)</g,m;
+  while((m=re.exec(chips)))o.push('<option value="'+m[1]+'"'+(m[2]==='true'?' selected':'')+'>'+m[3]+'</option>');
+  return'<div class="mstick" id="mStick"><div class="mtools"><label class="field grow"><span class="lbl">Поиск по названию или номеру ТТК</span><input id="msearch" data-act="mQ" data-fk="msearch" autocomplete="off" value="'+esc(S.mq||'')+'" placeholder="Блюдо или № ТТК"></label>'
+    +(o.length>1?'<label class="field mfsel"><span class="lbl">Фильтр</span><select id="mFsel" data-act="mFltS" data-fk="mfsel">'+o.join('')+'</select></label>':'')+'</div>'
+    +'<div class="mctx"><span id="mFound" role="status"></span><span id="mNow"></span></div></div>';
+}
+function mFoundTxt(){var f=!!(S.mq||'').trim()||(S.mflt||'all')!=='all';return f?'Найдено: '+M_CNT.n+' из '+M_CNT.all:'Блюд: '+M_CNT.all;}
+function mStickTop(){var h=document.querySelector('header.top'),c=h&&getComputedStyle(h);return h&&c.position==='sticky'?(parseFloat(c.top)||0)+h.offsetHeight:0;}
+function mStickFit(){
+  var s=$('#mStick'),f=$('#mFound'),n=$('#mNow'),b,nm='',d=document.documentElement;
+  if(!s)return;
+  d.style.setProperty('--mTop',mStickTop()+'px');d.style.setProperty('--mStH',s.offsetHeight+'px');
+  if(f&&f.textContent!==mFoundTxt())f.textContent=mFoundTxt();
+  b=s.getBoundingClientRect().bottom+2;
+  $$('#mList .mfold').forEach(function(e){var r=e.getBoundingClientRect(),c;if(r.top<b&&r.bottom>b){c=catById(e.id.slice(3));nm=c?c.name:'Без папки';}});
+  if(n&&n.textContent!==nm)n.textContent=nm;
+}
+/* новый поиск или фильтр в глубине списка: показать его начало под липкой строкой */
+function mListTop(){
+  var l=$('#mList'),s=$('#mStick'),y;
+  if(!l||!s)return;
+  mStickFit();y=l.getBoundingClientRect().top-mStickTop()-s.offsetHeight-6;
+  if(y<0)window.scrollBy(0,y);
+}
+/* из карточки — туда же, откуда открыли: блюдо, его место на экране и раскрытые порции хранятся на этом устройстве */
+function mPosKeep(id){
+  var e=document.querySelector('#mList .mrow[data-rid="'+id+'"]');
+  if(S.tab!=='menu'||!e)return;
+  lsSet('kbzhu:mpos',JSON.stringify({id:id,top:Math.round(e.getBoundingClientRect().top),y:Math.round(window.scrollY),more:S.mmore||{},q:S.mq||'',f:S.mflt||'all',at:Date.now()}));
+}
+function mPosBack(){
+  var p=null,e;
+  try{p=JSON.parse(lsGet('kbzhu:mpos')||'null');}catch(x){}
+  if(!p||!$('#mList'))return;
+  lsSet('kbzhu:mpos','');
+  if(Date.now()-p.at>432e5)return;
+  if(!S.mq&&(S.mflt||'all')==='all'&&!S.mmore&&(p.q||p.f!=='all'||Object.keys(p.more||{}).length)){S.mq=p.q||'';S.mflt=p.f||'all';S.mmore=p.more||{};renderAll();}      /* страницу успели перезагрузить */
+  mStickFit();e=document.querySelector('#mList .mrow[data-rid="'+p.id+'"]');
+  if(e&&e.getClientRects().length)window.scrollBy(0,e.getBoundingClientRect().top-p.top);else window.scrollTo(0,p.y||0);
+  mStickFit();
+}
+function mStickStart(){
+  function t(){if(M_TICK||S.tab!=='menu')return;M_TICK=1;requestAnimationFrame(function(){M_TICK=0;mStickFit();});}
+  window.addEventListener('scroll',t,{passive:true});window.addEventListener('resize',t);
 }
 function mFoldersHtml(){
   if(layOn())return'';                      /* у не-технолога папки общие, их ведёт технолог */
@@ -684,7 +747,10 @@ function syFMenuSum(list){
   if(c.noprice)bits.push('без цены продажи: '+c.noprice);
   if(c.local)bits.push('не опубликовано: '+c.local);
   if(c.none)bits.push('нет в базе: '+c.none);
-  return'<p class="sysub" id="syFMenuSum" style="margin:10px 0 6px"><span class="mchk ok">✓ В меню</span> '+c.menu+' из '+n+(bits.length?' · '+bits.join(' · '):'')+'</p>';
+  var no=list.filter(function(x){return x.kind==='main'&&syFMenuState(x)==='none';});
+  var lst=no.length?'<details class="pgroup" id="syFNoDish"'+(S.sy.noDish?' open':'')+'><summary>ТТК без блюда · '+no.length+'</summary><p class="hint">Файл есть, блюда с таким названием и номером нет. Новое блюдо само не создаётся: откройте файл и решите, обновить похожую карту или создать отдельную.</p><div class="trows">'
+    +no.map(function(x){return'<div class="trow"><span class="tn">'+esc(x.name)+'</span></div>';}).join('')+'</div></details>':'';
+  return lst+'<p class="sysub" id="syFMenuSum" style="margin:10px 0 6px"><span class="mchk ok">✓ В меню</span> '+c.menu+' из '+n+(bits.length?' · '+bits.join(' · '):'')+'</p>';
 }
 /* что изменится: у каких блюд другая папка и у каких не задан регион (без изменений данных) */
 function lyPlan(){
@@ -761,7 +827,7 @@ function menuRefresh(){
   $$('#mList .mfold').forEach(function(el){if(el.querySelector('summary.mfavg'))mFoldFill(el);});
   mToneUi();
   if(k)k.innerHTML=menuKpiHtml(items);
-  if(c)c.innerHTML=menuChipsHtml(items);
+  if(c){c.innerHTML=menuChipsHtml(items);var fs=$('#mFsel'),i=0;if(fs&&document.activeElement!==fs)c.querySelectorAll('.chip').forEach(function(b){if(fs.options[i])fs.options[i++].textContent=b.textContent;});}
 }
 /* выгрузка меню в Excel: цена продажи, финансы и КБЖУ блюд, без состава (ингредиентов). Весь список меню региона, без учёта поиска и фильтра */
 function menuXlsxTable(){
@@ -772,6 +838,7 @@ function menuXlsxTable(){
   var cols=[
     ['Блюдо','text',250,function(x){return x.r.name||'Без названия';}],
     ['ТТК №','text',70,function(x){var n=String(ttkVal(x.r,'num')||'').trim();return n==='__'?'':n;}],
+    ['ТТК','text',110,function(x){return{no:'нет',pend:'на проверке',ok:'загружена'}[ttkState(x.id,x.r)];}],
     ['Папка','text',150,function(x){return(catOf(x.r)||{name:''}).name;}],
     ['Декларация о соответствии','text',200,function(x){var d=dsOf(x.r,g);return d?(d.n||'да, номер не указан')+(dsExpired(d)?' (срок истёк)':''):'';}],
     ['Декларация действует по','text',110,function(x){var d=dsOf(x.r,g);return d&&d.v?dsIsoRu(d.v):'';}],
@@ -790,7 +857,7 @@ function menuXlsxTable(){
   cols.push(['Ккал на порцию','int',90,function(x){return rd(x.k.portion.k,0);}]);
   [['Белки','p'],['Жиры','f'],['Углеводы','c']].forEach(function(n){cols.push([n[0]+' на 100 г, г','pct',90,function(x){return x.k.per100?rd(x.k.per100[n[1]],1):'';}]);});
   cols.push(['Ккал на 100 г','int',90,function(x){return x.k.per100?rd(x.k.per100.k,0):'';}]);
-  var rows=items.map(function(it){var x={r:it.r,m:it.m,k:compute(it.r,S.ings)};return cols.map(function(c){return c[3](x);});});
+  var rows=items.map(function(it){var x={id:it.id,r:it.r,m:it.m,k:compute(it.r,S.ings)};return cols.map(function(c){return c[3](x);});});
   var rn=regionName(g);
   return{name:'Меню',title:'Меню · регион «'+rn+'»',
     note:'Выгружено '+todayRu()+'. Блюд: '+items.length+'. '+(np?'Цены продажи региона «'+rn+'».':'Себестоимость по ценам сырья региона «'+rn+'», цена продажи этого региона.')+' Состав блюд (ингредиенты) не выгружается.',
@@ -806,14 +873,15 @@ function regSuffix(){return regionList().length>1?' ('+safeName(regionName(curRe
 function dsChipsLite(){
   var items=menuItems(),n=items.length,dn=0,de=0,f=S.mflt||'all';
   items.forEach(function(it){var x=dsOf(it.r);if(dsValid(x))dn++;else if(x)de++;});
-  if(!dn&&!de)return'';
+  var tn=ttkNoIds().length;
+  if(!dn&&!de&&!tn&&f!=='nottk')return'';
   function chip(k,l,c){return'<button class="chip" data-act="mFlt" data-f="'+k+'" aria-pressed="'+(f===k)+'">'+l+' · '+c+'</button>';}
-  return'<div class="chips" style="margin:10px 0 0">'+chip('all','Все',n)+chip('ds','Задекларировано',dn)+chip('nods','Без декларации',n-dn)+(de?chip('dsx','Срок декларации истёк',de):'')+'</div>';
+  return'<div class="chips" style="margin:10px 0 0">'+chip('all','Все',n)+(tn||f==='nottk'?chip('nottk','Без ТТК',tn):'')+(dn||de?chip('ds','Задекларировано',dn)+chip('nods','Без декларации',n-dn)+(de?chip('dsx','Срок декларации истёк',de):''):'')+'</div>';
 }
 function viewMenuLite(){
   return menuXlsxBtnHtml()+recsCardHtml()
     +'<p class="rgnote" style="margin-top:0">'+(syLinked()?'Закупочные цены и себестоимость для вашего кода не показываются. Цены продажи блюд видны, менять их может технолог или тер. управляющий.':'Закупочные цены и себестоимость закрыты. Чтобы открыть их, подключитесь на вкладке «Личный кабинет» с вашим кодом доступа. <button class="btn mini" data-act="syGoSync">Подключиться</button>')+'</p>'
-    +'<div class="tools" style="margin-top:12px"><label class="field grow"><span class="lbl">Поиск по названию или номеру ТТК</span><input id="msearch" data-act="mQ" data-fk="msearch" autocomplete="off" value="'+esc(S.mq||'')+'" placeholder="Например: котлета"></label></div>'+dsChipsLite()
+    +mStickHtml(dsChipsLite())+dsChipsLite()
     +mFoldersHtml()+dsPanelHtml()
     +'<div id="mList">'+mListHtml()+'</div>';
 }
@@ -831,7 +899,7 @@ function viewMenu(){
   var sortH='<label class="field w180" style="flex:0 0 190px"><span class="lbl">Сортировка</span><select data-act="mSort" data-fk="msort">'+[['name','По названию'],['cost','Сначала дорогие по себестоимости'],['price','Сначала дорогие по цене'],['margin','Сначала с низкой маржой'],['markup','Сначала с низкой наценкой']].map(function(x){return'<option value="'+x[0]+'"'+((S.msort||'name')===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label>';
 
   h=menuHeadHtml(items)+mTopBtnsHtml()+h;
-  h+='<div class="tools mtools" style="margin-top:14px"><label class="field grow"><span class="lbl">Поиск по названию или номеру ТТК</span><input id="msearch" data-act="mQ" data-fk="msearch" autocomplete="off" value="'+esc(S.mq||'')+'" placeholder="Поиск по названию или номеру ТТК"></label>'+'</div>'
+  h+=mStickHtml(menuChipsHtml(items))
     +'<div class="chips" id="mChips" style="margin-bottom:12px">'+menuChipsHtml(items)+'</div>'
     +'<details class="mextra" id="mExtra"'+(S.mExtra?' open':'')+'><summary>Дополнительные действия</summary><div class="mxbody">'+ex+sortH+menuToneHtml()+mFoldersHtml()+dsPanelHtml()+tbHtml()+'</div></details>'
     +'<div id="mList">'+mListHtml()+'</div>'

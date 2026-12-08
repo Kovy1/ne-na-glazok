@@ -31,6 +31,9 @@ pwsend
 pwgate
 pwapp
 pwswupd
+pwupd
+pwnottk
+pwmenu
 sync/t_gas_menu.js
 sync/t_gas_build.js
 sync/t_gas_arch.js

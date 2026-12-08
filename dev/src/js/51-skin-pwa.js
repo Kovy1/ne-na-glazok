@@ -93,7 +93,43 @@ function pwHintStart(){
   pwBarUpdate();
 }
 function pwaReady(reg){S.pwaReg=reg;S.pwaNew=true;upBarUpdate();}
-function pwaGo(){var r=S.pwaReg;S.pwaGo=true;if(r&&r.waiting)r.waiting.postMessage('skip');else location.reload();}
+function pwaGo(){var r=S.pwaReg;S.pwaGo=true;pwaTried(true);if(r&&r.waiting)r.waiting.postMessage('skip');else location.reload();}
+/* сборка воркера видна по имени его кеша (nng-<сборка>-<сумма>); номер версии — из сохранённой им страницы */
+function pwaSrv(){
+  if(typeof caches==='undefined')return Promise.resolve(null);
+  return caches.keys().then(function(ks){
+    var o=null;
+    ks.forEach(function(k){var m=/^nng-(\d{12})/.exec(k);if(m&&(!o||+m[1]>o.b))o={b:+m[1],k:k,v:''};});
+    if(!o||o.b<=appBuild())return o;
+    return caches.open(o.k).then(function(c){return c.match('./');}).then(function(r){return r?r.text():'';}).then(function(t){
+      var m=/APP_SHOW='([\d.]+)'/.exec(t),n=/window\.KBZHU_BUILD=(\d{12})/.exec(t);
+      if(m&&n&&+n[1]===o.b)o.v=m[1];
+      return o;
+    });
+  }).then(null,function(){return null;});
+}
+function pwaTried(set){try{if(set&&S.pwaSrv)sessionStorage.setItem('kbzhu:pwaTry',String(S.pwaSrv.b));return sessionStorage.getItem('kbzhu:pwaTry')||'';}catch(e){return'';}}
+/* страница старше воркера: обновляем сами; если уже перезагружались ради этой сборки, а страница прежняя — кнопка «Обновить принудительно» */
+function pwaCheck(){
+  return pwaSrv().then(function(o){
+    S.pwaSrv=o;
+    if(!o||!appBuild()||o.b<=appBuild()){upBarUpdate();return false;}
+    if(pwaTried()===String(o.b)){S.pwaStuck=true;S.pwaNew=true;upBarUpdate();return false;}
+    S.pwaNew=true;upBarUpdate();return true;
+  });
+}
+/* принудительно: сначала убеждаемся, что сеть отдаёт страницу, иначе копия без сети пропала бы. Данные на устройстве не трогаются */
+function pwaForce(){
+  if(S.pwaBusy)return;
+  S.pwaBusy=true;upBarUpdate();
+  fetch('./',{method:'HEAD',cache:'no-store'}).then(function(r0){      /* HEAD идёт мимо кеша воркера: ответ есть, только если есть сеть */
+    if(!r0.ok||!/html/.test(r0.headers.get('content-type')||''))throw new Error('page');
+    var r=S.pwaReg;if(r&&r.waiting)r.waiting.postMessage('skip');
+    return caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf('nng-')===0&&k!=='nng-fonts';}).map(function(k){return caches.delete(k);}));});
+  }).then(function(){location.reload();},function(){S.pwaBusy=false;upBarUpdate();flash('Нет связи с сайтом: сохранённая копия оставлена, повторите позже');});
+}
+function appVerTxt(v,b){return(v?v+', ':'')+'сборка '+b;}
+function appVerDiff(){var o=S.pwaSrv;return o&&o.b>appBuild()?'Вы видите версию '+appVerTxt(APP_SHOW,appBuild())+', на сервере '+appVerTxt(o.v,o.b)+'.':'';}
 /* идёт работа, которую перезагрузка прервала бы: поле в фокусе, открытая загрузка, обмен с базой, набранный, но не отправленный текст */
 function pwaHold(){
   var a=document.activeElement,t=a&&a.tagName,b=S.sy.busy||{},k=S.sy.bulk&&S.sy.bulk.st;
@@ -113,7 +149,7 @@ function pwaSoon(){
     if(Date.now()-free<1200)return;
     free=Infinity;
     try{sessionStorage.setItem(k,String(Date.now()));}catch(e){}
-    location.reload();
+    pwaTried(true);location.reload();
   },200);
 }
 function pwaStart(){
@@ -124,16 +160,19 @@ function pwaStart(){
     if(again)return;
     if(S.pwaGo){again=true;location.reload();return;}
     if(!had){had=true;return;}
-    again=true;S.pwaNew=true;upBarUpdate();pwaSoon();
+    again=true;S.pwaNew=true;upBarUpdate();pwaSrv().then(function(o){S.pwaSrv=o;upBarUpdate();pwaSoon();});
   });
   sw.register('sw.js').then(function(reg){
-    function chk(){try{reg.update().then(null,function(){});}catch(e0){}}
+    var at=0;
+    function chk(){if(Date.now()-at<900000)return;at=Date.now();try{reg.update().then(null,function(){});}catch(e0){}}      /* не чаще раза в 15 минут */
+    S.pwaReg=reg;pwaCheck().then(function(go){if(go&&!again){again=true;pwaSoon();}});
     function watch(w){if(w)w.addEventListener('statechange',function(){if(w.state==='installed'&&sw.controller)pwaReady(reg);});}
     if(reg.waiting&&sw.controller)pwaReady(reg);
     reg.addEventListener('updatefound',function(){watch(reg.installing);});
     setTimeout(chk,2500);
     document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});
-    setInterval(chk,600000);
+    window.addEventListener('focus',chk);
+    setInterval(chk,900000);
   },function(){});
 }
 function appHosted(){try{return/(^|\.)(googleusercontent|google)\.com$/.test(location.hostname);}catch(e){return false;}}
@@ -141,7 +180,8 @@ function appLink(){return pgSafeUrl(S.sy.cfg.url||syBakedUrl()||'');}
 function appBuildTxt(b){var m=/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(String(b||''));return m?syWhen(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])):'';}
 function appBarHtml(){
   var host=appHosted();
-  if(S.pwaNew)return'<div class="upbar app" role="alert"><div class="upt"><b>Вышла новая версия приложения, обновится само</b><span>Страница перезагрузится, когда вы закончите ввод. Чтобы не ждать, нажмите кнопку.</span></div><button class="btn big" data-act="pwaGo">Обновить</button></div>';
+  if(S.pwaNew&&S.pwaStuck)return'<div class="upbar app" role="alert"><div class="upt"><b>Версия не обновилась</b><span>'+appVerDiff()+' В течение 10 минут версия обновится сама. Если этого не произошло, нажмите кнопку: данные на устройстве сохранятся.</span></div><button class="btn big" data-act="pwaForce"'+(S.pwaBusy?' disabled':'')+'>'+(S.pwaBusy?'Обновляю…':'Обновить принудительно')+'</button></div>';
+  if(S.pwaNew)return'<div class="upbar app" role="alert"><div class="upt"><b>Вышла новая версия приложения, обновится само</b><span>'+(appVerDiff()?appVerDiff()+' ':'')+'Страница перезагрузится, когда вы закончите ввод. Чтобы не ждать, нажмите кнопку.</span></div><button class="btn big" data-act="pwaGo">Обновить</button></div>';
   if(appNew())return'<div class="upbar app" role="alert"><div class="upt"><b>Вышла новая версия приложения</b><span>'+(host?'Нажмите кнопку: страница загрузится заново.':'Откройте её по ссылке и войдите по коду. Неотправленные изменения сначала отправьте.')+'</span></div><button class="btn big" data-act="upApp">'+(host?'Обновить приложение':'Открыть новую версию')+'</button></div>';
   /* v103.3: полоса «На ссылке лежит прежняя версия приложения» убрана по просьбе технолога; сверка версий осталась в «Личный кабинет» → «Страница по ссылке» */
   return'';
@@ -164,8 +204,16 @@ function gsBarHtml(){
   if(!gsOld())return'';
   return'<div class="upbar rev" role="alert"><div class="upt"><b>Скрипт в таблице устарел: версия '+(Number(S.sy.info.v)||0)+', новая — '+syGasVer()+'</b><span>Скопируйте новый скрипт, вставьте его вместо старого в Apps Script таблицы и разверните заново: «Развернуть» → «Управление развёртываниями» → «Новая версия». Данные не пострадают.</span></div><button class="btn big" data-act="gsCopy">Скопировать скрипт</button><button class="btn" data-act="gsLater">Позже</button></div>';
 }
+/* без связи: на какой момент общая база на этом устройстве */
+function upOkAt(){lsSet('kbzhu:okAt',String(Date.now()));}
+function upOffHtml(){
+  var at=Number(lsGet('kbzhu:okAt'))||0;
+  if(S.mode!=='local'||!syLinked()||guestOn()||S.sy.backupErr||!at||!(navigator.onLine===false||S.sy.loadErr))return'';
+  return'<div class="upoff" role="status">Нет связи: данные на '+esc(upDt(at))+'</div>';
+}
+function upDt(ms){var d=new Date(ms);function z(n){return(n<10?'0':'')+n;}return z(d.getDate())+'.'+z(d.getMonth()+1)+'.'+d.getFullYear()+', '+z(d.getHours())+':'+z(d.getMinutes());}
 function upBarHtml(){
-  var n=upNeed(),h=appBarHtml();
+  var n=upNeed(),h=appBarHtml()+upOffHtml();
   if(S.sy.upBusy)return'<div class="upbar" role="status"><div class="upt"><b>Обновляю…</b></div></div>';
   if(S.sy.busy.send||S.sy.busy.pull)return'';
   h+=gsBarHtml();
@@ -197,7 +245,7 @@ function upPoll(force){
   S.sy.upAt=Date.now();
   return syGet({a:'ping'},20000).then(function(i){
     var tasks=[],pn=Number(i.pending)||0;
-    S.sy.info=i;
+    S.sy.info=i;if(Number(i.rev)<=Number(S.sy.cfg.rev||0))upOkAt();
     if(pn!==S.sy.pendN){S.sy.pendN=pn;tasks.push(syGet({a:'pending'}).then(function(d){S.sy.pend=d.batches;S.sy.rework=d.rework||[];}));}
     if(syAdmin()&&syFilesOn()&&typeof i.fv==='number'&&S.sy.fvKnown!==undefined&&i.fv!==S.sy.fvKnown)tasks.push(syFilesLoad(true,true));
     if(syPhOn()&&typeof i.phv==='number'&&i.phv!==S.sy.phv)tasks.push(syPhSync());
@@ -250,7 +298,7 @@ function upReview(){
 }
 function upStart(){
   var bar=$('#upBar');
-  if(bar)bar.addEventListener('click',function(e){var b=e.target.closest('button[data-act]'),a;if(!b)return;a=b.getAttribute('data-act');if(a==='upGo')upGo();else if(a==='hdBack')syHoldBack();else if(a==='hdAsk'){S.sy.holdAsk=true;upBarUpdate();}else if(a==='hdNo'){S.sy.holdAsk=false;upBarUpdate();}else if(a==='hdDrop')syHoldDrop();else if(a==='upReview')upReview();else if(a==='upApp')upApp();else if(a==='pwaGo')pwaGo();else if(a==='upPg')upPg();else if(a==='gsCopy')copyText(SY_GAS,b);else if(a==='gsLater'){S.sy.gsLater=true;upBarUpdate();}});
+  if(bar)bar.addEventListener('click',function(e){var b=e.target.closest('button[data-act]'),a;if(!b)return;a=b.getAttribute('data-act');if(a==='upGo')upGo();else if(a==='pwaForce')pwaForce();else if(a==='hdBack')syHoldBack();else if(a==='hdAsk'){S.sy.holdAsk=true;upBarUpdate();}else if(a==='hdNo'){S.sy.holdAsk=false;upBarUpdate();}else if(a==='hdDrop')syHoldDrop();else if(a==='upReview')upReview();else if(a==='upApp')upApp();else if(a==='pwaGo')pwaGo();else if(a==='upPg')upPg();else if(a==='gsCopy')copyText(SY_GAS,b);else if(a==='gsLater'){S.sy.gsLater=true;upBarUpdate();}});
   gmInit();skinStart();
   document.addEventListener('keydown',function(){S.keyAt=Date.now();},true);document.addEventListener('input',function(){S.keyAt=Date.now();},true);
   setTimeout(function(){upPoll(true);},4500);

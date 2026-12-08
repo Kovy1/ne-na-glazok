@@ -14,7 +14,7 @@ $('#tabs').addEventListener('click',function(e){
   if(S.tab==='base'&&b.getAttribute('data-bsub')){S.bsub=b.getAttribute('data-bsub')==='price'?'price':'kbzhu';lsSet('kbzhu:bsub',S.bsub);if(S.bsub==='price'&&S.pview==='tbl'&&b.id==='tabPx'){S.pview='an';lsSet('kbzhu:pview','an');}}   /* «Цены и динамика» и «Сырьё и КБЖУ» — две части базы сырья */
   if(S.tab==='calc'&&!tabOk('calc')&&ttkCloudOn())S.tab='cloud';          /* шеф-повару расчёт не нужен: у него «ТТК» открывает сразу облако */
   if(S.tab==='calc'){ttkDropDraft();S.ttkHome=true;}
-  renderAll();
+  renderAll();if(S.tab==='menu')mPosBack();
   if(S.tab==='sync')syOnOpen();else if(S.tab==='calc'||S.tab==='cloud')syFilesLoad(false);
   else if(S.tab==='fc')fcLoad();
   else if(S.tab==='fc')fcLoad();
@@ -48,10 +48,12 @@ $('#view').addEventListener('toggle',function(e){
   else if(id&&id.indexOf('c1g-')===0){if(S.c1&&S.c1.open)S.c1.open[id.slice(4)]=e.target.open;}
   else if(id==='c1PasteBox')S.c1Paste=e.target.open;
   else if(id==='mFolders')S.mfOpen=e.target.open;
+  else if(id==='syFNoDish')S.sy.noDish=e.target.open;
   else if(id==='mTone')S.mtOpen=e.target.open;
   else if(id==='mArch')S.marchOpen=e.target.open;
   else if(id&&id.indexOf('mf-')===0){
     if(!S.mclosed)S.mclosed={};
+    if(e.target.open&&S.mclosed[id.slice(3)]){var pb=e.target.querySelector(':scope>.mmorebtn [data-act="mMorePg"]');if(pb&&pb.getAttribute('data-n')===String(M_PG)){delete S.mclosed[id.slice(3)];pb.click();}}
     if(e.target.open)delete S.mclosed[id.slice(3)];else S.mclosed[id.slice(3)]=true;
     lsSet('kbzhu:mclosed',JSON.stringify(S.mclosed));
   }
@@ -169,4 +171,5 @@ function init(){
 init();
 pwaStart();
 pwHintStart();
+mStickStart();
 relStart();

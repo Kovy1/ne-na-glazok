@@ -119,6 +119,7 @@ function hmAttention(h){
   row(h.noOut,'ТТК без выхода порции','hmGo','','Открыть меню');
   /* неполная себестоимость и цены продажи — в «Где теряются деньги» */
   row(h.noKbzhu,'КБЖУ не рассчитано полностью','hmGo','','Открыть меню');
+  row(ttkNoIds().length,'Блюда без ТТК','hmFilter','nottk','Показать');
   if(syAdmin()&&syLinked()&&S.sy.info&&S.sy.info.pending)l.push('<li><span>Ждут проверки технолога</span><button class="btn mini" data-act="hmGo" data-t="sync">'+S.sy.info.pending+' · Открыть</button></li>');
   if(syInboxOn()&&S.sy.inbox&&S.sy.inbox.length)l.push('<li><span>Возвращено на доработку</span><button class="btn mini" data-act="hmGo" data-t="sync">'+S.sy.inbox.length+' · Открыть</button></li>');
   return l.length?'<ul class="hmatt">'+l.join('')+'</ul>':'<p class="hmok">✓ Замечаний к данным нет.</p>';

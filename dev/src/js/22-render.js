@@ -242,6 +242,7 @@ function renderAll(){
   if(typeof roleBarHtml==='function')v.insertAdjacentHTML('afterbegin',roleBarHtml());      /* v103: «Только просмотр», плашка редактора, обсуждения */
   if(syMgr()&&S.tab==='base'&&S.pview&&S.pview!=='tbl')$$('#view [data-edit]').forEach(function(el){el.disabled=true;});      /* тер. управляющий: «Цены и динамика» только просмотр */
   if(S.tab==='base'&&S.bsub==='price'&&(S.pview==='an'||S.pview==='obj'))pChartsDraw();
+  if(S.tab==='menu')mStickFit();
   restoreFocus(keep);
 }
 
