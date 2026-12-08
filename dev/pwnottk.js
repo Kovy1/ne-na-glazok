@@ -38,7 +38,7 @@ const SRC = process.argv[2] || 'kbzhu.html', errs = [], sleep = ms => new Promis
   console.log('2 OK: заполненные поля не меняют состояние; 360, 390, 430 и 844x390 без прокрутки вбок');
   await T.click('#mList .mrow[data-rid="' + id + '"] [data-act="mOpen"], #mList .mrow[data-rid="' + id + '"] .mmore>summary'); await sleep(200);
   if (!await T.$('.specstrip')) await T.click('#mList .mrow[data-rid="' + id + '"] .mpop [data-act="mOpen"]'); await T.waitForSelector('.specstrip');
-  assert.ok(/ТТК нет/.test(await T.innerText('#view'))); if (SHOT) await T.screenshot({ path: SHOT + '/ttk-card.png' });
+  assert.ok(/ТТК нет/.test(await T.innerText('#view'))); if (SHOT) { await T.evaluate(() => scrollBy(0, document.querySelector('.cmeta').getBoundingClientRect().top - 220)); await sleep(300); await T.screenshot({ path: SHOT + '/ttk-card.png' }); }
   // один .docx: обновляется та же карта; повторно — тоже
   for (let k = 0; k < 2; k++) {
     await T.setInputFiles('#ttkFile', 'fixtures/spec/ttk381.docx'); await T.waitForSelector('#ttkCard'); assert.ok((await T.innerText('#ttkCard')).includes('Обновить расчёт')); await T.click('#ttkCard [data-act="ttkCreate"]'); await sleep(400);
