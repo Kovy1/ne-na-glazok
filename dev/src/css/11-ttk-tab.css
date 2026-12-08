@@ -45,7 +45,7 @@ textarea.prose{font-family:var(--font-ui);font-size:14px;line-height:1.5}
 .vii b{font-weight:600}
 @media (max-width:640px){.trw.thead{display:none}.trw,.trw.cst{grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) 32px;grid-template-areas:"n sel sel x" ". nm nm nm" ". gr nt .";gap:6px;padding:10px 0}.trw.cst{grid-template-areas:"n sel sel x" ". nm nm nm" ". gr nt ." ". cs cs cs"}.trw .cs{text-align:left;grid-area:cs}.trw .cs::before{display:block;content:attr(data-label);font:11px var(--font-ui);color:var(--ink-2);margin-bottom:2px}.trw .n{grid-area:n}.trw .nm{grid-area:nm}.trw .sel{grid-area:sel}.trw .gr{grid-area:gr}.trw .nt{grid-area:nt}.trw .x{grid-area:x}.trw .cell::before{display:block;content:attr(data-label);font:11px var(--font-ui);color:var(--ink-2);margin-bottom:2px}.fgrid > .w120,.fgrid > .w150,.fgrid > .w180{flex:1 1 140px}}
 @media (max-width:640px){.trw .altsub{padding-left:22px}.trw .altrow{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) 28px;grid-template-areas:"l n n x" ". g t .";gap:6px}.trw .altrow .alt-l{grid-area:l}.trw .altrow [data-act="altName"]{grid-area:n}.trw .altrow [data-act="altGross"]{grid-area:g}.trw .altrow [data-act="altNet"]{grid-area:t}.trw .altrow .x{grid-area:x}}
-.mrow{display:grid;grid-template-columns:minmax(0,1.7fr) 112px 108px 84px 84px 84px 78px 120px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.mrow{display:grid;grid-template-columns:minmax(0,1.7fr) 112px 108px 84px 84px 84px 78px 120px;gap:6px;align-items:center;padding:3px 0;border-top:1px solid var(--line)}
 .mrow.mlite{grid-template-columns:minmax(0,1fr) auto}
 .mact{display:flex;gap:6px;justify-content:flex-end}
 .btn.mini.ico{padding:4px 8px;line-height:0}
@@ -54,7 +54,7 @@ textarea.prose{font-family:var(--font-ui);font-size:14px;line-height:1.5}
 .mrow.mhead{border-top:0;padding:0 0 5px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
 .mrow .r{text-align:right}
 .mrow .mn{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
-.mrow .mn small{color:var(--ink-2);font-size:12px}
+.mrow .mn small{color:var(--ink-2);font-size:11px;line-height:1.3}
 .mrow .mn small .lsell{color:var(--ink);font-weight:600}
 .bkbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:9px 12px;margin:0 0 14px;border:1px solid var(--line);border-radius:10px;background:var(--accent-soft);color:var(--ink);font-size:13px}
 .bkbar.warn{background:var(--warn-soft)}

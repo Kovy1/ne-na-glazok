@@ -78,16 +78,16 @@ p.cmsg.warn{color:var(--warn)}
 .syhow{margin:8px 0 12px;padding-left:20px;font-size:14px;line-height:1.5;max-width:75ch}
 .syhow li{margin-bottom:4px}
 .sylist{margin-top:10px}
-.mfold{margin-top:18px}
+.mfold{margin-top:10px}
 .mfold:first-of-type{margin-top:8px}
-.mfold > summary{cursor:pointer;display:flex;gap:10px;align-items:center;padding:9px 12px;margin-bottom:2px;font-weight:700;font-size:15px;list-style:none;background:var(--surface-2);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px}
+.mfold > summary{cursor:pointer;display:flex;gap:10px;align-items:center;padding:6px 10px;margin-bottom:2px;font-weight:700;font-size:15px;list-style:none;background:var(--surface-2);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px}
 .mfold > summary::-webkit-details-marker{display:none}
 .mfold > summary .mfh{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto}
 .mfold > summary .mft{min-width:0;overflow-wrap:anywhere}
 .mfold > summary .mfh::before{content:'';flex:0 0 7px;height:7px;border-right:2px solid var(--ink-2);border-bottom:2px solid var(--ink-2);transform:rotate(-45deg);transition:transform .15s}
 .mfold[open] > summary .mfh::before{transform:rotate(45deg)}
 .mfold > summary .sysub{font-weight:400;margin-left:auto}
-.mfold > summary.mfavg{display:grid;grid-template-columns:minmax(0,1.7fr) 112px 108px 84px 84px 84px 78px 120px;gap:8px;padding-right:0}
+.mfold > summary.mfavg{display:grid;grid-template-columns:minmax(0,1.7fr) 112px 108px 84px 84px 84px 78px 120px;gap:6px;padding-right:0}
 .mfold > summary.mfavg .sysub{margin-left:4px;white-space:nowrap}
 .mfold > summary.mfavg .num{font:600 14px var(--font-num);text-align:right;font-variant-numeric:tabular-nums;cursor:help}
 .mfold > summary.mfavg .num::before{content:'ср.';font:400 11px var(--font-ui);color:var(--ink-2);margin-right:5px}
@@ -168,7 +168,7 @@ p.cmsg.warn{color:var(--warn)}
 .mfrow.mfsub{margin-left:18px;padding-left:12px;border-left:2px solid var(--line)}
 .mfrow .mfpar{flex:0 1 190px}
 .mfbtns{flex-wrap:wrap}
-:root .mtable .mfold .mfold.mfold.mfold{margin:8px 0 0 16px}
+:root .mtable .mfold .mfold.mfold.mfold{margin:5px 0 0 16px}
 .mfold .mfold > summary{font-size:14px;border-left-width:2px}
 .gmcat.gmsubc{margin:12px 0 2px 12px}
 @media (max-width:640px){:root .mtable .mfold .mfold.mfold.mfold{margin-left:8px}.mfrow.mfsub{margin-left:6px;padding-left:8px}}

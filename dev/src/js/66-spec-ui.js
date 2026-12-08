@@ -77,6 +77,7 @@ function specWhoHtml(t){
   return h+'<p class="hint">'+(t.reg===''?'Карты, заведённые отдельно для региона или объекта, не изменятся.':'Карты других регионов и объектов, а также общие карты не изменятся. '+(t.pt?'Карта объекта показывается, когда он выбран вверху в поле «Точка».':'В этом регионе вместо общей карты будет своя.'))+'</p>';
 }
 function specNoTtk(r){return!!(r&&r.spec);}
+function specBadge(r){return specNoTtk(r)?'<span class="ttkno" title="Карта загружена из ресурсной спецификации 1С: документа ТТК нет">ТТК нет</span> ':'';}
 function specStart(P,file){
   var ing={};
   P.dishes.forEach(function(d){d.rows.forEach(function(x){
@@ -242,7 +243,7 @@ function specHomeHtml(){
   if(!ids.length)return'';
   ids.sort(function(a,b){return recLabel(S.recipes[a]).localeCompare(recLabel(S.recipes[b]),'ru');});
   return'<details class="pgroup spnottk" id="specNoTtk"><summary>Нет ТТК: '+ids.length+' '+plural(ids.length,['блюдо','блюда','блюд'])+' загружено из спецификации</summary><p class="hint">Загрузите файл ТТК в карту блюда кнопкой «Привязать ТТК» или откройте ТТК из облака: карта найдётся по номеру.</p><div class="trows">'
-    +ids.map(function(id){return'<div class="trow" data-rid="'+esc(id)+'"><span class="tn">'+esc(recLabel(S.recipes[id]))+'</span><button class="btn mini" data-act="specOpen" data-rid="'+esc(id)+'">Открыть</button></div>';}).join('')+'</div></details>';
+    +ids.map(function(id){return'<div class="trow" data-rid="'+esc(id)+'"><span class="tn">'+esc(recLabel(S.recipes[id]))+' '+specBadge(S.recipes[id])+'</span><button class="btn mini" data-act="specOpen" data-rid="'+esc(id)+'">Открыть</button></div>';}).join('')+'</div></details>';
 }
 function specClick(act,b){
   var t=S.spec,e,k=b.getAttribute('data-k');

@@ -50,7 +50,8 @@ function appSrvBuild(){var d=guestOn()?GM.d:S.sy.info;return(d&&typeof d.pgb==='
 function appNew(){var b=appBuild(),v=appSrvBuild();return!appPwa()&&b>0&&v>b;}
 function appOld(){var b=appBuild(),i=S.sy.info;return!appPwa()&&b>0&&S.mode==='local'&&syLinked()&&syAdmin()&&!!i&&typeof i.pgb==='number'&&Number(i.pga)>0&&i.pgb<b;}
 /* ----- приложение на постоянном адресе (GitHub Pages): кеш, мгновенное открытие, тихое обновление; включается только в сборке для хостинга ----- */
-function appPwa(){return typeof window!=='undefined'&&window.KBZHU_PWA===1;}
+/* релизная страница на обычном сайте — тоже приложение с кешем. «Страница по ссылке» (Google) и скачанный файл — нет: воркера там нет, о новой версии сообщает appNew */
+function appPwa(){return typeof window!=='undefined'&&(window.KBZHU_PWA===1||(window.KBZHU_RELEASE===1&&/^https?:$/.test(location.protocol)&&!appHosted()));}
 /* подсказка «Открыть как приложение»: только в версии по постоянному адресу и пока она открыта во вкладке браузера.
    Это не установка программы: браузер создаёт ярлык, который открывает страницу в своём окне без вкладок и адресной строки */
 var pwDef=null,pwHelp=false,pwGone=false,pwLast='';
@@ -93,10 +94,38 @@ function pwHintStart(){
 }
 function pwaReady(reg){S.pwaReg=reg;S.pwaNew=true;upBarUpdate();}
 function pwaGo(){var r=S.pwaReg;S.pwaGo=true;if(r&&r.waiting)r.waiting.postMessage('skip');else location.reload();}
+/* идёт работа, которую перезагрузка прервала бы: поле в фокусе, открытая загрузка, обмен с базой, набранный, но не отправленный текст */
+function pwaHold(){
+  var a=document.activeElement,t=a&&a.tagName,b=S.sy.busy||{},k=S.sy.bulk&&S.sy.bulk.st;
+  if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT'||(a&&a.isContentEditable))return true;
+  if(S.c1||S.price||S.sales||S.recs||S.sx||S.spec||S.ttk||S.sy.upBusy||S.sy.autoBusy||(k&&k!=='done')||savesPending())return true;
+  if(Object.keys(b).some(function(x){return b[x];}))return true;
+  return[].some.call(document.querySelectorAll('textarea,input:not([data-act]):not([type]),input:not([data-act])[type="text"],input:not([data-act])[type="password"]'),function(e){return e.value!==e.defaultValue&&e.getClientRects().length>0;});
+}
+/* перезагрузка через 1,2 с после того, как человек закончил; не чаще раза в минуту, дальше — кнопкой */
+function pwaSoon(){
+  var free=0,k='kbzhu:pwaAt',last=0;
+  try{last=Number(sessionStorage.getItem(k))||0;}catch(e){}
+  if(Date.now()-last<60000)return;
+  setInterval(function(){
+    if(pwaHold()){free=0;return;}
+    if(!free)free=Date.now();
+    if(Date.now()-free<1200)return;
+    free=Infinity;
+    try{sessionStorage.setItem(k,String(Date.now()));}catch(e){}
+    location.reload();
+  },200);
+}
 function pwaStart(){
   var sw=(typeof navigator!=='undefined')?navigator.serviceWorker:null,again=false;
   if(!appPwa()||!sw)return;
-  sw.addEventListener('controllerchange',function(){if(S.pwaGo&&!again){again=true;location.reload();}});
+  var had=!!sw.controller;      /* первый запуск воркера — не обновление */
+  sw.addEventListener('controllerchange',function(){
+    if(again)return;
+    if(S.pwaGo){again=true;location.reload();return;}
+    if(!had){had=true;return;}
+    again=true;S.pwaNew=true;upBarUpdate();pwaSoon();
+  });
   sw.register('sw.js').then(function(reg){
     function chk(){try{reg.update().then(null,function(){});}catch(e0){}}
     function watch(w){if(w)w.addEventListener('statechange',function(){if(w.state==='installed'&&sw.controller)pwaReady(reg);});}
@@ -112,7 +141,7 @@ function appLink(){return pgSafeUrl(S.sy.cfg.url||syBakedUrl()||'');}
 function appBuildTxt(b){var m=/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(String(b||''));return m?syWhen(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])):'';}
 function appBarHtml(){
   var host=appHosted();
-  if(S.pwaNew)return'<div class="upbar app" role="alert"><div class="upt"><b>Вышла новая версия приложения</b><span>Нажмите кнопку: страница загрузится заново. Неотправленные изменения сначала отправьте.</span></div><button class="btn big" data-act="pwaGo">Обновить</button></div>';
+  if(S.pwaNew)return'<div class="upbar app" role="alert"><div class="upt"><b>Вышла новая версия приложения, обновится само</b><span>Страница перезагрузится, когда вы закончите ввод. Чтобы не ждать, нажмите кнопку.</span></div><button class="btn big" data-act="pwaGo">Обновить</button></div>';
   if(appNew())return'<div class="upbar app" role="alert"><div class="upt"><b>Вышла новая версия приложения</b><span>'+(host?'Нажмите кнопку: страница загрузится заново.':'Откройте её по ссылке и войдите по коду. Неотправленные изменения сначала отправьте.')+'</span></div><button class="btn big" data-act="upApp">'+(host?'Обновить приложение':'Открыть новую версию')+'</button></div>';
   /* v103.3: полоса «На ссылке лежит прежняя версия приложения» убрана по просьбе технолога; сверка версий осталась в «Личный кабинет» → «Страница по ссылке» */
   return'';

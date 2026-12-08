@@ -220,6 +220,7 @@ dialog.dg .btns{margin-top:16px}
 .ptsell{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#E6F2EC;color:#0F766E;font-size:12px;white-space:nowrap}
 /* декларации о соответствии */
 .dsb,.mn .dsb{display:inline-block;width:auto;margin-left:6px;padding:0 6px;border:1px solid var(--good);border-radius:4px;background:var(--good-soft);color:var(--good);font-size:11px;font-weight:700;line-height:16px;letter-spacing:.02em;vertical-align:1px;cursor:help;white-space:nowrap}
+.ttkno{display:inline-block;padding:0 6px;border-radius:4px;background:var(--warn-soft);color:var(--warn);font-size:11px;font-weight:600;line-height:14px;white-space:nowrap}
 .dsb.dsp{border-style:dashed;background:transparent}
 .dsimp{margin:10px 0;padding:12px}
 .dsdoc{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}

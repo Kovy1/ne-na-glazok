@@ -179,11 +179,12 @@ function qFilter(list,recOf,q){
 }
 function menuVisible(items){
   var q=(S.mq||'').trim().toLowerCase(),f=S.mflt||'all',key=S.msort||'name';
-  if(NOPRICE){if(f!=='ds'&&f!=='nods'&&f!=='dsx')f='all';key='name';}
+  if(NOPRICE){if(f!=='ds'&&f!=='nods'&&f!=='dsx'&&f!=='nottk')f='all';key='name';}
   if((f==='gpon'||f==='gpoff')&&!(gpAdmin()&&gpExp()))f='all';
   var out=items.filter(function(it){
     var m=it.m;
     if(f==='noprice'&&m.price!==null)return false;
+    if(f==='nottk'&&!specNoTtk(it.r))return false;
     if(f==='below'&&!belowTarget(m))return false;
     if(f==='inc'&&m.complete)return false;
     if(f==='anom'&&!dishAnomaly(it.r,m))return false;
@@ -224,6 +225,7 @@ function menuChipsHtml(items){
   var gx='',gn=0;
   if(gpAdmin()&&gpExp()){items.forEach(function(it){if(gpIs(it.id))gn++;});gx=chip('gpon','Показаны посетителям',gn)+chip('gpoff','Не показаны посетителям',n-gn);}
   var dn=0,de=0;items.forEach(function(it){var x=dsOf(it.r);if(dsValid(x))dn++;else if(x)de++;});
+  var tn=items.filter(function(it){return specNoTtk(it.r);}).length;if(tn||f==='nottk')gx=chip('nottk','Без ТТК',tn)+gx;
   var dx=(dn||de)?chip('ds','Задекларировано',dn)+chip('nods','Без декларации',n-dn)+(de?chip('dsx','Срок декларации истёк',de):''):'';
   if(syLoading())return chip('all','Все',n)+gx;
   var an=items.filter(function(it){return dishAnomaly(it.r,it.m);}).length;
@@ -268,7 +270,7 @@ function mRowHtml(it){
   var r=it.r,m=it.m,id=it.id,fk='m:'+esc(id)+':',nm=String(r.name||'Без названия'),num=ttkVal(r,'num');
   var dis=m.cost===null?' disabled':'';
   var lsp=NOPRICE?sellEff(r,curRegion()):null;
-  var mn='<span class="mn"><b>'+esc(nm)+dsBadge(r)+'</b>'+cmIcoHtml(cmObjRec(id))+'<small>'+(num?'ТТК №'+esc(num)+' · ':'')+'выход '+dnum(r.output,2)+' г'+(rdOutCheck(r).length?' <span class="warnt" title="'+esc(rdOutCheck(r)[0].txt)+' Проверьте в «Готовности карт»: исправление подтверждает технолог.">⚠ проверьте выход</span>':'')+(lsp?' · цена продажи <b class="lsell">'+money(lsp)+' ₽</b>':'')+(!NOPRICE&&m.fc!==null?' · фудкост <span class="mfc'+(function(){var t=rowTones(m);return t&&t.fc?tcls(t.fc):'';})()+'">'+pctStr(m.fc)+' %</span>':'')+'</small>'
+  var mn='<span class="mn"><b>'+esc(nm)+dsBadge(r)+'</b>'+cmIcoHtml(cmObjRec(id))+'<small>'+(num?'ТТК №'+esc(num)+' · ':'')+specBadge(r)+'выход '+dnum(r.output,2)+' г'+(rdOutCheck(r).length?' <span class="warnt" title="'+esc(rdOutCheck(r)[0].txt)+' Проверьте в «Готовности карт»: исправление подтверждает технолог.">⚠ проверьте выход</span>':'')+(lsp?' · цена продажи <b class="lsell">'+money(lsp)+' ₽</b>':'')+(!NOPRICE&&m.fc!==null?' · фудкост <span class="mfc'+(function(){var t=rowTones(m);return t&&t.fc?tcls(t.fc):'';})()+'">'+pctStr(m.fc)+' %</span>':'')+'</small>'
       +'</span>';
   var more=mMoreHtml(it,nm);
   if(NOPRICE)return'<div class="mrow mlite" data-rid="'+esc(id)+'">'+mn+''+mOpenBtn()+more+'</div>';

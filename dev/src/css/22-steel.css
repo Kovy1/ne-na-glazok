@@ -212,14 +212,15 @@
 
 /* ---------- этап 2: таблица меню ---------- */
 @container mlist (min-width:1200px){
-  :root[data-theme="light"]:not([data-accent]) :is(.mrow:not(.mlite),.mfold>summary.mfavg){grid-template-columns:minmax(0,1.7fr) 112px 118px 96px 96px 104px 40px;gap:10px;padding:9px 12px}
+  :root[data-theme="light"]:not([data-accent]) :is(.mrow:not(.mlite),.mfold>summary.mfavg){grid-template-columns:minmax(0,1.7fr) 112px 118px 96px 96px 104px 40px;gap:10px;padding:6px 10px}
   :root[data-theme="light"]:not([data-accent]) .mrow:not(.mlite)>[data-out="fc"],:root[data-theme="light"]:not([data-accent]) .mfold>summary.mfavg [data-avg="fc"],:root[data-theme="light"]:not([data-accent]) .mrow.mcols>span:nth-child(7){display:none}
 }
 :root[data-theme="light"]:not([data-accent]) .mrow.mcols{position:sticky;top:104px;z-index:5;background:var(--g-head);border:1px solid rgba(255,255,255,.9);border-bottom-color:rgba(32,48,60,.08);border-radius:13px;box-shadow:var(--e1);
   font:500 9.5px/1.2 var(--ui);letter-spacing:.12em;text-transform:uppercase;color:#475867;min-height:38px}
-:root[data-theme="light"]:not([data-accent]) .mtable .mfold{margin:0 0 8px}
+:root[data-theme="light"]:not([data-accent]) .mtable .mfold{margin:0 0 5px}
+:root[data-theme="light"]:not([data-accent]) .mrow{margin-bottom:4px}
 :root[data-theme="light"]:not([data-accent]) .mrow .mn b{font-family:var(--serif);font-weight:500;font-size:15px;color:var(--ink)}
-:root[data-theme="light"]:not([data-accent]) .mrow .mn small{font-size:12px;color:var(--ink-3)}
+:root[data-theme="light"]:not([data-accent]) .mrow .mn small{font-size:11px;color:var(--ink-3)}
 .mfc{font-family:var(--num)}
 .mfc.t-r{color:var(--bad);font-weight:600}.mfc.t-y{color:var(--warn);font-weight:600}
 :root[data-theme="light"]:not([data-accent]) .mrow input.num{min-height:36px;padding:0 10px}
