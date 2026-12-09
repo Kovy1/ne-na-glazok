@@ -11,6 +11,7 @@ const t0 = Date.now(), lap = () => Math.round((Date.now() - t0) / 1000) + ' с';
   const html = fs.readFileSync(SEED, 'utf8'), i = html.indexOf('KBZHU_SEED='), seed = JSON.parse(html.slice(i + 11, html.indexOf(';window.', i)));
   const gs = await startGas(); vm.runInContext('setup()', gs.gas.ctx); let q = 0;
   const post = b => JSON.parse(gs.gas.post(Object.assign({ rid: 'reh-' + (++q) + '-abcdef', code: 'adm-5678', by: 'Технолог' }, b)).text);
+  if (process.env.DIR) JSON.parse(process.env.DIR).forEach(o => { const le = o.le ? post({ op: 'dirput', kind: 'le', j: { name: o.le, active: true } }) : null; const x = post({ op: 'dirput', kind: 'pt', j: { name: o.pt, active: true, region: o.reg || 'main', le: le && le.ok ? (le.id || (le.row && le.row.id) || '') : '' } }); if (!x.ok) console.log('dirput', JSON.stringify(x).slice(0, 200)); });
   const files = []; (function walk(d) { fs.readdirSync(d).forEach(f => { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (/\.docx$/i.test(f) && !/^~\$/.test(f)) files.push(p); }); })(DOCX);
   const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined, args: ['--no-sandbox'] });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 1000 }, acceptDownloads: true }), T = await ctx.newPage(); T.setDefaultTimeout(240000);
@@ -42,8 +43,10 @@ const t0 = Date.now(), lap = () => Math.round((Date.now() - t0) / 1000) + ' с';
   }
   // 2. спецификация 1С: все регионы, неразобранное сырьё создаётся новым (решения человека здесь не репетируются)
   const loadSpec = async () => { const out = []; for (const f of SPEC.split(',')) out.push(Object.assign({ file: path.basename(f) }, await loadOne(f))); return out.length === 1 ? out[0] : { files: out, applied: out.some(x => x.applied), res: out.map(x => x.res) }; };
-  const loadOne = async F => {
-    await T.setInputFiles('#specFile', F); await T.waitForSelector('#specCard'); if (await T.$('[data-act="specReg"]')) await T.selectOption('[data-act="specReg"]', process.env.REG || '');
+  const loadOne = async F0 => {
+    const [F, PT] = F0.split('@');
+    await T.setInputFiles('#specFile', F); await T.waitForSelector('#specCard'); if (await T.$('[data-act="specReg"]')) await T.selectOption('[data-act="specReg"]', process.env.REG || ''); await sleep(200);
+    if (PT) { const v = await T.evaluate(q => { const s = document.querySelector('[data-act="specPt"]'); const o = s && [...s.options].find(o => o.textContent.includes(q)); return o ? o.value : null; }, PT); if (!v) throw new Error('нет объекта ' + PT); await T.selectOption('[data-act="specPt"]', v); await sleep(200); }
     const pv = await T.evaluate(() => { const t = kbzhuSpec.S.spec, st = {}; Object.values(t.ing).forEach(e => { st[e.how] = (st[e.how] || 0) + 1; }); const ds = {}; t.ds.forEach(x => { ds[x.st + (x.sel ? '' : ' (не отмечено)')] = (ds[x.st + (x.sel ? '' : ' (не отмечено)')] || 0) + 1; }); return { dishRows: t.P.dishes.length, ingUniq: Object.keys(t.ing).length, ingHow: st, ds }; });
     let k = 0; while (await T.$('#specCard [data-act="specTake"]') && k++ < 50) await T.click('#specCard [data-act="specTake"]'); if (await T.$('[data-act="specNewAll"]')) await T.click('[data-act="specNewAll"]');
     if (await T.$eval('[data-act="specApply"]', b => b.disabled)) { await T.click('#specCard [data-act="specCancel"]'); return Object.assign(pv, { applied: false }); }
@@ -54,7 +57,17 @@ const t0 = Date.now(), lap = () => Math.round((Date.now() - t0) / 1000) + ' с';
   let S0 = await T.evaluate(() => { const s = kbzhuMig.sum(); return { dupNames: s.dupNames.length, dupNums: s.dupNums.length, noNum: s.noNum.length, noTtk: s.noTtk.length }; }); step('3. Дубли и без номера', S0);
   await T.evaluate(() => kbzhuSpec.pub()); await T.waitForFunction(() => Object.values(kbzhuSpec.S.sy.map.rec).filter(m => m.rev > 0).length >= Object.keys(kbzhuSpec.S.recipes).length - 1, null, { timeout: 300000 }).catch(() => {}); await sleep(1500);
   const b1 = await bulk('into'); step('4. ТТК .docx на карточки', Object.assign({ plan: b1, res: await T.evaluate(() => kbzhuMig.db().res.docx) }, await N()));
-  step('5. Цены и закупки 1С', { note: 'нет файла закупок 1С для репетиции: шаг не выполнялся' });
+  if (process.env.C1) { const out = [];
+    for (const f of process.env.C1.split(',')) {
+      await T.setInputFiles('#c1File', f); await T.waitForSelector('#c1Card, #c1Rej', { timeout: 120000 });
+      if (await T.$('#c1Rej')) { out.push({ file: path.basename(f), rej: (await T.innerText('#c1Rej')).slice(0, 300) }); await T.click('[data-act="c1RejClose"]').catch(() => {}); continue; }
+      const objs = await T.$$eval('.c1orow:not(.thead)', e => e.map(x => x.innerText.replace(/\s+/g, ' ')));
+      const can = await T.$eval('[data-act="c1Review"]', b => !b.disabled).catch(() => false), head = (await T.innerText('#c1Card')).replace(/\s+/g, ' ').slice(0, 700); let conf = '';
+      if (can) { await T.click('[data-act="c1Review"]'); await T.waitForSelector('#c1Conf [data-act="c1Apply"]', { timeout: 60000 }); conf = (await T.innerText('#c1Conf')).replace(/\s+/g, ' ').slice(0, 500); await T.click('#c1Conf [data-act="c1Apply"]'); await sleep(3000); } else await T.click('[data-act="c1Cancel"]').catch(() => {});
+      out.push({ file: path.basename(f), objs, applied: can, conf, res: can ? await T.evaluate(() => kbzhuMig.db().res.c1) : null, head, quar: await T.evaluate(() => kbzhuMig.sum().quar.length) });
+    }
+    step('5. Цены и закупки 1С', Object.assign({ files: out }, await N()));
+  } else step('5. Цены и закупки 1С', { note: 'нет файла закупок 1С для репетиции: шаг не выполнялся' });
   const sum = async () => { await T.evaluate(() => kbzhuSpec.files()); await sleep(1500); return T.evaluate(() => { const s = kbzhuMig.sum(); return { dishes: s.dishes, cards: s.cards, ings: s.ings, prices: s.prices, noTtk: s.noTtk.length, noPrice: s.noPrice.length, quar: s.quar.length, orph: s.orph && s.orph.length, dupNums: s.dupNums.length, dupNames: s.dupNames.length, noNum: s.noNum.length, check: { dishSrc: s.check.dishSrc, dishUniq: s.check.dishUniq, dishFound: s.check.dishFound, dishMiss: s.check.dishMiss, ingSrc: s.check.ingSrc, ingFound: s.check.ingFound, ingMiss: s.check.ingMiss.length }, orphList: s.orph, noTtkList: s.noTtk.map(id => { const r = kbzhuSpec.S.recipes[id], n = (r.ttk && r.ttk.num) || ''; return r.name + (n ? ' | №' + n + (s.dupNums.some(g => g.includes(id)) ? ' (номер повторяется)' : '') : ' | без номера'); }).filter(n => !/^Блюдо без карты/.test(n)) }; }); };
   const A = await sum(); step('6–7. Карантин, сверка, итог (прогон 1)', A);
   fs.writeFileSync(path.join(OUT, 'Итог миграции.csv'), await T.evaluate(() => kbzhuMig.csv()));
