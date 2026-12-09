@@ -14,5 +14,9 @@ run(async () => {
   await T.evaluate(b => { delete kbzhuSpec.S.recipes[b].ttk.dupsame; }, q);
   assert.deepStrictEqual(await T.evaluate(() => [kbzhuSpec.dupNums().length, kbzhuSpec.dupDone().length, kbzhuSpec.dq().dupNum.length]), [1, 0, 2]);
   console.log('2 OK: отметка на второй карте действует так же; без отметок пара снова в списке');
+  /* две карты одного блюда с одним номером (одинаковое название) — не «разные блюда»: повтор остаётся в списке */
+  await T.evaluate(a => { const R = kbzhuSpec.S.recipes; Object.keys(R).forEach(i => { if (i !== a && R[i].ttk.num === '17') R[i].arch = true; }); R['tw2'] = JSON.parse(JSON.stringify(R[a])); }, p);
+  assert.deepStrictEqual(await T.evaluate(() => [kbzhuSpec.dupNums().length, kbzhuSpec.dupDone().length]), [1, 0]);
+  console.log('3 OK: две карты с одинаковым названием и номером не считаются сверенными «разными блюдами»');
   await X.done('PWBIND11');
 });

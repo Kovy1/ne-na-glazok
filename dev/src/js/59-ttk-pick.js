@@ -168,9 +168,9 @@ function dupList(r){var s=r&&r.ttk&&r.ttk.dupsame;return s?String(s).split('|').
 function dupPair(a,b){return dupList(a).indexOf(dupKey(b))>-1||dupList(b).indexOf(dupKey(a))>-1;}
 /* группа сверена, если сверены все пары карт с разными названиями */
 function dupDone(ids){
-  var R=ids.map(function(id){return S.recipes[id];}),i,j;
-  for(i=0;i<R.length;i++)for(j=i+1;j<R.length;j++)if(dupKey(R[i])!==dupKey(R[j])&&!dupPair(R[i],R[j]))return false;
-  return true;
+  var R=ids.map(function(id){return S.recipes[id];}),i,j,n=0;
+  for(i=0;i<R.length;i++)for(j=i+1;j<R.length;j++)if(dupKey(R[i])!==dupKey(R[j])){n++;if(!dupPair(R[i],R[j]))return false;}
+  return n>0;      /* карты с одинаковым названием — не «разные блюда»: такой повтор остаётся в списке */
 }
 function dupSet(ids,on){
   ids=ids.filter(function(id){return S.recipes[id];});
