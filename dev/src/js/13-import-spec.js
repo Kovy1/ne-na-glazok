@@ -49,7 +49,10 @@ function specParse(sheets){
       }
       if(mode==='raw'){
         if(!cur){issue('Строка '+(ri+1)+' листа «'+(sh.name||'')+'»: сырьё без блюда');return;}
-        var lit=false,g=kg>0?kg*1000:(/^кг/.test(u)&&q>0?q*1000:(/^г/.test(u)&&q>0?q:null));
+        /* v104: в граммах и килограммах масса берётся из «Количества»: в выгрузках 1С столбец «в кг» у части строк в граммах (0,3 г → 0,3 кг).
+           «В кг» — для штук, литров и строк без количества */
+        var gq=/^кг/.test(u)&&q>0?q*1000:(/^г/.test(u)&&q>0?q:null),lit=false,g=gq!==null?gq:(kg>0?kg*1000:null);
+        if(gq!==null&&kg>0&&Math.abs(kg*1000-gq)>Math.max(0.5,gq*0.02)){out.kgFix=(out.kgFix||0)+1;issue('«'+specClean(nm)+'» в «'+cur.dish+'»: '+String(q).replace('.',',')+' '+u+', а в столбце «в кг» '+String(kg).replace('.',',')+' — взято количество');}
         if(g===null&&q>0&&/^(л|дм)/.test(u)){g=q*1000;lit=true;}       /* литры без массы: 1 л ≈ 1 кг, отмечается */
         else if(g===null&&q>0&&/^мл/.test(u)){g=q;lit=true;}
         if(g===null){cur.sk.push({name:specClean(nm),q:q,u:u||'шт'});return;}     /* штуки без массы (упаковка, лаваш поштучно): в состав не переносятся, список виден */
