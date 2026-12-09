@@ -49,5 +49,5 @@ L.getScriptLock = orig;
 const d = get({ a: 'q5diag' });
 assert.deepStrictEqual([d.ok, d.v, d.fix, d.sheet, d.rows, d.lastSeq, d.lockFree, d.cache, d.canWrite], [true, 33, 2, true, 2, 2, true, true, true]);
 assert.strictEqual(q5rows().length, 2, 'проверка ничего не записала');
-assert.strictEqual(g.parseOut(g.get({ a: 'ping' })).data.fix, 2);
+assert.strictEqual(g.parseOut(g.get({ a: 'ping' })).data.fix, 3);      // v104: правка скрипта 33.3 (действие migdone)
 console.log('t_gas_q5p: OK');
