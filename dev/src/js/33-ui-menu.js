@@ -710,22 +710,32 @@ function syMenuIndex(){
     var rk=syMatchKey(r.name);if(!rk)return;
     a.push({id:id,r:r,rk:rk,rn:lyRecNum(r),rf:lyFullNum(r)});
   });
+  /* v105.1: файлы, привязанные вручную (ttk.file): id файла → карты; строится вместе с индексом, сбрасывается вместе с ним */
+  a.bd={};
+  Object.keys(S.recipes).forEach(function(id){var r=S.recipes[id],f=r&&!r.arch?tpFid(r):'';if(f)(a.bd[f]=a.bd[f]||[]).push(id);});
   return a;
 }
 /* 'menu' — опубликована и есть цена продажи; 'noprice' — опубликована без цены; 'local' — есть только у вас; 'none' — блюда нет; '' — ещё не получали общую базу */
 function syFMenuState(x){
-  if(x&&x.id&&tpBound()[x.id])return'menu';      /* v105: файл привязан к карте вручную (ttk.file) */
   if(!S.sy.cfg.rev)return'';
   if(!SY_MX)SY_MX=syMenuIndex();
   var fk=syMatchKey(x.name),fn=syTtkNum(x.name),ff=lyFileNum(x.name),g=(x.reg&&regKnown(x.reg))?x.reg:'',best='none',rank=0;
+  function rate(id,r,own){
+    var rg=(r.reg&&regKnown(r.reg))?r.reg:'';
+    var m=S.sy.map.rec[id],pub=!!(m&&m.sid),k='local',sv=r.sell||{},gg=own?(rg||g):(g||rg),priced=gg?sv[gg]>0:Object.keys(sv).some(function(q){return sv[q]>0;});
+    if(pub)k=priced?'menu':'noprice';
+    var rk2={menu:3,noprice:2,local:1}[k];
+    if(rk2>rank){rank=rk2;best=k;}
+  }
+  /* v105.1: привязанный вручную файл — состояние его карт (опубликована, есть цена) теми же правилами; «нет в базе» у живой карты не бывает.
+     Карта удалена или в архиве — привязки нет, файл проверяется обычным сопоставлением */
+  var bl=x&&x.id&&SY_MX.bd?SY_MX.bd[x.id]:null;
+  if(bl&&bl.length){bl.forEach(function(id){rate(id,S.recipes[id],1);});return best;}
   SY_MX.forEach(function(e){
     var rg=(e.r.reg&&regKnown(e.r.reg))?e.r.reg:'';
     if(g&&rg&&rg!==g)return;
     if(!lyMatchK(e.rk,e.rn,fk,fn)&&!lyStrong(e,fk,ff))return;
-    var m=S.sy.map.rec[e.id],pub=!!(m&&m.sid),k='local',sv=e.r.sell||{},gg=g||rg,priced=gg?sv[gg]>0:Object.keys(sv).some(function(q){return sv[q]>0;});
-    if(pub)k=priced?'menu':'noprice';
-    var rk2={menu:3,noprice:2,local:1}[k];
-    if(rk2>rank){rank=rk2;best=k;}
+    rate(e.id,e.r);
   });
   return best;
 }

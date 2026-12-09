@@ -108,7 +108,7 @@ function bulkPlan(B){
   /* v104: файл общий (без региона), а блюда из спецификации заведены для региона или объекта — файл привязывается к каждой такой карте без ТТК,
      если она узнаётся строго (номер и название). Одну карту двум файлам не отдаём. */
   /* v105: привязка, сохранённая в карте вручную (ttk.file): сначала она, потом сопоставление по номеру и названию */
-  TP.bm=null;var bound=tpBound();
+  var bound=tpBound();
   B.got.forEach(function(g,i){var b=g.f&&bound[g.f.id];if(b&&regT[i]){var j=asg.indexOf(b);if(j>-1&&j!==i)asg[j]='';asg[i]=b;}});
   var scope={},xtra={},want={},xskip={};
   Object.keys(S.recipes).forEach(function(id){var r=S.recipes[id];if(r.reg&&!r.arch)scope[r.reg+'|'+(r.pt||'')]=[r.reg,r.pt||''];});

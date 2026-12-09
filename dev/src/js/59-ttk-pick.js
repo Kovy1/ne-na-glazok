@@ -16,15 +16,14 @@ function tpScore(r,f){
   a.forEach(function(w){if(b.indexOf(' '+w+' ')>-1)c++;});
   return(n&&fn&&n===fn?1:0)+(a.length?c/a.length:0)*1.5;
 }
-/* какие файлы облака привязаны: id файла → id карты; таблица пересобирается не чаще раза в 300 мс */
+/* какие файлы облака привязаны: id файла → id первой карты. v105.1: без кэша — таблица строится заново при каждом вызове, результат не зависит от времени
+   (для меток «ТТК в облаке» список привязок строится вместе с индексом меню SY_MX, см. syMenuIndex) */
 function tpBound(){
-  var n=Date.now();
-  if(TP.bm&&n-TP.bmAt<300)return TP.bm;
   var m={},k,f;for(k in S.recipes){f=tpFid(S.recipes[k]);if(f&&!S.recipes[k].arch&&!m[f])m[f]=k;}
-  TP.bm=m;TP.bmAt=n;return m;
+  return m;
 }
 function tpBoundTo(fid){return tpBound()[fid]||'';}
-function tpReset(){TP.bm=null;SY_MX=null;}
+function tpReset(){SY_MX=null;}
 /* одна карта на файл в пределах региона и объекта: карты разных регионов — можно, двух карт одного региона и объекта — нельзя */
 function tpConflict(fid,rid){
   var r=S.recipes[rid],k,q;if(!r||!fid)return'';
@@ -54,6 +53,7 @@ function tpCardHtml(id,r){
 }
 function tpListHtml(r){
   var ld=tpLoading();if(ld)return ld;
+  SY_MX=null;
   var q=normKey(TP.q||''),L=tpFiles().map(function(f){return{f:f,s:tpScore(r,f),o:syFMenuState(f)==='none'?1:0};}).filter(function(x){return!q||normKey(x.f.name).indexOf(q)>-1;});
   L.sort(function(a,b){return b.o-a.o||b.s-a.s||a.f.name.localeCompare(b.f.name,'ru');});      /* сверху — «ТТК без блюда», внутри — самые похожие */
   var rows=L.slice(0,30).map(function(x){
