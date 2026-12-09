@@ -193,7 +193,7 @@ function wpJobHtml(j){
   return'<section class="card wipe" id="wipeCard"><h3 class="h3">Начать заново: очистка '+(j.shared?'общей базы':'')+'</h3>'
     +'<p class="hint">Удалено '+(j.shared?'в общей базе ':'')+'<b id="wpDone">'+j.done+'</b> из <b>'+j.total+'</b>'+(j.items.length?' · осталось позиций: '+j.items.length:'')+(j.pr?' · цены сырья ещё не опубликованы':'')+(j.ph.length?' · записей истории цен: '+j.ph.length:'')+'</p>'
     +'<progress id="wpProg" max="'+j.total+'" value="'+j.done+'" style="width:100%">'+pct+'%</progress>'
-    +(j.err?'<p class="w-bad" id="wpErr">Очистка остановилась: '+esc(j.err)+'. Уже удалённое не потеряется и повторно удаляться не будет: нажмите «Продолжить очистку», когда связь появится.</p>':'')
+    +(j.err?'<p class="w-bad" id="wpErr">Очистка остановилась: '+esc(String(j.err).replace(/[.\s]+$/,''))+'. Уже удалённое не потеряется и повторно удаляться не будет: нажмите «Продолжить очистку», когда связь появится.</p>':'')
     +(WP_BUSY?'<p class="hint">Удаляю пакетами по '+WP_CH+'…</p>':'<div class="btns"><button class="btn primary" data-act="wpResume" data-edit>Продолжить очистку</button></div>')
     +'</section>';
 }
