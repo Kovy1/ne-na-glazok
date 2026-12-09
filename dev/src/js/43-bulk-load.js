@@ -105,6 +105,20 @@ function bulkPlan(B){
     cl[id]=(cl[id]||0)+1;return id;
   });
   gen.forEach(function(id,i){if(id&&(ttkRowsSame(regT[i],S.recipes[id])||(specNoTtk(S.recipes[id])&&cl[id]===1)))asg[i]=id;});
+  /* v104: файл общий (без региона), а блюда из спецификации заведены для региона или объекта — файл привязывается к каждой такой карте без ТТК,
+     если она узнаётся строго (номер и название). Одну карту двум файлам не отдаём. */
+  var scope={},xtra={},want={},xskip={};
+  Object.keys(S.recipes).forEach(function(id){var r=S.recipes[id];if(r.reg&&!r.arch)scope[r.reg+'|'+(r.pt||'')]=[r.reg,r.pt||''];});
+  regT.forEach(function(t,i){
+    if(!t||asg[i]||t.breg)return;
+    Object.keys(scope).forEach(function(k){
+      var id=findSameRecipe(t,scope[k][0],false,scope[k][1]),r=id&&S.recipes[id];
+      if(!r||findSameRecipe.loose||r.reg!==scope[k][0]||(r.pt||'')!==scope[k][1]||asg.indexOf(id)>-1)return;
+      if(!specNoTtk(r)){if(ttkRowsSame(t,r))xskip[i]=id;return;}      /* ТТК уже привязана: файл — «уже есть», а не «без блюда» */
+      (xtra[i]=xtra[i]||[]).push(id);want[id]=(want[id]||0)+1;
+    });
+  });
+  Object.keys(xtra).forEach(function(i){xtra[i]=xtra[i].filter(function(id){return want[id]===1;});if(!xtra[i].length)delete xtra[i];});
   function step(){
     var end=Math.min(B.got.length,k+25);
     for(;k<end;k++){
@@ -119,7 +133,8 @@ function bulkPlan(B){
         if(!updSeen[same]){updSeen[same]=1;var u0=bulkTxtDiff(same,t,f);if(u0)upds.push(u0);}      /* из нескольких файлов одной карты берётся самый свежий */
         continue;
       }
-      twin=same?null:sameInRun(t,reg);
+      if(!same&&!xtra[k]&&xskip[k]){skips.push({name:f.name,as:S.recipes[xskip[k]].name||''});continue;}
+      twin=same||xtra[k]?null:sameInRun(t,reg);
       if(twin){dups.push({name:f.name,as:twin.f.name});continue;}
       rows=[];bad=0;
       t.rows.forEach(function(x){
@@ -144,7 +159,7 @@ function bulkPlan(B){
       if(!(Number(t.output)>0))warns.push({name:f.name,why:'не найден выход блюда'});
       else if(t.outTitle)warns.push({name:f.name,why:'выход '+fmtOut(t.output)+' взят из названия карты'});
       if(t.more)warns.push({name:f.name,why:'в карте несколько рецептур на разный вес: взята первая'});
-      cards.push({f:f,t:t,reg:reg,rows:rows,sig:ttkSig(t),into:same||''});
+      (same?[same]:(xtra[k]||[''])).forEach(function(into){cards.push({f:f,t:t,reg:reg,rows:rows,sig:ttkSig(t),into:into});});
     }
     bulkMsg('busy','Сверяю с базой: '+Math.min(k,B.got.length)+' из '+B.got.length+'…');bulkPaint();
     if(k<B.got.length)return new Promise(function(ok){setTimeout(ok,0);}).then(step);

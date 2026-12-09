@@ -41,12 +41,13 @@ const t0 = Date.now(), lap = () => Math.round((Date.now() - t0) / 1000) + ' с';
   step('1. Начать заново', Object.assign({ plan, check: chk, result: (await T.textContent('#wipeCard')).replace(/\s+/g, ' ').replace(/^.*?Удалено:/, 'Удалено:'), liveRec: live.filter(r => r[1] === 'rec').length, liveIng: live.filter(r => r[1] === 'ing').length }, await N()));
   }
   // 2. спецификация 1С: все регионы, неразобранное сырьё создаётся новым (решения человека здесь не репетируются)
-  const loadSpec = async () => {
-    await T.setInputFiles('#specFile', SPEC); await T.waitForSelector('#specCard'); if (await T.$('[data-act="specReg"]')) await T.selectOption('[data-act="specReg"]', '');
+  const loadSpec = async () => { const out = []; for (const f of SPEC.split(',')) out.push(Object.assign({ file: path.basename(f) }, await loadOne(f))); return out.length === 1 ? out[0] : { files: out, applied: out.some(x => x.applied), res: out.map(x => x.res) }; };
+  const loadOne = async F => {
+    await T.setInputFiles('#specFile', F); await T.waitForSelector('#specCard'); if (await T.$('[data-act="specReg"]')) await T.selectOption('[data-act="specReg"]', process.env.REG || '');
     const pv = await T.evaluate(() => { const t = kbzhuSpec.S.spec, st = {}; Object.values(t.ing).forEach(e => { st[e.how] = (st[e.how] || 0) + 1; }); const ds = {}; t.ds.forEach(x => { ds[x.st + (x.sel ? '' : ' (не отмечено)')] = (ds[x.st + (x.sel ? '' : ' (не отмечено)')] || 0) + 1; }); return { dishRows: t.P.dishes.length, ingUniq: Object.keys(t.ing).length, ingHow: st, ds }; });
     let k = 0; while (await T.$('#specCard [data-act="specTake"]') && k++ < 50) await T.click('#specCard [data-act="specTake"]'); if (await T.$('[data-act="specNewAll"]')) await T.click('[data-act="specNewAll"]');
     if (await T.$eval('[data-act="specApply"]', b => b.disabled)) { await T.click('#specCard [data-act="specCancel"]'); return Object.assign(pv, { applied: false }); }
-    await T.click('[data-act="specApply"]'); await sleep(1500); return Object.assign(pv, { applied: true, res: await T.evaluate(() => kbzhuMig.db().res.spec) });
+    await T.click('[data-act="specApply"]'); await sleep(1500); return Object.assign(pv, { applied: true, res: await T.evaluate(() => kbzhuMig.db().res.spec), bad: await T.evaluate(() => Object.values(kbzhuMig.db().src).slice(-1)[0].dishes.filter(d => d.bad).map(d => d.name + ' — ' + d.bad)) });
   };
   const s1 = await loadSpec(); step('2. Блюда из спецификации', Object.assign(s1, await N()));
   if (process.env.NOWIPE) { const X = await T.evaluate(() => { const s = kbzhuMig.sum(); return { noTtk: s.noTtk.length, dupNames: s.dupNames.length, dupNums: s.dupNums.length, sample: s.noTtk.slice(0, 12).map(id => kbzhuSpec.S.recipes[id].name) }; }); step('после спецификации', X); fs.writeFileSync(path.join(OUT, 'rehearsal.json'), JSON.stringify(R, null, 1)); await browser.close(); process.exit(0); }
