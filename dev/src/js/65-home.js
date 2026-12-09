@@ -2,8 +2,10 @@
 var HM_COL=['#5E8B7E','#A7C7E7','#EBAEB7','#8FB3A8','#C9DDF0','#F3CDD3'];
 function hmData(){
   var g=curRegion(),f=curAbc(),ids=abIds(),fin=NOPRICE?null:abcDishes(abMap(g),S.ings,g,'rev',f.a,f.b),h={g:g,n:ids.length,noOut:0,incomplete:0,noPrice:0,noKbzhu:0,fin:fin};
+  h.specBad=0;
   ids.forEach(function(id){
     var r=S.recipes[id];
+    if(hmSpecOver(r))h.specBad++;
     if(!(r.output>0))h.noOut++;
     if(!calcReady(r))h.noKbzhu++;
     if(!NOPRICE){var m=finOf(r);if(!m.complete)h.incomplete++;if(m.price===null)h.noPrice++;}
@@ -113,6 +115,11 @@ function hmRole(h){
   return'<section class="card hmc hmrole" id="hmRole" aria-label="'+esc(title)+'"><div class="hmch"><h3>'+esc(title)+'</h3><span class="hmsub">'+esc(sub)+'</span></div><ul class="hmtasks">'+t.join('')+'</ul>'
     +(r==='audit'?'<div class="btns"><button type="button" class="btn primary" data-cm="gen" id="auGenBtn" title="Общее замечание по региону. Комментарии не меняют данные">Оставить замечание</button><button class="btn" data-act="auJr" id="auJrBtn">Выгрузить журнал</button></div>':'')+'</section>';
 }
+/* карта «сырья больше выхода» — то же правило, что при загрузке спецификации (SPEC_TOO_MUCH): ошибка почти всегда в спецификации */
+function hmSpecOver(r){
+  if(!r||!Array.isArray(r.rows)||!(r.output>0))return false;
+  return compute(r,S.ings).eff>r.output*SPEC_TOO_MUCH;
+}
 function hmAttention(h){
   var l=[];
   function row(n,txt,act,f,label){if(n>0)l.push('<li><span>'+esc(txt)+'</span><button class="btn mini" data-act="'+act+'"'+(f?' data-f="'+f+'"':'')+'>'+n+' · '+esc(label)+'</button></li>');}
@@ -120,6 +127,7 @@ function hmAttention(h){
   /* неполная себестоимость и цены продажи — в «Где теряются деньги» */
   row(h.noKbzhu,'КБЖУ не рассчитано полностью','hmGo','','Открыть меню');
   row(ttkNoIds().length,'Блюда без ТТК','hmFilter','nottk','Показать');
+  row(h.specBad,'Сырья больше, чем выход: проверьте спецификацию','hmFilter','specbad','Показать');
   if(syAdmin()&&syLinked()&&S.sy.info&&S.sy.info.pending)l.push('<li><span>Ждут проверки технолога</span><button class="btn mini" data-act="hmGo" data-t="sync">'+S.sy.info.pending+' · Открыть</button></li>');
   if(syInboxOn()&&S.sy.inbox&&S.sy.inbox.length)l.push('<li><span>Возвращено на доработку</span><button class="btn mini" data-act="hmGo" data-t="sync">'+S.sy.inbox.length+' · Открыть</button></li>');
   return l.length?'<ul class="hmatt">'+l.join('')+'</ul>':'<p class="hmok">✓ Замечаний к данным нет.</p>';

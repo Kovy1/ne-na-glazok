@@ -180,12 +180,13 @@ function qFilter(list,recOf,q){
 function menuVisible(items){
   TTK_PX=ttkPendIdx();
   var q=(S.mq||'').trim().toLowerCase(),f=S.mflt||'all',key=S.msort||'name';
-  if(NOPRICE){if(f!=='ds'&&f!=='nods'&&f!=='dsx'&&f!=='nottk')f='all';key='name';}
+  if(NOPRICE){if(f!=='ds'&&f!=='nods'&&f!=='dsx'&&f!=='nottk'&&f!=='specbad')f='all';key='name';}
   if((f==='gpon'||f==='gpoff')&&!(gpAdmin()&&gpExp()))f='all';
   var out=items.filter(function(it){
     var m=it.m;
     if(f==='noprice'&&m.price!==null)return false;
     if(f==='nottk'&&ttkState(it.id,it.r)!=='no')return false;
+    if(f==='specbad'&&!hmSpecOver(it.r))return false;
     if(f==='below'&&!belowTarget(m))return false;
     if(f==='inc'&&m.complete)return false;
     if(f==='anom'&&!dishAnomaly(it.r,m))return false;
@@ -228,6 +229,7 @@ function menuChipsHtml(items){
   if(gpAdmin()&&gpExp()){items.forEach(function(it){if(gpIs(it.id))gn++;});gx=chip('gpon','Показаны посетителям',gn)+chip('gpoff','Не показаны посетителям',n-gn);}
   var dn=0,de=0;items.forEach(function(it){var x=dsOf(it.r);if(dsValid(x))dn++;else if(x)de++;});
   var tn=ttkNoIds().length;if(tn||f==='nottk')gx=chip('nottk','Без ТТК',tn)+gx;
+  var sb=0;items.forEach(function(it){if(hmSpecOver(it.r))sb++;});if(sb||f==='specbad')gx=chip('specbad','Сырья больше выхода',sb)+gx;
   var dx=(dn||de)?chip('ds','Задекларировано',dn)+chip('nods','Без декларации',n-dn)+(de?chip('dsx','Срок декларации истёк',de):''):'';
   if(syLoading())return chip('all','Все',n)+gx;
   var an=items.filter(function(it){return dishAnomaly(it.r,it.m);}).length;
