@@ -34,6 +34,9 @@ pwswupd
 pwupd
 pwnottk
 pwmenu
+pwwipe3
+pwwipe4
+pwmig
 sync/t_gas_menu.js
 sync/t_gas_build.js
 sync/t_gas_arch.js

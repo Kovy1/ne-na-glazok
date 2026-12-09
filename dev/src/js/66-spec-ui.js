@@ -258,6 +258,7 @@ function specApply(){
     if(!firstId)firstId=rid;
   });
   if(t.cat)saveMenu();
+  migSpecDone(t,nC,nU,nNew);
   var who=specAsk()?' для '+specWho(t):'';
   if(t.reg){if(t.reg!==curRegion())setRegion(t.reg);drSetCurPt(t.pt);}      /* сразу показать загруженное */
   S.spec=null;S.ttkHome='home';S.tab='calc';

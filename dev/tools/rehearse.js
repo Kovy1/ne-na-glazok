@@ -1,0 +1,64 @@
+/* Репетиция миграции v104 на тестовой копии: имитация общей базы в памяти (sync/gasserver.js), рабочая база не используется,
+   любые другие сетевые адреса заблокированы. Путь: копия базы (сырьё + карты из ТТК) → «Начать заново» → спецификация 1С → привязка ТТК из облака →
+   сверка и «Итог миграции»; затем второй прогон тех же файлов (дублей быть не должно). Итог — rehearsal.json и Итог миграции.csv в папке вывода.
+   node -r ./pwpatch.js tools/rehearse.js <kbzhu.html> <seed index.html> <папка .docx> <spec.xlsx> <папка вывода> */
+const { chromium } = require(process.env.PW_MODULE || 'playwright');
+const path = require('path'), fs = require('fs'), vm = require('vm'), assert = require('assert');
+const { startGas } = require('../sync/gasserver');
+const [SRC, SEED, DOCX, SPEC, OUT, BASE] = process.argv.slice(2), sleep = ms => new Promise(r => setTimeout(r, ms)), R = { steps: [] }, errs = [];
+const t0 = Date.now(), lap = () => Math.round((Date.now() - t0) / 1000) + ' с';
+(async () => {
+  const html = fs.readFileSync(SEED, 'utf8'), i = html.indexOf('KBZHU_SEED='), seed = JSON.parse(html.slice(i + 11, html.indexOf(';window.', i)));
+  const gs = await startGas(); vm.runInContext('setup()', gs.gas.ctx); let q = 0;
+  const post = b => JSON.parse(gs.gas.post(Object.assign({ rid: 'reh-' + (++q) + '-abcdef', code: 'adm-5678', by: 'Технолог' }, b)).text);
+  const files = []; (function walk(d) { fs.readdirSync(d).forEach(f => { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (/\.docx$/i.test(f) && !/^~\$/.test(f)) files.push(p); }); })(DOCX);
+  const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined, args: ['--no-sandbox'] });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 1000 }, acceptDownloads: true }), T = await ctx.newPage(); T.setDefaultTimeout(240000);
+  T.on('pageerror', e => errs.push(e.message)); const host = new URL(gs.url).origin; let outside = 0;
+  await T.route(/^https?:/, r => { if (r.request().url().startsWith(host)) return r.continue(); if (!/fonts\.(googleapis|gstatic)\.com/.test(r.request().url())) outside++; return r.abort(); });
+  await T.goto('file://' + path.resolve(SRC));
+  await T.evaluate(d => { localStorage.clear(); localStorage.setItem('kbzhu:v1', JSON.stringify({ ings: d.ings, recipes: d.recipes || {}, cfg: d.cfg || {} })); localStorage.setItem('kbzhu:tab', 'sync'); localStorage.setItem('kbzhu:whatsnew', '999'); }, BASE ? Object.assign(JSON.parse(fs.readFileSync(BASE, 'utf8')), { cfg: { regions: { list: [{ id: 'main', name: 'Волгоград' }, { id: 'msk', name: 'Москва' }] } } }) : seed); await T.reload();
+  await T.waitForSelector('#syConn'); await T.fill('#sy-url', gs.url); await T.fill('#sy-name', 'Технолог'); await T.fill('#sy-code', 'adm-5678'); await T.click('[data-act="syConnect"]');
+  await T.waitForFunction(() => kbzhuSpec.S.sy.loaded && kbzhuSpec.S.sy.files && kbzhuSpec.S.sy.files.ready, null, { timeout: 60000 });
+  const N = () => T.evaluate(() => { const S = kbzhuSpec.S, r = Object.keys(S.recipes); return { cards: r.length, ings: Object.keys(S.ings).length, price: Object.values(S.ings).filter(g => g.price != null).length, pub: Object.values(S.sy.map.rec).filter(m => m.rev > 0).length, del: Object.keys(S.sy.del).length }; });
+  const bulk = async how => { await T.evaluate(() => kbzhuSpec.files()); await T.evaluate(() => kbzhuSpec.bulk()); await T.waitForFunction(() => kbzhuSpec.S.sy.bulk && kbzhuSpec.S.sy.bulk.st === 'ready', null, { timeout: 600000 });
+    const p = await T.evaluate(() => { const P = kbzhuSpec.S.sy.bulk.plan; return { files: P.cards.length + P.skips.length + P.dups.length + P.probs.length, into: P.cards.filter(c => c.into).length, free: P.cards.filter(c => !c.into).length, skips: P.skips.length, dups: P.dups.length, probs: P.probs.length }; });
+    if (how === 'new' ? p.free : p.into) { await T.evaluate(h => h === 'new' ? kbzhuSpec.bulkNew() : kbzhuSpec.bulkGo(), how); await T.waitForFunction(() => kbzhuSpec.S.sy.bulk && kbzhuSpec.S.sy.bulk.st === 'done', null, { timeout: 900000 }); }
+    return p; };
+  const step = (name, o) => { o.step = name; o.t = lap(); R.steps.push(o); console.log(name, JSON.stringify(o)); };
+  // 0. копия рабочей базы: сырьё из выпуска 103.8 и карты из настоящих ТТК, опубликованные в имитации
+  await T.evaluate(() => kbzhuSpec.pub()); await T.waitForFunction(() => !Object.keys(kbzhuSpec.S.sy.del).length && Object.values(kbzhuSpec.S.sy.map.ing).filter(m => m.rev > 0).length > 0 && Object.values(kbzhuSpec.S.sy.map.rec).filter(m => m.rev > 0).length >= Object.keys(kbzhuSpec.S.recipes).length, null, { timeout: 300000 }); await sleep(1500);
+  files.forEach(f => { const r = post({ op: 'upload', name: path.basename(f), b64: fs.readFileSync(f).toString('base64'), dir: '', reg: '' }); if (!r.ok) console.log('upload', path.basename(f), r.err || r.msg); });
+  const b0 = BASE ? { note: 'карты взяты из копии общей базы, из облака не создавались' } : await bulk('new'); step('0. Копия базы', Object.assign({ cloudFiles: files.length, plan: b0 }, await N()));
+  // 1. «Начать заново»: ТТК, цены, отчёты фудкоста; база сырья остаётся
+  await T.evaluate(() => document.querySelector('#tabs [data-tab="sync"]').click()); await sleep(400); await T.click('[data-act="cabSeg"][data-s="sys"]'); await T.click('[data-act="wpOpen"]');
+  const plan = await T.evaluate(() => kbzhuWipe.counts());
+  const [dl] = await Promise.all([T.waitForEvent('download'), T.click('[data-act="wpSave"]')]); fs.copyFileSync(await dl.path(), path.join(OUT, 'копия перед очисткой.json'));
+  await T.setInputFiles('#wpChk', await dl.path()); await T.waitForSelector('#wpChkRes.ok'); const chk = await T.textContent('#wpChkRes');
+  await T.fill('[data-act="wpWord"]', 'ОЧИСТИТЬ'); await T.click('[data-act="wpGo"]'); await T.waitForFunction(() => !kbzhuWipe.job(), null, { timeout: 600000 }); await sleep(800);
+  const live = gs.gas.rows('Общая база').filter(r => String(r[6]) !== '{"_del":1}');
+  step('1. Начать заново', Object.assign({ plan, check: chk, result: (await T.textContent('#wipeCard')).replace(/\s+/g, ' ').replace(/^.*?Удалено:/, 'Удалено:'), liveRec: live.filter(r => r[1] === 'rec').length, liveIng: live.filter(r => r[1] === 'ing').length }, await N()));
+  // 2. спецификация 1С: все регионы, неразобранное сырьё создаётся новым (решения человека здесь не репетируются)
+  const loadSpec = async () => {
+    await T.setInputFiles('#specFile', SPEC); await T.waitForSelector('#specCard'); if (await T.$('[data-act="specReg"]')) await T.selectOption('[data-act="specReg"]', '');
+    const pv = await T.evaluate(() => { const t = kbzhuSpec.S.spec, st = {}; Object.values(t.ing).forEach(e => { st[e.how] = (st[e.how] || 0) + 1; }); const ds = {}; t.ds.forEach(x => { ds[x.st + (x.sel ? '' : ' (не отмечено)')] = (ds[x.st + (x.sel ? '' : ' (не отмечено)')] || 0) + 1; }); return { dishRows: t.P.dishes.length, ingUniq: Object.keys(t.ing).length, ingHow: st, ds }; });
+    let k = 0; while (await T.$('#specCard [data-act="specTake"]') && k++ < 50) await T.click('#specCard [data-act="specTake"]'); if (await T.$('[data-act="specNewAll"]')) await T.click('[data-act="specNewAll"]');
+    if (await T.$eval('[data-act="specApply"]', b => b.disabled)) { await T.click('#specCard [data-act="specCancel"]'); return Object.assign(pv, { applied: false }); }
+    await T.click('[data-act="specApply"]'); await sleep(1500); return Object.assign(pv, { applied: true, res: await T.evaluate(() => kbzhuMig.db().res.spec) });
+  };
+  const s1 = await loadSpec(); step('2. Блюда из спецификации', Object.assign(s1, await N()));
+  let S0 = await T.evaluate(() => { const s = kbzhuMig.sum(); return { dupNames: s.dupNames.length, dupNums: s.dupNums.length, noNum: s.noNum.length, noTtk: s.noTtk.length }; }); step('3. Дубли и без номера', S0);
+  await T.evaluate(() => kbzhuSpec.pub()); await T.waitForFunction(() => Object.values(kbzhuSpec.S.sy.map.rec).filter(m => m.rev > 0).length >= Object.keys(kbzhuSpec.S.recipes).length - 1, null, { timeout: 300000 }).catch(() => {}); await sleep(1500);
+  const b1 = await bulk('into'); step('4. ТТК .docx на карточки', Object.assign({ plan: b1, res: await T.evaluate(() => kbzhuMig.db().res.docx) }, await N()));
+  step('5. Цены и закупки 1С', { note: 'нет файла закупок 1С для репетиции: шаг не выполнялся' });
+  const sum = async () => { await T.evaluate(() => kbzhuSpec.files()); await sleep(1500); return T.evaluate(() => { const s = kbzhuMig.sum(); return { dishes: s.dishes, cards: s.cards, ings: s.ings, prices: s.prices, noTtk: s.noTtk.length, noPrice: s.noPrice.length, quar: s.quar.length, orph: s.orph && s.orph.length, dupNums: s.dupNums.length, dupNames: s.dupNames.length, noNum: s.noNum.length, check: { dishSrc: s.check.dishSrc, dishUniq: s.check.dishUniq, dishFound: s.check.dishFound, dishMiss: s.check.dishMiss, ingSrc: s.check.ingSrc, ingFound: s.check.ingFound, ingMiss: s.check.ingMiss.length }, orphList: s.orph, noTtkList: s.noTtk.map(id => { const r = kbzhuSpec.S.recipes[id], n = (r.ttk && r.ttk.num) || ''; return r.name + (n ? ' | №' + n + (s.dupNums.some(g => g.includes(id)) ? ' (номер повторяется)' : '') : ' | без номера'); }).filter(n => !/^Блюдо без карты/.test(n)) }; }); };
+  const A = await sum(); step('6–7. Карантин, сверка, итог (прогон 1)', A);
+  fs.writeFileSync(path.join(OUT, 'Итог миграции.csv'), await T.evaluate(() => kbzhuMig.csv()));
+  // второй прогон тех же файлов
+  const s2 = await loadSpec(); const b2 = await bulk('into'); const B = await sum();
+  step('Повторный прогон', { spec: s2.applied ? s2.res : 'загружать нечего', bulkPlan: b2, cards: B.cards, dupNums: B.dupNums, dupNames: B.dupNames, noTtk: B.noTtk, same: A.cards === B.cards && A.dupNums === B.dupNums && A.noTtk === B.noTtk });
+  R.outside = outside; R.errs = errs; R.workBase = 'не использовалась: адрес общей базы — локальная имитация ' + host;
+  fs.writeFileSync(path.join(OUT, 'rehearsal.json'), JSON.stringify(R, null, 1));
+  assert.ok(A.cards === B.cards && A.dupNums === B.dupNums, 'второй прогон не должен менять число карт'); assert.strictEqual(outside, 0); assert.deepStrictEqual(errs, []);
+  console.log('REHEARSAL OK', lap()); await browser.close(); process.exit(0);
+})().catch(e => { console.error('FAIL', e); fs.writeFileSync(path.join(OUT, 'rehearsal.json'), JSON.stringify(R, null, 1)); process.exit(1); });

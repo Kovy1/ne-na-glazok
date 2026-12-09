@@ -457,6 +457,9 @@ function doC1Apply(){
   /* загруженные позиции помечаем «Уже загружено»; неразобранные остаются в карточке: их можно подтвердить и загрузить позже */
   pl.rows.forEach(function(r,i){var x=t.items[i];if(r.st==='ok'){x.ing=pl.ingOf[i];x.done=true;if(r.isNew){x.add=false;x.how='manual';}}});
   if(open){t.confirm=false;t.open.done=false;}else S.c1=null;
+  (function(){var why={},L={price:'нет цены',check:'нужно решение',mix:'разные позиции 1С',none:'не связано с сырьём',mass:'нет массы штуки',dens:'нет плотности'};
+    Object.keys(L).forEach(function(k){if(pl.skipped[k])why[L[k]]=pl.skipped[k];});
+    migRes('c1',{made:pl.nNew||0,upd:nIng,skip:open,why:why,extra:'период '+phLabel(pl.built[0])});})();
   S.pflt='all';
   renderAll();
   flash('Загружено цен: '+nIng+' за '+phLabel(pl.built[0])+(pl.built.length>1?'. Объектов: '+pl.built.length:'')+(pl.nNew?'. Новое сырьё: '+pl.nNew:'')+(rem?'. Запомнено названий: '+rem:'')+(pl.kept?'. В базе цены не менялись у '+pl.kept+' поз.: есть более поздняя загрузка':'')+(open?'. Не разобрано: '+open+' (остались в карточке)':''));

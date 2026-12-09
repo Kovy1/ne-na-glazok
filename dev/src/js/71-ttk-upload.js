@@ -831,6 +831,7 @@ function doTtkCreate(asNew){
   if(rev)frStart(rev,rid,Object.keys(created).map(function(k){return created[k];}),ttkName(t),cmpId);
   renderAll();
   if(rev){frSnap();window.scrollTo(0,0);flash('Файл открыт для проверки: можно править и принять решение на плашке сверху');return;}
+  migRes('docx',{made:old?0:1,upd:old?1:0,skip:0,extra:'файл '+(t.file||t.name||'')});
   flash((old?'Расчёт обновлён':'Расчёт создан')+(reg?' для региона «'+regionName(reg)+'»':''));
 }
 function usedIn(iid){return Object.keys(S.recipes).filter(function(id){return S.recipes[id].rows.some(function(x){return x.ing===iid;});}).map(function(id){return S.recipes[id].name||'Без названия';});}

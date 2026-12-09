@@ -138,11 +138,11 @@ function usClick(act,b){
   return false;
 }
 /* единый номер выпуска: приложение (APP_REL) и скрипт общей базы (нужна версия не ниже SRV_NEED); обновление репозитория не обновляет скрипт */
-var APP_REL=103,APP_SHOW='103.8',SRV_NEED=28;      /* APP_SHOW — только для показа; сравнения выпусков — по APP_REL */
+var APP_REL=103,APP_SHOW='104',SRV_NEED=28;      /* APP_SHOW — только для показа; сравнения выпусков — по APP_REL */
 function syRelHtml(){
   var i=S.sy.info,v=i&&Number(i.v)||0;
   if(!syLinked()||!i||!syAdmin())return'';
-  return'<p class="hint cmsg '+(v>=SRV_NEED?'ok':'warn')+'" role="status">Выпуск приложения: '+APP_SHOW+(appBuildTxt(window.KBZHU_BUILD)?' (сборка '+appBuildTxt(window.KBZHU_BUILD)+')':'')+(appPwa()?'. После выпуска в течение 10 минут версия обновится сама':'')+' · скрипт общей базы: '+(v||'неизвестно')+(v>=SRV_NEED?' (совместим)':'. Нужна версия '+SRV_NEED+': часть функций (цены точек, ревизии) работает неполно. Вставьте новый Code.gs и разверните: Развернуть → Управление развёртываниями → Новая версия. Обновление сайта на GitHub скрипт не меняет.')+'</p>';
+  return'<p class="hint cmsg '+(v>=SRV_NEED?'ok':'warn')+'" role="status">Выпуск приложения: '+APP_SHOW+(appBuildTxt(window.KBZHU_BUILD)?' (сборка '+appBuildTxt(window.KBZHU_BUILD)+')':'')+(appPwa()?'. Проверка обновления — при открытии страницы и раз в 15 минут; сайт может отдавать новую сборку с задержкой до 10 минут':'')+' · скрипт общей базы: '+(v||'неизвестно')+(v>=SRV_NEED?' (совместим)':'. Нужна версия '+SRV_NEED+': часть функций (цены точек, ревизии) работает неполно. Вставьте новый Code.gs и разверните: Развернуть → Управление развёртываниями → Новая версия. Обновление сайта на GitHub скрипт не меняет.')+'</p>';
 }
 /* Личный кабинет: разделы по задачам. Профиль и вход — отдельно; «Мои задачи», «На проверке», «Администрирование», «Настройки системы» — по ролям.
    Блоки не дублируются: каждый лежит ровно в одном разделе; раздел без содержимого не показывается. */
@@ -152,7 +152,7 @@ function cabParts(){
     tasks:syInboxHtml()+syMineHtml()+syReworkHtml()+syPullHtml()+syFilesHintHtml(),
     review:S.sy.cfg.role==='viewer'?'':syPendHtml()+syLogHtml(),
     admin:syUsrHtml(),
-    sys:syRelHtml()+syPgHtml()+syAiHtml()+sySvcHtml()+wipeHtml(),
+    sys:syRelHtml()+syPgHtml()+syAiHtml()+sySvcHtml()+wipeHtml()+migHtml(),
     prof:syConnHtml()
   };
 }
@@ -163,7 +163,7 @@ function cabCount(k){
   return n;
 }
 function viewSync(){
-  if(!syLinked())return syConnHtml()+wipeHtml();
+  if(!syLinked())return syConnHtml()+wipeHtml()+migHtml();
   var parts=cabParts(),segs=CAB_SEGS.filter(function(x){return parts[x[0]];}),cur=S.cabSeg;
   if(!segs.some(function(x){return x[0]===cur;}))cur=(syAdmin()&&S.sy.info&&S.sy.info.pending&&parts.review)?'review':'tasks';
   if(!segs.some(function(x){return x[0]===cur;}))cur=segs.length?segs[0][0]:'prof';

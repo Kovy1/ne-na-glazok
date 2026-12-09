@@ -23,6 +23,8 @@
  *   код аудита (необязательный): то же, что у шеф-повара (смотрит и выгружает данные, ничего не меняет и не отправляет), но входит одним кодом, ФИО не нужно.
  * Данные общей базы отдаются только по коду (любой роли).
  *
+ * Версия 33, правка 3 (выпуск приложения 104): новое действие migdone — одна запись «миграция завершена» в журнале (итоговые числа,
+ *   автор, устройство); только код технолога. Остальное как в правке 2.
  * Версия 33, правка 2 (выпуск приложения 103.6): при загрузке ТТК в облако прежним файлом считается только карта с тем же полным номером
  *   и тем же весом. Раньше №14.1 отправлял в архив №14, а карта на 85 г — ту же карту на 170 г. Остальное как в правке 1.
  * Версия 33, правка 1 (выпуск приложения 103.1): редактор может закрыть своё замечание после ответа другого человека (раньше — только
@@ -627,6 +629,9 @@ function handle_(req) {
     case 'fwithdraw':
       if (ro_(role) || role === 'finance') return fail_('viewer', 'По этому коду файлы в облаке недоступны');
       return fwithdraw_(req);
+    case 'migdone':
+      if (role !== 'admin') return fail_('admin', 'Это действие доступно по коду технолога');
+      return migDone_(req);
     case 'rwclose':
       if (ro_(role)) return roFail_(role, 'закрывать уведомления');
       return rwClose_(req);
@@ -935,7 +940,7 @@ function pendWaiting_() {
   return n;
 }
 function ping_() {
-  return { ok: true, fix: 2, cmrev: 1, cmv: Number(PropertiesService.getScriptProperties().getProperty('cmv') || 0), v: VERSION, rev: rev_(), pending: pendWaiting_(), ready: ready_(), lay: Number(PropertiesService.getScriptProperties().getProperty('layRev') || 0), fv: Number(PropertiesService.getScriptProperties().getProperty('fv') || 0), ptr: PropertiesService.getScriptProperties().getProperty('ptrUrl') || '', pgb: pgBld_(), pga: pgAt_(), phv: Number(PropertiesService.getScriptProperties().getProperty('phv') || 0), ai: aiReady_() ? 1 : 0, aip: aiProv_(), dr: Number(PropertiesService.getScriptProperties().getProperty('dirRev') || 0), rr: Number(PropertiesService.getScriptProperties().getProperty('rvRev') || 0) };
+  return { ok: true, fix: 3, cmrev: 1, cmv: Number(PropertiesService.getScriptProperties().getProperty('cmv') || 0), v: VERSION, rev: rev_(), pending: pendWaiting_(), ready: ready_(), lay: Number(PropertiesService.getScriptProperties().getProperty('layRev') || 0), fv: Number(PropertiesService.getScriptProperties().getProperty('fv') || 0), ptr: PropertiesService.getScriptProperties().getProperty('ptrUrl') || '', pgb: pgBld_(), pga: pgAt_(), phv: Number(PropertiesService.getScriptProperties().getProperty('phv') || 0), ai: aiReady_() ? 1 : 0, aip: aiProv_(), dr: Number(PropertiesService.getScriptProperties().getProperty('dirRev') || 0), rr: Number(PropertiesService.getScriptProperties().getProperty('rvRev') || 0) };
 }
 function pull_(since, role) {
   var sc = scope_(role);
@@ -1514,6 +1519,13 @@ function phPut_(req, role) {
     appendRows_('log', [[now, by, 'история цен загружена', 'история', id, 'Позиций: ' + rec.it.length + '.', 0, '', fl.getId()]]);
     return { ok: true, id: id, n: rec.it.length };
   } catch (e) { throw e.code ? e : driveErr_(e); }
+}
+/* правка 33.3: одна запись «миграция завершена» с итоговыми числами, автором и устройством; данные не меняются */
+function migDone_(req) {
+  var sum = String(req.sum || '').slice(0, 1500), dev = String(req.dev || '').slice(0, 80);
+  if (!sum) return fail_('bad', 'Нет итоговых чисел миграции');
+  appendRows_('log', [[new Date(), by_(req), 'миграция завершена', 'миграция', 'устройство: ' + dev, sum, 0, '', '']]);
+  return { ok: true };
 }
 function phDel_(req) {
   try {

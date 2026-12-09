@@ -159,6 +159,14 @@ function bulkPlan(B){
     scheduleRender();
   });
 }
+/* v104: строка результата шага «ТТК .docx на карточки» в «Загрузке с нуля» */
+function bulkMig(B){
+  var P=B.plan||{},why={};
+  function add(k,n){if(n)why[k]=(why[k]||0)+n;}
+  add('уже есть в базе',(P.skips||[]).length);add('повтор файла',(P.dups||[]).length);add('не прочитан',(P.probs||[]).length);add('ТТК без блюда, не созданы',B.rest||0);
+  var orph=B.tied||B.rest?bulkFree(P).map(function(c){return c.f.name;}):[];
+  migRes('docx',{orph:orph,made:B.made||0,tied:B.tied||0,upd:B.upd||0,skip:Object.keys(why).reduce(function(s,k){return s+why[k];},0),why:why,extra:B.left&&B.left.length?'не опубликовано: '+B.left.length:''});
+}
 /* файлы, для которых в базе есть блюдо без ТТК (из спецификации 1С), и «ТТК без блюда» — раздельно: вторые создаются только своей кнопкой */
 function bulkInto(P){return P.cards.filter(function(c){return c.into;});}
 function bulkFree(P){return P.cards.filter(function(c){return!c.into;});}
@@ -232,6 +240,7 @@ function bulkApply(into){
       if(e&&e.rev>0&&cur&&e.h===cur.h)pubd++;else left.push(S.recipes[id].name);
     });
     B.pub=pubd;B.left=left;B.st='done';
+    bulkMig(B);
     bulkMsg(left.length?'warn':'ok','Опубликовано карт: '+pubd+' из '+recIds.length+(left.length?'. Остальные — в «Мои изменения»: опубликуйте их кнопкой там.':'.'));
     return syFilesLoad(true).then(null,function(){});
   }).then(function(){scheduleRender();},function(e){B.st='done';B.pub=0;B.left=['публикация не завершилась'];bulkMsg('err',syErrText(e)||bulkWhy(e));scheduleRender();});
@@ -265,6 +274,7 @@ function bulkUpdApply(){
       if(e&&e.rev>0&&cur&&e.h===cur.h)pubd++;else left.push(S.recipes[u.rid].name);
     });
     B.pub=pubd;B.left=left;B.st='done';
+    bulkMig(B);
     bulkMsg(left.length?'warn':'ok','Обновлено карт: '+sel.length+', опубликовано: '+pubd+(left.length?'. Остальные — в «Мои изменения»: опубликуйте их кнопкой там.':'.'));
   }).then(function(){scheduleRender();},function(e){B.st='done';B.pub=0;B.left=['публикация не завершилась'];bulkMsg('err',syErrText(e)||bulkWhy(e));scheduleRender();});
 }

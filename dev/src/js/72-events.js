@@ -10,6 +10,7 @@ function onClick(e){
   if(dqClick(act,b))return;
   if(phlClick(act,b))return;
   if(wpClick(act,b))return;
+  if(migClick(act,b))return;
   if(fcClick(act,b))return;
   if(dsClick(act,b))return;
   if(tbClick(act,b))return;

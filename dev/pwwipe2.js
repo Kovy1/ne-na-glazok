@@ -66,11 +66,11 @@ const seed = () => ({
   assert.ok(/из общей базы у всех/.test(await T.innerText('#wipeCard')));
   await T.click('[data-act="wpSel"][data-k="fc"]');
   const [dl] = await Promise.all([T.waitForEvent('download'), T.click('[data-act="wpSave"]')]);
-  await T.fill('[data-act="wpWord"]', 'ОЧИСТИТЬ'); await T.click('[data-act="wpGo"]'); await sleep(1200);
+  await T.setInputFiles('#wpChk', await dl.path()); await T.waitForSelector('#wpChkRes.ok');      /* v104: копия проверяется до удаления */
+  await T.fill('[data-act="wpWord"]', 'ОЧИСТИТЬ'); await T.click('[data-act="wpGo"]'); await T.waitForFunction(() => !kbzhuWipe.job(), null, { timeout: 30000 }); await sleep(800);
   let dt = await DB(T); assert.strictEqual(Object.keys(dt.recipes).length, 0); assert.ok(!Object.values(dt.ings).some(x => x.price != null));
-  await T.click('[data-act="cabSeg"][data-s="tasks"]'); await T.waitForSelector('#syMine'); await sleep(600);
-  console.log(await T.textContent('#syMine h2'));
-  await T.click('#sy-pub'); await msg(T, 'send', /Опубликовано/); await sleep(1500);
+  /* v104: очистка сама публикует метки «удалено» и снятые цены пакетами (раньше — кнопкой «Опубликовать» в «Мои изменения») */
+  assert.ok(/В общей базе удалено позиций: 3/.test(await T.textContent('#wipeCard')), await T.textContent('#wipeCard'));
   console.log('метки в базе:', dead().join(', '));
   assert.deepStrictEqual(dead(), ['Котлета тест', 'Пюре тест', 'Щи тест']);
   // ===== 3. у редактора ТТК и цены исчезли, сырьё осталось

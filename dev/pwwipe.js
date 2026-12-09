@@ -26,6 +26,9 @@ const errs = [];
   assert.ok(await page.$eval('[data-act="wpGo"]', b => b.disabled), 'без копии кнопка недоступна');
   assert.ok(await page.$eval('[data-act="wpWord"]', b => b.disabled), 'слово вводится после копии');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act="wpSave"]')]);
+  /* v104: слово вводится после проверки копии — выбираем скачанный файл */
+  assert.ok(await page.$eval('[data-act="wpWord"]', b => b.disabled), 'без проверки копии слово не вводится');
+  await page.setInputFiles('#wpChk', await dl.path()); await page.waitForSelector('#wpChkRes.ok');
   const bk = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
   assert.ok(bk.recipes.r1 && bk.ings.i1.price === 40 && bk.cfg.ph_main_20260901_20260930 && bk.fc.batches.b1, 'в копии всё, что удаляется');
   await page.fill('[data-act="wpWord"]', 'очистит');
