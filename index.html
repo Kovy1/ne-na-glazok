@@ -1448,6 +1448,25 @@ dialog.dg .btns{margin-top:16px}
 .edmini>span{flex:1 1 220px}
 .edmini .btns{margin-top:0}
 @media (max-width:999.98px){#edBar{right:8px;left:8px;max-width:none;bottom:calc(88px + env(safe-area-inset-bottom,0px))}}
+
+/* v103.8: состояния ТТК, липкая строка меню, порции списка, «данные на…» */
+.ttkno.ttkpd{background:rgba(94,135,165,.16);color:#33546d}
+.ttkok{color:var(--good,#2f6b4a);white-space:nowrap}
+.mstick{position:sticky;top:var(--mTop,0px);z-index:20;margin:12px -8px 8px;padding:6px 8px 4px;background:var(--surface);border-radius:0 0 12px 12px;box-shadow:0 6px 10px -8px rgba(32,48,60,.35)}
+.mstick .mtools{display:flex;gap:8px;align-items:center;margin:0}
+.mstick .mtools .field{margin:0;min-width:0}
+.mstick .mtools .grow{flex:1 1 200px}
+.mstick .mfsel{flex:0 1 250px}
+.mstick .mfsel select,.mstick #msearch{width:100%;min-width:0;min-height:40px;box-sizing:border-box}
+.mstick .mctx{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;padding:3px 2px 0;font-size:12px;line-height:16px;min-height:16px;color:var(--ink-2)}
+.mstick #mNow{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+@media (max-width:999.98px){.mstick{margin-left:-4px;margin-right:-4px;padding-left:4px;padding-right:4px}}
+@media (max-width:599.98px){.mstick .mtools .grow{flex:1 1 55%}.mstick .mfsel{flex:1 1 45%}}
+.mmorebtn{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 10px 12px}
+.upoff{margin:0 0 8px;padding:7px 14px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:13px;font-weight:600}
+/* плашка обновления: белый текст на светлом стекле не читался */
+:root[data-theme="light"]:not([data-accent]) #upBar .upbar.upbar:not(.rev){background:#35607e;color:#fff}
+:root[data-theme="light"]:not([data-accent]) #upBar .upbar.upbar:not(.rev) .btn.big{background:#fff;color:#22343f}
 /* v28: матовое стекло по макету. Палитра: зелёный #5E8B7E, голубой #A7C7E7, текст #2F3E46, светлый #F1F5F4, розовый #EBAEB7.
    Фон — размытая композиция из слоёв (отдельный CSS-ресурс, не картинка интерфейса). Полупрозрачны только навигация, шапка и внешние поверхности карточек;
    таблицы, поля и области графиков лежат на плотной светлой подложке. Действует для светлой темы и основного цвета; тёмная тема и другие цвета остаются прежними. */
@@ -2019,7 +2038,7 @@ html.testmode .tabs{top:82px}
   :root[data-theme="light"]:not([data-accent]) :is(.mrow:not(.mlite),.mfold>summary.mfavg){grid-template-columns:minmax(0,1.7fr) 112px 118px 96px 96px 104px 40px;gap:10px;padding:6px 10px}
   :root[data-theme="light"]:not([data-accent]) .mrow:not(.mlite)>[data-out="fc"],:root[data-theme="light"]:not([data-accent]) .mfold>summary.mfavg [data-avg="fc"],:root[data-theme="light"]:not([data-accent]) .mrow.mcols>span:nth-child(7){display:none}
 }
-:root[data-theme="light"]:not([data-accent]) .mrow.mcols{position:sticky;top:104px;z-index:5;background:var(--g-head);border:1px solid rgba(255,255,255,.9);border-bottom-color:rgba(32,48,60,.08);border-radius:13px;box-shadow:var(--e1);
+:root[data-theme="light"]:not([data-accent]) .mrow.mcols{position:sticky;top:calc(var(--mTop,104px) + var(--mStH,0px) + 4px);z-index:5;background:var(--g-head);border:1px solid rgba(255,255,255,.9);border-bottom-color:rgba(32,48,60,.08);border-radius:13px;box-shadow:var(--e1);
   font:500 9.5px/1.2 var(--ui);letter-spacing:.12em;text-transform:uppercase;color:#475867;min-height:38px}
 :root[data-theme="light"]:not([data-accent]) .mtable .mfold{margin:0 0 5px}
 :root[data-theme="light"]:not([data-accent]) .mrow{margin-bottom:4px}
@@ -2195,7 +2214,7 @@ html.testmode .tabs{top:82px}
 /* v99.1/v100.1: карточки «Меню и цены» раскладываются по ширине самой карточки (container queries), а не окна.
    Контейнер — таблица меню (.mtable). Подпись над каждым показателем внутри карточки — на любой ширине (шапка группы при прокрутке не видна).
    От 1200 px — прежняя таблица (22-steel, 19-glass) с подписями у полей; 700–1199 — название на всю ширину, показатели в 4 колонки;
-   380–700 — две колонки, действия отдельной строкой; уже 380 — одна колонка. Расчёты не меняются. */
+   280–700 — две колонки, «⋯» справа от названия (v103.8: раньше одна колонка начиналась с 380 и телефон 390 px показывал одно блюдо); уже 280 — одна колонка. Расчёты не меняются. */
 .mtable{container:mlist / inline-size}
 .mrow .mfld{position:relative;display:block;min-width:0}
 .mrow .mfld input{width:100%;min-width:0;box-sizing:border-box}
@@ -2231,12 +2250,13 @@ html.testmode .tabs{top:82px}
   .mtable .mfold>summary.mfavg .num::before{display:block;content:'ср. ' attr(data-label);margin:0 0 2px;font:400 11px/1.3 var(--font-ui,inherit);color:var(--ink-2)}
 }
 @container mlist (max-width:699.98px){
-  .mtable .mrow:not(.mlite){grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"mn mn" "c p" "mk mg" "pr fc" "op op"}
-  .mtable .mrow:not(.mlite)>.mmore{justify-self:start}
+  .mtable .mrow:not(.mlite){grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"mn mn" "c p" "mk mg" "pr fc"}
+  .mtable .mrow:not(.mlite)>.mmore{grid-area:mn;justify-self:end}
+  .mtable .mrow:not(.mlite)>.mn{margin-right:44px}
   .mtable .mfold>summary.mfavg{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"t t" "c p" "mk mg" "pr fc"}
 }
-@container mlist (max-width:379.98px){
-  .mtable .mrow:not(.mlite){grid-template-columns:minmax(0,1fr);grid-template-areas:"mn" "c" "p" "mk" "mg" "pr" "fc" "op"}
+@container mlist (max-width:279.98px){
+  .mtable .mrow:not(.mlite){grid-template-columns:minmax(0,1fr);grid-template-areas:"mn" "c" "p" "mk" "mg" "pr" "fc"}
   .mtable .mfold>summary.mfavg{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "c" "p" "mk" "mg" "pr" "fc"}
 }
 @container mlist (min-width:1200px){
@@ -2254,6 +2274,9 @@ html.testmode .tabs{top:82px}
   .mtable .mrow span.num.t-g,.mtable .mrow span.num.t-y,.mtable .mrow span.num.t-r{padding-top:2px;padding-bottom:2px}
   .mtable .mrow:not(.mlite):not(.mcols) .cell::before,.mtable .mrow:not(.mlite):not(.mcols) span.num::before{margin-bottom:1px}
 }
+/* «Обсудить» — в строке сведений о блюде, а не отдельной строкой */
+.mtable .mrow .mn small .cmico{margin-left:6px;font-size:11px;padding:1px 7px}
+@media (pointer:fine){.mtable .mrow .mn small .cmico.lbl{min-height:20px}}
 /* v103: роли и обсуждения */
 .rolebar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 12px;margin:0 0 12px;border-radius:10px;border:1px solid var(--line,rgba(0,0,0,.12));background:var(--card,#fff);font-size:13px}
 .rolebar.ro{border:2px solid var(--warn,#c47a00);background:var(--warn-soft,rgba(220,150,20,.12))}
@@ -2442,7 +2465,7 @@ html.nsrest,html.nsrest body{overflow-anchor:none}     /* возврат про�
 <input type="file" id="syUpFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>
 <div class="toast-wrap" aria-live="polite"><div class="toast" id="toast"></div></div>
 
-<script>window.KBZHU_SEED={"ings":{"baton":{"c":51.4,"f":2.9,"kind":"label","name":"Батон нарезной (хлеб пшеничный)","p":7.5,"source":"Этикетка: Батон нарезной, ООО «Сергиево-Посадский хлебокомбинат», 265 ккал на 100 г (фото пользователя)","aliases":["хлеб пшеничный"]},"file-kurinoe":{"c":0,"f":1.8,"kind":"table","loss":{"bake":20,"boil":25,"cold":2,"fry":20,"stew":30},"name":"Филе грудки ц/б с/м","p":22.3,"source":"Таблица пользователя: «Филе грудки ц/б с/м» принято как «Филе куриное» из ТТК №14 (ккал в таблице: 105)","aliases":["филе куриное зам","филе грудки ц б с м вес"]},"luk":{"c":8.2,"f":0.2,"kind":"table","loss":{"bake":10,"boil":null,"cold":0,"fry":30,"stew":15},"name":"Лук репчатый очищ. вак.","p":1.4,"source":"Таблица пользователя (ккал в таблице: 41)","aliases":["лук репчатый свеж цел очищ вак","лук репчатый свеж цел очищ вес вак"]},"maslo-podsolnechnoe":{"c":0,"f":99.9,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Масло подсолнечное раф.","p":0,"source":"Таблица пользователя (ккал в таблице: 899)","aliases":["масло подсолнечное раф дез","масло подсолнечное для смазки листов","масло подсолнечное раф дез фас пл бут"]},"perets":{"c":38.6,"f":3.3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Перец черный молотый","p":10,"source":"Таблица пользователя (ккал в таблице: 251)","aliases":["перец черный молотый","перец черный молотый фас 50г бум пак"]},"shea-govyadina":{"c":0,"f":7,"kind":"estimate","name":"Шея говяжья","p":20,"source":"Ориентир: значение для постной говядины, не сверено. Жирность шеи сильно влияет на результат, например 18,9 / 12,4 для более жирной","aliases":["шея говяжья зам"]},"sol":{"c":0,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соль поваренная","p":0,"source":"Таблица пользователя (ккал в таблице: 0)","aliases":["соль поваренная пищевая","соль поваренная пищевая помол 1 вес"]},"tbl-001":{"c":51,"f":1.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Багет","p":7.5,"source":"Таблица пользователя (ккал в таблице: 260)"},"tbl-002":{"c":0.8,"f":1.1,"kind":"table","loss":{"bake":10,"boil":20,"cold":45,"fry":null,"stew":null},"name":"Креветки (замороженные)","p":18.2,"source":"Таблица пользователя (ккал в таблице: 87)"},"tbl-003":{"c":3.5,"f":30,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сыр Креметто","p":6,"source":"Таблица пользователя (ккал в таблице: 310)"},"tbl-004":{"c":3.3,"f":2,"kind":"table","loss":{"bake":10,"boil":15,"cold":30,"fry":null,"stew":10},"name":"Мидии (замороженные)","p":11.5,"source":"Таблица пользователя (ккал в таблице: 77)"},"tbl-005":{"c":4,"f":0.4,"kind":"table","loss":{"bake":null,"boil":null,"cold":5,"fry":null,"stew":null},"name":"Микрозелень","p":2.5,"source":"Таблица пользователя (ккал в таблице: 30)"},"tbl-006":{"c":3.8,"f":0.2,"kind":"table","loss":{"bake":10,"boil":null,"cold":2,"fry":null,"stew":null},"name":"Помидоры черри","p":1.1,"source":"Таблица пользователя (ккал в таблице: 24)"},"tbl-007":{"c":0,"f":90,"kind":"table","loss":{"bake":null,"boil":null,"cold":2,"fry":null,"stew":null},"name":"Сало соленое","p":1.4,"source":"Таблица пользователя (ккал в таблице: 816)"},"tbl-008":{"c":0,"f":31,"kind":"table","loss":{"bake":35,"boil":35,"cold":15,"fry":35,"stew":40},"name":"Свинина (шея)","p":13.6,"source":"Таблица пользователя (ккал в таблице: 334)"},"tbl-009":{"c":0,"f":23,"kind":"table","loss":{"bake":30,"boil":35,"cold":30,"fry":30,"stew":40},"name":"Свиные ребра","p":14.5,"source":"Таблица пользователя (ккал в таблице: 265)"},"tbl-010":{"c":0,"f":1,"kind":"table","loss":{"bake":20,"boil":20,"cold":40,"fry":25,"stew":20},"name":"Тунец","p":23,"source":"Таблица пользователя (ккал в таблице: 101)"},"tbl-011":{"c":0,"f":32,"kind":"table","loss":{"bake":null,"boil":null,"cold":null,"fry":null,"stew":null},"name":"Шпроты консервированные","p":17.5,"source":"Таблица пользователя (ккал в таблице: 363)"},"tbl-012":{"c":14,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Ананас конс. фас ж/б","p":0.4,"source":"Таблица пользователя (ккал в таблице: 60)"},"tbl-013":{"c":8.1,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":30,"fry":null,"stew":null},"name":"Апельсин","p":0.9,"source":"Таблица пользователя (ккал в таблице: 36)"},"tbl-014":{"c":4.5,"f":0.1,"kind":"table","loss":{"bake":20,"boil":null,"cold":10,"fry":20,"stew":15},"name":"Баклажан свежий","p":1.2,"source":"Таблица пользователя (ккал в таблице: 24)","aliases":["баклажан свеж цел н очищ н мыт вес"]},"tbl-015":{"c":7.5,"f":6,"kind":"table","loss":{"bake":5,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Бешамель №649","p":3.5,"source":"Таблица пользователя (ккал в таблице: 96)"},"tbl-016":{"c":0.3,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Бульон куриный","p":2,"source":"Таблица пользователя (ккал в таблице: 15)"},"tbl-017":{"c":12.6,"f":0.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Ванилин фас 1,5г","p":0.1,"source":"Таблица пользователя (ккал в таблице: 51)","aliases":["ванилин фас 1 5г п п"]},"tbl-018":{"c":32,"f":4.5,"kind":"table","loss":{"bake":null,"boil":10,"cold":0,"fry":8,"stew":null},"name":"Вареники с картофелем зам.","p":5.5,"source":"Таблица пользователя (ккал в таблице: 190)","aliases":["вареники с картофелем замор вес"]},"tbl-019":{"c":33,"f":4,"kind":"table","loss":{"bake":null,"boil":10,"cold":0,"fry":8,"stew":null},"name":"Вареники с картофелем и луком зам.","p":5,"source":"Таблица пользователя (ккал в таблице: 188)","aliases":["вареники с картофелем и луком зам вес"]},"tbl-020":{"c":30,"f":7,"kind":"table","loss":{"bake":null,"boil":10,"cold":0,"fry":8,"stew":null},"name":"Вареники с творогом зам.","p":9,"source":"Таблица пользователя (ккал в таблице: 218)","aliases":["вареники с творогом зам вес"]},"tbl-021":{"c":1.5,"f":18,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Ветчина свиная \"Закусочная\"","p":14,"source":"Таблица пользователя (ккал в таблице: 224)","aliases":["ветчина свиная закусочная вес"]},"tbl-022":{"c":10.5,"f":0.3,"kind":"table","loss":{"bake":null,"boil":null,"cold":10,"fry":null,"stew":null},"name":"Вишня замор. цел.","p":0.8,"source":"Таблица пользователя (ккал в таблице: 50)","aliases":["вишня замор цел вес"]},"tbl-023":{"c":0,"f":14,"kind":"table","loss":{"bake":35,"boil":38,"cold":2,"fry":35,"stew":40},"name":"Говядина лопатка б/к с/м","p":18.6,"source":"Таблица пользователя (ккал в таблице: 200)","aliases":["говядина лопатка б к с м фас"]},"tbl-024":{"c":0,"f":6,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Горбуша в с/с конс.","p":20,"source":"Таблица пользователя (ккал в таблице: 134)","aliases":["горбуша в собственном соку конс фас 250г ж б"]},"tbl-025":{"c":49,"f":1.2,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Горох шлифованный колотый","p":23,"source":"Таблица пользователя (ккал в таблице: 299)","aliases":["горох шлифованный колотый 1с вес"]},"tbl-026":{"c":6.5,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Горошек зеленый конс.","p":3.1,"source":"Таблица пользователя (ккал в таблице: 40)","aliases":["горошек зеленый конс фас ж б"]},"tbl-027":{"c":12,"f":6.4,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Горчица","p":5.7,"source":"Таблица пользователя (ккал в таблице: 128)","aliases":["горчица вес а"]},"tbl-028":{"c":0.4,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Грибы резаные конс.","p":2.5,"source":"Таблица пользователя (ккал в таблице: 21)","aliases":["грибы резаные конс фас ж б"]},"tbl-029":{"c":0,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Грудка куриная копченая","p":18,"source":"Таблица пользователя (ккал в таблице: 117)","aliases":["грудка куриная копченая вес"]},"tbl-030":{"c":3,"f":17,"kind":"table","loss":{"bake":null,"boil":null,"cold":5,"fry":null,"stew":35},"name":"Гуляш из говядины с/м","p":15,"source":"Таблица пользователя (ккал в таблице: 225)","aliases":["гуляш из говядины с м вес"]},"tbl-031":{"c":62,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Джем \"Абрикос\"","p":0.5,"source":"Таблица пользователя (ккал в таблице: 250)","aliases":["джем абрикос конс вес"]},"tbl-032":{"c":63,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Джем \"Вишня\"","p":0.4,"source":"Таблица пользователя (ккал в таблице: 252)","aliases":["джем вишня конс вес"]},"tbl-033":{"c":62.5,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Джем в ассортименте","p":0.5,"source":"Таблица пользователя (ккал в таблице: 251)","aliases":["джем в ассортименте конс вес"]},"tbl-034":{"c":26,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":12,"stew":null},"name":"Дольки (картофельные, зам.)","p":2.3,"source":"Таблица пользователя (ккал в таблице: 160)","aliases":["дольки"]},"tbl-035":{"c":12,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Дрожжи хлебопекарные сухие","p":40,"source":"Таблица пользователя (ккал в таблице: 253)","aliases":["дрожжи хлебопекарные сух вес п п"]},"tbl-036":{"c":0.7,"f":0.4,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Желатин","p":87.2,"source":"Таблица пользователя (ккал в таблице: 355)"},"tbl-037":{"c":30,"f":12,"kind":"table","loss":{"bake":15,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Закрытая пицца с курицей и сыром зам.","p":10,"source":"Таблица пользователя (ккал в таблице: 270)","aliases":["закрытая пицца с курицей и сыром 100г зам"]},"tbl-038":{"c":5,"f":25,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Заправка с-т Класич ТТК979","p":1,"source":"Таблица пользователя (ккал в таблице: 240)"},"tbl-039":{"c":8,"f":8,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Зернистая горчица","p":6.5,"source":"Таблица пользователя (ккал в таблице: 130)"},"tbl-040":{"c":17,"f":22,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Зира","p":17.8,"source":"Таблица пользователя (ккал в таблице: 333)","aliases":["зира фас бум пак"]},"tbl-041":{"c":0,"f":15,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Икра лососевая зернистая","p":32,"source":"Таблица пользователя (ккал в таблице: 263)","aliases":["икра лососевая зернистая а"]},"tbl-042":{"c":4.6,"f":0.3,"kind":"table","loss":{"bake":20,"boil":null,"cold":15,"fry":20,"stew":15},"name":"Кабачок свежий","p":0.6,"source":"Таблица пользователя (ккал в таблице: 24)","aliases":["кабачок свеж цел н очищ н мыт вес"]},"tbl-043":{"c":0,"f":2.2,"kind":"table","loss":{"bake":null,"boil":20,"cold":30,"fry":25,"stew":null},"name":"Кальмар с/м","p":18,"source":"Таблица пользователя (ккал в таблице: 92)","aliases":["кальмар с м вес а"]},"tbl-044":{"c":4,"f":0.4,"kind":"table","loss":{"bake":15,"boil":10,"cold":5,"fry":15,"stew":10},"name":"Капуста брокколи с/м","p":2.8,"source":"Таблица пользователя (ккал в таблице: 28)","aliases":["капуста брокколи с м рез очищ вес"]},"tbl-045":{"c":2.2,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Капуста квашеная","p":1.8,"source":"Таблица пользователя (ккал в таблице: 19)","aliases":["капуста кваш фас ведро"]},"tbl-046":{"c":5.1,"f":0,"kind":"table","loss":{"bake":10,"boil":null,"cold":20,"fry":null,"stew":10},"name":"Капуста краснокочанная свеж.","p":1.3,"source":"Таблица пользователя (ккал в таблице: 26)","aliases":["капуста краснокочанная свеж цел н очищ н мыт вес"]},"tbl-047":{"c":3,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Капуста морская","p":0.9,"source":"Таблица пользователя (ккал в таблице: 18)"},"tbl-048":{"c":2,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":20,"fry":null,"stew":null},"name":"Капуста пекинская свеж.","p":1.2,"source":"Таблица пользователя (ккал в таблице: 16)","aliases":["капуста пекинская свеж цел н очищ н мыт вес"]},"tbl-049":{"c":4.7,"f":0.1,"kind":"table","loss":{"bake":15,"boil":10,"cold":20,"fry":20,"stew":15},"name":"Капуста свежая белокочанная","p":1.8,"source":"Таблица пользователя (ккал в таблице: 27)","aliases":["капуста свеж цел н очищ н мыт вес"]},"tbl-050":{"c":3.5,"f":0.3,"kind":"table","loss":{"bake":15,"boil":12,"cold":10,"fry":20,"stew":12},"name":"Капуста цветная с/м","p":2.5,"source":"Таблица пользователя (ккал в таблице: 26)","aliases":["капуста цветная с м рез очищ мыт вес"]},"tbl-051":{"c":16.3,"f":0.4,"kind":"table","loss":{"bake":20,"boil":10,"cold":28,"fry":30,"stew":15},"name":"Картофель свежий","p":2,"source":"Таблица пользователя (ккал в таблице: 77)","aliases":["картофель свеж цел н очищ н мыт вес"]},"tbl-052":{"c":16.3,"f":0.4,"kind":"table","loss":{"bake":20,"boil":10,"cold":0,"fry":30,"stew":15},"name":"Картофель свежий очищ. вак.","p":2,"source":"Таблица пользователя (ккал в таблице: 77)","aliases":["картофель свеж цел очищ вес вак"]},"tbl-053":{"c":26,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":12,"stew":null},"name":"Картофельные дольки (зам.)","p":2.3,"source":"Таблица пользователя (ккал в таблице: 160)","aliases":["картофельные дольки"]},"tbl-054":{"c":5,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Квас","p":0.2,"source":"Таблица пользователя (ккал в таблице: 20)","aliases":["квас фас пл бут"]},"tbl-055":{"c":23,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Кетчуп томатный","p":1.7,"source":"Таблица пользователя (ккал в таблице: 101)","aliases":["кетчуп томатный вес"]},"tbl-056":{"c":3.7,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":15,"fry":null,"stew":null},"name":"Кинза свежая","p":2.1,"source":"Таблица пользователя (ккал в таблице: 27)","aliases":["кинза свеж цел н очищ н мыт вес"]},"tbl-057":{"c":13,"f":18,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Кориандр сушёный","p":12,"source":"Таблица пользователя (ккал в таблице: 262)","aliases":["кориандр суш фас пач"]},"tbl-058":{"c":27.5,"f":1.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Корица молотая","p":3.9,"source":"Таблица пользователя (ккал в таблице: 247)","aliases":["корица молотая вес"]},"tbl-059":{"c":0,"f":4,"kind":"table","loss":{"bake":null,"boil":null,"cold":100,"fry":null,"stew":null},"name":"Кость говяжья с/м","p":2.5,"source":"Таблица пользователя (ккал в таблице: 46)","aliases":["кость говяжья с м вес"]},"tbl-060":{"c":0,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":100,"fry":null,"stew":null},"name":"Кость куриная с/м","p":3,"source":"Таблица пользователя (ккал в таблице: 57)","aliases":["кость куриная с м вес"]},"tbl-061":{"c":0,"f":4.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":100,"fry":null,"stew":null},"name":"Кость пищевая с/м","p":2.8,"source":"Таблица пользователя (ккал в таблице: 52)","aliases":["кость пищевая с м вес"]},"tbl-062":{"c":15,"f":4,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Крабовые палочки зам.","p":7,"source":"Таблица пользователя (ккал в таблице: 124)","aliases":["крабовые палочки зам кор"]},"tbl-063":{"c":0,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Краситель пищевой","p":0,"source":"Таблица пользователя (ккал в таблице: 0)","aliases":["краситель пищевой вес пач"]},"tbl-064":{"c":79.6,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Крахмал","p":0.1,"source":"Таблица пользователя (ккал в таблице: 318)","aliases":["крахмал сух вес"]},"tbl-065":{"c":69,"f":1.3,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Крупа булгур","p":12.3,"source":"Таблица пользователя (ккал в таблице: 342)","aliases":["крупа булгур фас пач"]},"tbl-066":{"c":62.1,"f":3.3,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Крупа гречневая ядрица","p":12.6,"source":"Таблица пользователя (ккал в таблице: 335)","aliases":["крупа гречневая ядрица вес"]},"tbl-067":{"c":60,"f":6,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Крупа овсяная","p":12,"source":"Таблица пользователя (ккал в таблице: 342)","aliases":["крупа овсяная вес а"]},"tbl-068":{"c":66,"f":1.1,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Крупа перловая","p":9.3,"source":"Таблица пользователя (ккал в таблице: 315)","aliases":["крупа перловая 1с вес"]},"tbl-069":{"c":66.5,"f":3.8,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Крупа пшено","p":11.5,"source":"Таблица пользователя (ккал в таблице: 348)","aliases":["крупа пшено 1с вес а"]},"tbl-070":{"c":74,"f":1,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Крупа рисовая","p":7,"source":"Таблица пользователя (ккал в таблице: 333)","aliases":["крупа рисовая вес"]},"tbl-071":{"c":22,"f":1.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Кукуруза конс.","p":2.5,"source":"Таблица пользователя (ккал в таблице: 112)","aliases":["кукуруза конс фас ж б"]},"tbl-072":{"c":12.2,"f":48.7,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Кунжут белый","p":19.4,"source":"Таблица пользователя (ккал в таблице: 565)","aliases":["кунжут белый вес а"]},"tbl-073":{"c":1.5,"f":20,"kind":"table","loss":{"bake":20,"boil":10,"cold":0,"fry":25,"stew":20},"name":"Купат куриный","p":13,"source":"Таблица пользователя (ккал в таблице: 238)"},"tbl-074":{"c":1,"f":28,"kind":"table","loss":{"bake":20,"boil":10,"cold":0,"fry":25,"stew":20},"name":"Купат свиной","p":11.5,"source":"Таблица пользователя (ккал в таблице: 302)"},"tbl-075":{"c":44,"f":3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Куркума молотая","p":8,"source":"Таблица пользователя (ккал в таблице: 235)","aliases":["куркума молотая вес"]},"tbl-076":{"c":48.5,"f":8.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Лавровый лист","p":7.6,"source":"Таблица пользователя (ккал в таблице: 313)","aliases":["лавровый лист сух фас 20г бум пак"]},"tbl-077":{"c":3,"f":0.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":40,"fry":null,"stew":null},"name":"Лимон","p":0.9,"source":"Таблица пользователя (ккал в таблице: 16)"},"tbl-078":{"c":0,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Лимонная кислота","p":0,"source":"Таблица пользователя (ккал в таблице: 0)","aliases":["лимонная кислота сух фас 50г бум пак"]},"tbl-079":{"c":0,"f":8.1,"kind":"table","loss":{"bake":20,"boil":20,"cold":35,"fry":25,"stew":null},"name":"Лосось с/м","p":20,"source":"Таблица пользователя (ккал в таблице: 153)","aliases":["лось см"]},"tbl-080":{"c":0,"f":12,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Лосось слабосоленый (СС)","p":22,"source":"Таблица пользователя (ккал в таблице: 202)","aliases":["лось сс"]},"tbl-081":{"c":3.5,"f":0.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":20,"fry":null,"stew":null},"name":"Лук зеленый свежий","p":1.3,"source":"Таблица пользователя (ккал в таблице: 20)","aliases":["лук зеленый свеж цел н очищ н мыт вес"]},"tbl-082":{"c":8.2,"f":0.2,"kind":"table","loss":{"bake":10,"boil":null,"cold":16,"fry":30,"stew":15},"name":"Лук репчатый свежий","p":1.4,"source":"Таблица пользователя (ккал в таблице: 41)","aliases":["лук репчатый свеж цел н очищ н мыт вес"]},"tbl-084":{"c":30,"f":8,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":15,"stew":null},"name":"Луковые кольца (зам.)","p":3,"source":"Таблица пользователя (ккал в таблице: 200)","aliases":["луковые кольца"]},"tbl-085":{"c":3,"f":67,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Майонез","p":1.1,"source":"Таблица пользователя (ккал в таблице: 619)","aliases":["майонез фас 760г ведро а"]},"tbl-086":{"c":23.8,"f":41,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Мак пищевой","p":17.5,"source":"Таблица пользователя (ккал в таблице: 536)","aliases":["мак пищевой вес"]},"tbl-087":{"c":70,"f":2,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Макароны \"Лапша домашняя\"","p":11,"source":"Таблица пользователя (ккал в таблице: 340)","aliases":["макаронные изделия лапша домашняя вес"]},"tbl-088":{"c":72,"f":1.1,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Макароны (бантики)","p":10.4,"source":"Таблица пользователя (ккал в таблице: 337)","aliases":["макаронные изделия бантики вес"]},"tbl-089":{"c":74,"f":1,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Макароны (вермишель)","p":10,"source":"Таблица пользователя (ккал в таблице: 345)","aliases":["макаронные изделия вермишель вес а"]},"tbl-090":{"c":71,"f":1.2,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Макароны (рожки, перья)","p":10.5,"source":"Таблица пользователя (ккал в таблице: 338)","aliases":["макаронные изделия рожки перья вес а"]},"tbl-091":{"c":72.5,"f":1.1,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Макароны (спагетти)","p":10.5,"source":"Таблица пользователя (ккал в таблице: 341)","aliases":["макаронные изделия спагетти вес а"]},"tbl-092":{"c":1,"f":60,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Маргарин столовый 60%","p":0.5,"source":"Таблица пользователя (ккал в таблице: 546)","aliases":["маргарин столовый вес 60"]},"tbl-093":{"c":5.5,"f":16,"kind":"table","loss":{"bake":null,"boil":null,"cold":10,"fry":null,"stew":null},"name":"Маслины конс.","p":1.8,"source":"Таблица пользователя (ккал в таблице: 175)","aliases":["маслины конс фас 400г ж б"]},"tbl-094":{"c":0,"f":99.9,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Масло горчичное","p":0,"source":"Таблица пользователя (ккал в таблице: 899)","aliases":["масло горчичное фас пл бут"]},"tbl-096":{"c":1.3,"f":72.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Масло сладко-сливочное 72,5%","p":0.8,"source":"Таблица пользователя (ккал в таблице: 665)","aliases":["масло сладко сливочное н сол вес 72 5"]},"tbl-097":{"c":80.2,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Мед","p":0.8,"source":"Таблица пользователя (ккал в таблице: 328)","aliases":["мед вес а"]},"tbl-098":{"c":0,"f":0.9,"kind":"table","loss":{"bake":15,"boil":20,"cold":45,"fry":20,"stew":null},"name":"Минтай б/г с/м","p":15.9,"source":"Таблица пользователя (ккал в таблице: 72)","aliases":["минтай б г с м фас а"]},"tbl-099":{"c":4.7,"f":2.5,"kind":"table","loss":{"bake":null,"boil":5,"cold":0,"fry":null,"stew":null},"name":"Молоко питьевое 2,5%","p":2.8,"source":"Таблица пользователя (ккал в таблице: 53)","aliases":["молоко питьевое фас 2 5"]},"tbl-100":{"c":56,"f":8,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Молоко сгущеное 7%","p":6.8,"source":"Таблица пользователя (ккал в таблице: 324)","aliases":["молоко сгущеное вес пл бут 7"]},"tbl-101":{"c":4.7,"f":3.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Молоко ультрапаст. 3,2%","p":3,"source":"Таблица пользователя (ккал в таблице: 59)","aliases":["молоко ультрапастеризованное нормализованное фас 3 2"]},"tbl-102":{"c":6.9,"f":0.1,"kind":"table","loss":{"bake":20,"boil":8,"cold":0,"fry":30,"stew":20},"name":"Морковь свеж. очищ. вак.","p":1.3,"source":"Таблица пользователя (ккал в таблице: 34)","aliases":["морковь свеж цел очищ вес вак"]},"tbl-103":{"c":70,"f":1.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Мука пшеничная в/с","p":10.3,"source":"Таблица пользователя (ккал в таблице: 332)","aliases":["мука пшеничная хлебопекарная в с вес а"]},"tbl-104":{"c":4.5,"f":7,"kind":"table","loss":{"bake":null,"boil":null,"cold":5,"fry":null,"stew":null},"name":"Облепиха с/м","p":0.9,"source":"Таблица пользователя (ккал в таблице: 80)","aliases":["облепиха вес с м цел"]},"tbl-105":{"c":2.5,"f":0.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":5,"fry":null,"stew":null},"name":"Огурец свежий","p":0.8,"source":"Таблица пользователя (ккал в таблице: 14)","aliases":["огурец свеж цел н очищ н мыт вес"]},"tbl-106":{"c":1.2,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Огурец солёный","p":0.8,"source":"Таблица пользователя (ккал в таблице: 11)","aliases":["огурец сол цел фас ведро"]},"tbl-107":{"c":0,"f":8,"kind":"table","loss":{"bake":20,"boil":30,"cold":8,"fry":25,"stew":30},"name":"Окорочок куриный б/к","p":17.5,"source":"Таблица пользователя (ккал в таблице: 142)","aliases":["ококорок куриный б к"]},"tbl-108":{"c":34,"f":13,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Паприка красная сладкая","p":14,"source":"Таблица пользователя (ккал в таблице: 309)","aliases":["паприка красная сладкая вес"]},"tbl-109":{"c":73,"f":1,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Паста \"Ризони\"","p":10,"source":"Таблица пользователя (ккал в таблице: 340)"},"tbl-110":{"c":18,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Паста томатная конс.","p":4.8,"source":"Таблица пользователя (ккал в таблице: 99)","aliases":["паста томатная конс фас 1000г с б"]},"tbl-111":{"c":5.3,"f":0.1,"kind":"table","loss":{"bake":15,"boil":null,"cold":25,"fry":10,"stew":10},"name":"Перец болгарский красный свеж.","p":1.3,"source":"Таблица пользователя (ккал в таблице: 27)","aliases":["перец болгарский красный свеж цел н очищ н мыт вес"]},"tbl-112":{"c":30,"f":17,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Перец красный молотый","p":12,"source":"Таблица пользователя (ккал в таблице: 321)","aliases":["перец красный молотый фас бум пак кг"]},"tbl-114":{"c":6.3,"f":0.4,"kind":"table","loss":{"bake":null,"boil":null,"cold":20,"fry":null,"stew":null},"name":"Петрушка свежая","p":3.7,"source":"Таблица пользователя (ккал в таблице: 47)","aliases":["петрушка свеж цел н очищ н мыт вес"]},"tbl-115":{"c":4.7,"f":3.1,"kind":"table","loss":{"bake":30,"boil":35,"cold":5,"fry":30,"stew":35},"name":"Печень говяжья с/м","p":17.4,"source":"Таблица пользователя (ккал в таблице: 116)","aliases":["печень говяжья цел с м фас"]},"tbl-116":{"c":1.5,"f":5,"kind":"table","loss":{"bake":25,"boil":30,"cold":5,"fry":25,"stew":30},"name":"Печень куриная зам.","p":19,"source":"Таблица пользователя (ккал в таблице: 128)","aliases":["печень куриная зам вес"]},"tbl-117":{"c":38,"f":15,"kind":"table","loss":{"bake":10,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Пирожок слоеный с яблоком/апельсином 100г","p":4.5,"source":"Таблица пользователя (ккал в таблице: 305)","aliases":["пирожок слоеный с яблоком и апельсином 100г зам"]},"tbl-118":{"c":64,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Повидло","p":0.4,"source":"Таблица пользователя (ккал в таблице: 256)","aliases":["повидло вес"]},"tbl-119":{"c":3.9,"f":0.2,"kind":"table","loss":{"bake":15,"boil":null,"cold":2,"fry":null,"stew":5},"name":"Помидор свежий","p":0.9,"source":"Таблица пользователя (ккал в таблице: 22)","aliases":["помидор свеж цел н очищ н мыт вес"]},"tbl-120":{"c":95,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Посыпка кондитерская","p":0.5,"source":"Таблица пользователя (ккал в таблице: 380)"},"tbl-121":{"c":45,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Приправа для плова","p":10,"source":"Таблица пользователя (ккал в таблице: 265)","aliases":["приправа для плова суш фас пач"]},"tbl-122":{"c":30,"f":14,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Приправа карри","p":13,"source":"Таблица пользователя (ккал в таблице: 298)","aliases":["приправа карри молотая вес"]},"tbl-123":{"c":35,"f":4,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Приправа Хмели-Сунели","p":8,"source":"Таблица пользователя (ккал в таблице: 208)","aliases":["приправа хмели сунели суш фас пач"]},"tbl-124":{"c":25,"f":7,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Прованские травы","p":5,"source":"Таблица пользователя (ккал в таблице: 183)","aliases":["прованские травы сушеные вес"]},"tbl-125":{"c":3,"f":20,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Продукт плавленный","p":12,"source":"Таблица пользователя (ккал в таблице: 240)","aliases":["продукт плавленный фас пач а"]},"tbl-126":{"c":30,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Разрыхлитель теста","p":0.1,"source":"Таблица пользователя (ккал в таблице: 120)","aliases":["разрыхлитель теста фас пач"]},"tbl-127":{"c":3.4,"f":0.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":20,"fry":null,"stew":null},"name":"Редис свежий","p":1.2,"source":"Таблица пользователя (ккал в таблице: 19)","aliases":["редис свеж цел н очищ н мыт вес"]},"tbl-128":{"c":0,"f":18,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сардина конс. 245г","p":17,"source":"Таблица пользователя (ккал в таблице: 230)","aliases":["сардина конс фас 245 ж б"]},"tbl-129":{"c":99.8,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сахар-песок","p":0,"source":"Таблица пользователя (ккал в таблице: 399)","aliases":["сахар песок вес"]},"tbl-130":{"c":99.5,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сахарная пудра","p":0,"source":"Таблица пользователя (ккал в таблице: 398)","aliases":["сахарная пудра вес"]},"tbl-131":{"c":9,"f":0.1,"kind":"table","loss":{"bake":20,"boil":20,"cold":0,"fry":25,"stew":20},"name":"Свекла свеж. очищ. вак.","p":1.5,"source":"Таблица пользователя (ккал в таблице: 42)","aliases":["свекла свеж цел очищ вес вак"]},"tbl-132":{"c":0,"f":23,"kind":"table","loss":{"bake":30,"boil":35,"cold":3,"fry":30,"stew":40},"name":"Свинина карбонат б/к зам.","p":16,"source":"Таблица пользователя (ккал в таблице: 271)","aliases":["свинина карбонат б к замор вес"]},"tbl-133":{"c":0,"f":12.3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сельдь филе с/с","p":17.5,"source":"Таблица пользователя (ккал в таблице: 181)","aliases":["сельдь филе с с фас ведро а"]},"tbl-134":{"c":70,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сироп в ассортименте","p":0,"source":"Таблица пользователя (ккал в таблице: 280)","aliases":["сироп в ас те"]},"tbl-135":{"c":50,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сладкий чили (соус)","p":0.7,"source":"Таблица пользователя (ккал в таблице: 207)","aliases":["сладкий чили"]},"tbl-136":{"c":4,"f":22,"kind":"table","loss":{"bake":5,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сливки 22%","p":2.5,"source":"Таблица пользователя (ккал в таблице: 220)","aliases":["сливки ультрапак фас пач 22"]},"tbl-137":{"c":4,"f":10,"kind":"table","loss":{"bake":5,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сливки 10% (А)","p":3,"source":"Таблица пользователя (ккал в таблице: 118)","aliases":["сливки ультрапаст фас пач 10 а"]},"tbl-138":{"c":6,"f":0.3,"kind":"table","loss":{"bake":15,"boil":10,"cold":0,"fry":15,"stew":10},"name":"Смесь овощная Мексиканская зам.","p":2.5,"source":"Таблица пользователя (ккал в таблице: 38)","aliases":["смесь овощная мексиканская замор вес"]},"tbl-139":{"c":3.2,"f":15,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сметана 15%","p":2.8,"source":"Таблица пользователя (ккал в таблице: 159)","aliases":["сметана фас п п 15"]},"tbl-140":{"c":7.3,"f":0.4,"kind":"table","loss":{"bake":null,"boil":null,"cold":5,"fry":null,"stew":null},"name":"Смородина черная с/м","p":1,"source":"Таблица пользователя (ккал в таблице: 40)","aliases":["смородина черная с м цел вес"]},"tbl-141":{"c":3.5,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сок томатный","p":1,"source":"Таблица пользователя (ккал в таблице: 18)","aliases":["сок томатный фас 1л кор"]},"tbl-143":{"c":1.8,"f":22,"kind":"table","loss":{"bake":null,"boil":10,"cold":0,"fry":15,"stew":null},"name":"Сосиски Классические","p":10.5,"source":"Таблица пользователя (ккал в таблице: 248)","aliases":["сосиски классические вес"]},"tbl-144":{"c":35,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус Барбекю","p":1,"source":"Таблица пользователя (ккал в таблице: 148)","aliases":["соус барбекю вес а"]},"tbl-145":{"c":15,"f":10,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус горчичный","p":2,"source":"Таблица пользователя (ккал в таблице: 158)"},"tbl-146":{"c":12,"f":8,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус из черного перца","p":1.5,"source":"Таблица пользователя (ккал в таблице: 126)","aliases":["соус из черного перца фас пач а"]},"tbl-147":{"c":40,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус кисло-сладкий","p":0.5,"source":"Таблица пользователя (ккал в таблице: 164)","aliases":["соус кисло сладкий фас пач"]},"tbl-148":{"c":7,"f":3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус овощной ТТК751","p":1,"source":"Таблица пользователя (ккал в таблице: 59)"},"tbl-149":{"c":5,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус соевый","p":7,"source":"Таблица пользователя (ккал в таблице: 48)","aliases":["соус соевый фас а"]},"tbl-150":{"c":5,"f":18,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус Сырный","p":2,"source":"Таблица пользователя (ккал в таблице: 190)","aliases":["соус сырный вес"]},"tbl-151":{"c":20,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус Сэн-сой","p":1,"source":"Таблица пользователя (ккал в таблице: 129)","aliases":["соус сэн сой вес"]},"tbl-152":{"c":25,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус тыквенно-медовый №1","p":1,"source":"Таблица пользователя (ккал в таблице: 149)"},"tbl-153":{"c":38,"f":0.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус Унаги","p":1.5,"source":"Таблица пользователя (ккал в таблице: 158)","aliases":["соус унаги л"]},"tbl-154":{"c":48,"f":0.3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус Чили сладкий","p":0.5,"source":"Таблица пользователя (ккал в таблице: 196)","aliases":["соус чили сладкий фас пач а"]},"tbl-155":{"c":68,"f":2.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сухари панировочные","p":10,"source":"Таблица пользователя (ккал в таблице: 335)","aliases":["сухари панировочные вес а"]},"tbl-156":{"c":66,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сухофрукты (изюм)","p":2.5,"source":"Таблица пользователя (ккал в таблице: 280)","aliases":["сухофрукты изюм вес"]},"tbl-157":{"c":53,"f":0.3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сухофрукты (курага)","p":5.2,"source":"Таблица пользователя (ккал в таблице: 232)","aliases":["сухофрукты курага вес"]},"tbl-158":{"c":2,"f":22,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сыр \"Фетакса\" 45%","p":12,"source":"Таблица пользователя (ккал в таблице: 254)","aliases":["сыр фетакса вес 45"]},"tbl-159":{"c":2.5,"f":24,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сыр плавленный Дружба","p":11,"source":"Таблица пользователя (ккал в таблице: 268)","aliases":["сыр плавленный дружба вес а"]},"tbl-160":{"c":0,"f":29,"kind":"table","loss":{"bake":10,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сыр Российский 50%","p":23,"source":"Таблица пользователя (ккал в таблице: 353)","aliases":["сыр российский вес 50 а"]},"tbl-161":{"c":3.5,"f":25,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сыр творожный","p":7,"source":"Таблица пользователя (ккал в таблице: 267)","aliases":["сыр творожный вес"]},"tbl-162":{"c":25,"f":18,"kind":"table","loss":{"bake":10,"boil":null,"cold":0,"fry":10,"stew":null},"name":"Сырные палочки (зам.)","p":10,"source":"Таблица пользователя (ккал в таблице: 302)","aliases":["сырные палочки"]},"tbl-163":{"c":2,"f":9,"kind":"table","loss":{"bake":10,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Творог 9%","p":16.7,"source":"Таблица пользователя (ккал в таблице: 155)","aliases":["творог вес 9"]},"tbl-164":{"c":48,"f":10,"kind":"table","loss":{"bake":15,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Тесто сдобное","p":7,"source":"Таблица пользователя (ккал в таблице: 310)"},"tbl-165":{"c":42,"f":20,"kind":"table","loss":{"bake":15,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Тесто слоеное","p":6,"source":"Таблица пользователя (ккал в таблице: 372)"},"tbl-166":{"c":4.4,"f":0.1,"kind":"table","loss":{"bake":20,"boil":10,"cold":25,"fry":25,"stew":15},"name":"Тыква свежая","p":1,"source":"Таблица пользователя (ккал в таблице: 22)","aliases":["тыква свеж цел н очищ н мыт вес"]},"tbl-167":{"c":4.1,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":20,"fry":null,"stew":null},"name":"Укроп свежий","p":2.5,"source":"Таблица пользователя (ккал в таблице: 31)","aliases":["укроп свеж цел н очищ н мыт вес"]},"tbl-168":{"c":0.5,"f":15,"kind":"table","loss":{"bake":30,"boil":35,"cold":2,"fry":30,"stew":40},"name":"Фарш говяжий зам.","p":17,"source":"Таблица пользователя (ккал в таблице: 203)","aliases":["фарш говяжий замор вес"]},"tbl-169":{"c":8,"f":18,"kind":"table","loss":{"bake":30,"boil":35,"cold":0,"fry":30,"stew":40},"name":"Фарш для тефтелей 735","p":14,"source":"Таблица пользователя (ккал в таблице: 250)"},"tbl-170":{"c":0.5,"f":10,"kind":"table","loss":{"bake":25,"boil":30,"cold":2,"fry":25,"stew":35},"name":"Фарш куриный с/м","p":16,"source":"Таблица пользователя (ккал в таблице: 156)","aliases":["фарш куриный с м вес"]},"tbl-171":{"c":47,"f":2,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Фасоль сухая","p":21,"source":"Таблица пользователя (ккал в таблице: 290)","aliases":["фасоль вес"]},"tbl-172":{"c":15,"f":0.4,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Фасоль красная конс.","p":7.5,"source":"Таблица пользователя (ккал в таблице: 98)","aliases":["фасоль красная с с конс фас ж б"]},"tbl-173":{"c":3.6,"f":0.2,"kind":"table","loss":{"bake":12,"boil":10,"cold":5,"fry":12,"stew":10},"name":"Фасоль стручковая зам.","p":2,"source":"Таблица пользователя (ккал в таблице: 24)","aliases":["фасоль стручковая зам рез фас упак"]},"tbl-175":{"c":0,"f":1.5,"kind":"table","loss":{"bake":15,"boil":15,"cold":20,"fry":20,"stew":null},"name":"Филе морского языка с/м","p":16.5,"source":"Таблица пользователя (ккал в таблице: 80)","aliases":["филе морского языка с м вес а"]},"tbl-176":{"c":0,"f":3.8,"kind":"table","loss":{"bake":20,"boil":20,"cold":30,"fry":25,"stew":null},"name":"Форель","p":19.2,"source":"Таблица пользователя (ккал в таблице: 111)"},"tbl-177":{"c":40,"f":1.3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Хлеб бородинский","p":7,"source":"Таблица пользователя (ккал в таблице: 200)"},"tbl-178":{"c":48,"f":1,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Хлеб пшеничный сп.","p":8,"source":"Таблица пользователя (ккал в таблице: 238)","aliases":["хлеб пшен сп"]},"tbl-179":{"c":0.2,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Чай зеленый Гринфилд 1пак","p":0.5,"source":"Таблица пользователя (ккал в таблице: 3)"},"tbl-180":{"c":29.9,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":15,"fry":null,"stew":null},"name":"Чеснок свежий","p":6.5,"source":"Таблица пользователя (ккал в таблице: 149)","aliases":["чеснок свеж цел н очищ н мыт вес"]},"tbl-181":{"c":72,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Чеснок сушеный","p":16,"source":"Таблица пользователя (ккал в таблице: 356)","aliases":["чеснок сушеный вес"]},"tbl-182":{"c":0.1,"f":1,"kind":"table","loss":{"bake":25,"boil":20,"cold":5,"fry":30,"stew":20},"name":"Шампиньоны свежие","p":4.3,"source":"Таблица пользователя (ккал в таблице: 24)","aliases":["шампиньоны свеж цел н очищ н мыт вес"]},"tbl-183":{"c":9.8,"f":0.4,"kind":"table","loss":{"bake":10,"boil":null,"cold":10,"fry":null,"stew":5},"name":"Яблоко свежее","p":0.4,"source":"Таблица пользователя (ккал в таблице: 47)","aliases":["яблоко свеж цел н очищ н мыт вес"]},"tbl-184":{"c":0.2,"f":12.1,"kind":"table","loss":{"bake":30,"boil":35,"cold":8,"fry":null,"stew":35},"name":"Язык говяжий с/м","p":13.6,"source":"Таблица пользователя (ккал в таблице: 164)","aliases":["язык говяжий с м фас"]},"voda":{"c":0,"f":0,"kind":"table","name":"Вода питьевая","p":0,"source":"Принято 0","aliases":["вода питьевая","вода питьевая в хлеб"]},"yaytso":{"c":0.7,"f":11.5,"kind":"table","loss":{"bake":null,"boil":10,"cold":12,"fry":null,"stew":null},"name":"Яйцо куриное кат.1","p":12.7,"source":"Таблица пользователя (ккал в таблице: 157)","aliases":["яйца куриные","яйцо куриное кат 1 охл а"]}},"recipes":{}};window.KBZHU_RELEASE=1;window.KBZHU_BUILD=202612081029;window.KBZHU_URL="https://script.google.com/macros/s/AKfycbwZw800m1ZmF4tA5KXb4PcdbIvxwUeGg-A9hytwud8wHvq6v5Q_PKWDDD1Jcm1LR1yQsw/exec";</script>
+<script>window.KBZHU_SEED={"ings":{"baton":{"c":51.4,"f":2.9,"kind":"label","name":"Батон нарезной (хлеб пшеничный)","p":7.5,"source":"Этикетка: Батон нарезной, ООО «Сергиево-Посадский хлебокомбинат», 265 ккал на 100 г (фото пользователя)","aliases":["хлеб пшеничный"]},"file-kurinoe":{"c":0,"f":1.8,"kind":"table","loss":{"bake":20,"boil":25,"cold":2,"fry":20,"stew":30},"name":"Филе грудки ц/б с/м","p":22.3,"source":"Таблица пользователя: «Филе грудки ц/б с/м» принято как «Филе куриное» из ТТК №14 (ккал в таблице: 105)","aliases":["филе куриное зам","филе грудки ц б с м вес"]},"luk":{"c":8.2,"f":0.2,"kind":"table","loss":{"bake":10,"boil":null,"cold":0,"fry":30,"stew":15},"name":"Лук репчатый очищ. вак.","p":1.4,"source":"Таблица пользователя (ккал в таблице: 41)","aliases":["лук репчатый свеж цел очищ вак","лук репчатый свеж цел очищ вес вак"]},"maslo-podsolnechnoe":{"c":0,"f":99.9,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Масло подсолнечное раф.","p":0,"source":"Таблица пользователя (ккал в таблице: 899)","aliases":["масло подсолнечное раф дез","масло подсолнечное для смазки листов","масло подсолнечное раф дез фас пл бут"]},"perets":{"c":38.6,"f":3.3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Перец черный молотый","p":10,"source":"Таблица пользователя (ккал в таблице: 251)","aliases":["перец черный молотый","перец черный молотый фас 50г бум пак"]},"shea-govyadina":{"c":0,"f":7,"kind":"estimate","name":"Шея говяжья","p":20,"source":"Ориентир: значение для постной говядины, не сверено. Жирность шеи сильно влияет на результат, например 18,9 / 12,4 для более жирной","aliases":["шея говяжья зам"]},"sol":{"c":0,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соль поваренная","p":0,"source":"Таблица пользователя (ккал в таблице: 0)","aliases":["соль поваренная пищевая","соль поваренная пищевая помол 1 вес"]},"tbl-001":{"c":51,"f":1.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Багет","p":7.5,"source":"Таблица пользователя (ккал в таблице: 260)"},"tbl-002":{"c":0.8,"f":1.1,"kind":"table","loss":{"bake":10,"boil":20,"cold":45,"fry":null,"stew":null},"name":"Креветки (замороженные)","p":18.2,"source":"Таблица пользователя (ккал в таблице: 87)"},"tbl-003":{"c":3.5,"f":30,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сыр Креметто","p":6,"source":"Таблица пользователя (ккал в таблице: 310)"},"tbl-004":{"c":3.3,"f":2,"kind":"table","loss":{"bake":10,"boil":15,"cold":30,"fry":null,"stew":10},"name":"Мидии (замороженные)","p":11.5,"source":"Таблица пользователя (ккал в таблице: 77)"},"tbl-005":{"c":4,"f":0.4,"kind":"table","loss":{"bake":null,"boil":null,"cold":5,"fry":null,"stew":null},"name":"Микрозелень","p":2.5,"source":"Таблица пользователя (ккал в таблице: 30)"},"tbl-006":{"c":3.8,"f":0.2,"kind":"table","loss":{"bake":10,"boil":null,"cold":2,"fry":null,"stew":null},"name":"Помидоры черри","p":1.1,"source":"Таблица пользователя (ккал в таблице: 24)"},"tbl-007":{"c":0,"f":90,"kind":"table","loss":{"bake":null,"boil":null,"cold":2,"fry":null,"stew":null},"name":"Сало соленое","p":1.4,"source":"Таблица пользователя (ккал в таблице: 816)"},"tbl-008":{"c":0,"f":31,"kind":"table","loss":{"bake":35,"boil":35,"cold":15,"fry":35,"stew":40},"name":"Свинина (шея)","p":13.6,"source":"Таблица пользователя (ккал в таблице: 334)"},"tbl-009":{"c":0,"f":23,"kind":"table","loss":{"bake":30,"boil":35,"cold":30,"fry":30,"stew":40},"name":"Свиные ребра","p":14.5,"source":"Таблица пользователя (ккал в таблице: 265)"},"tbl-010":{"c":0,"f":1,"kind":"table","loss":{"bake":20,"boil":20,"cold":40,"fry":25,"stew":20},"name":"Тунец","p":23,"source":"Таблица пользователя (ккал в таблице: 101)"},"tbl-011":{"c":0,"f":32,"kind":"table","loss":{"bake":null,"boil":null,"cold":null,"fry":null,"stew":null},"name":"Шпроты консервированные","p":17.5,"source":"Таблица пользователя (ккал в таблице: 363)"},"tbl-012":{"c":14,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Ананас конс. фас ж/б","p":0.4,"source":"Таблица пользователя (ккал в таблице: 60)"},"tbl-013":{"c":8.1,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":30,"fry":null,"stew":null},"name":"Апельсин","p":0.9,"source":"Таблица пользователя (ккал в таблице: 36)"},"tbl-014":{"c":4.5,"f":0.1,"kind":"table","loss":{"bake":20,"boil":null,"cold":10,"fry":20,"stew":15},"name":"Баклажан свежий","p":1.2,"source":"Таблица пользователя (ккал в таблице: 24)","aliases":["баклажан свеж цел н очищ н мыт вес"]},"tbl-015":{"c":7.5,"f":6,"kind":"table","loss":{"bake":5,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Бешамель №649","p":3.5,"source":"Таблица пользователя (ккал в таблице: 96)"},"tbl-016":{"c":0.3,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Бульон куриный","p":2,"source":"Таблица пользователя (ккал в таблице: 15)"},"tbl-017":{"c":12.6,"f":0.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Ванилин фас 1,5г","p":0.1,"source":"Таблица пользователя (ккал в таблице: 51)","aliases":["ванилин фас 1 5г п п"]},"tbl-018":{"c":32,"f":4.5,"kind":"table","loss":{"bake":null,"boil":10,"cold":0,"fry":8,"stew":null},"name":"Вареники с картофелем зам.","p":5.5,"source":"Таблица пользователя (ккал в таблице: 190)","aliases":["вареники с картофелем замор вес"]},"tbl-019":{"c":33,"f":4,"kind":"table","loss":{"bake":null,"boil":10,"cold":0,"fry":8,"stew":null},"name":"Вареники с картофелем и луком зам.","p":5,"source":"Таблица пользователя (ккал в таблице: 188)","aliases":["вареники с картофелем и луком зам вес"]},"tbl-020":{"c":30,"f":7,"kind":"table","loss":{"bake":null,"boil":10,"cold":0,"fry":8,"stew":null},"name":"Вареники с творогом зам.","p":9,"source":"Таблица пользователя (ккал в таблице: 218)","aliases":["вареники с творогом зам вес"]},"tbl-021":{"c":1.5,"f":18,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Ветчина свиная \"Закусочная\"","p":14,"source":"Таблица пользователя (ккал в таблице: 224)","aliases":["ветчина свиная закусочная вес"]},"tbl-022":{"c":10.5,"f":0.3,"kind":"table","loss":{"bake":null,"boil":null,"cold":10,"fry":null,"stew":null},"name":"Вишня замор. цел.","p":0.8,"source":"Таблица пользователя (ккал в таблице: 50)","aliases":["вишня замор цел вес"]},"tbl-023":{"c":0,"f":14,"kind":"table","loss":{"bake":35,"boil":38,"cold":2,"fry":35,"stew":40},"name":"Говядина лопатка б/к с/м","p":18.6,"source":"Таблица пользователя (ккал в таблице: 200)","aliases":["говядина лопатка б к с м фас"]},"tbl-024":{"c":0,"f":6,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Горбуша в с/с конс.","p":20,"source":"Таблица пользователя (ккал в таблице: 134)","aliases":["горбуша в собственном соку конс фас 250г ж б"]},"tbl-025":{"c":49,"f":1.2,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Горох шлифованный колотый","p":23,"source":"Таблица пользователя (ккал в таблице: 299)","aliases":["горох шлифованный колотый 1с вес"]},"tbl-026":{"c":6.5,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Горошек зеленый конс.","p":3.1,"source":"Таблица пользователя (ккал в таблице: 40)","aliases":["горошек зеленый конс фас ж б"]},"tbl-027":{"c":12,"f":6.4,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Горчица","p":5.7,"source":"Таблица пользователя (ккал в таблице: 128)","aliases":["горчица вес а"]},"tbl-028":{"c":0.4,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Грибы резаные конс.","p":2.5,"source":"Таблица пользователя (ккал в таблице: 21)","aliases":["грибы резаные конс фас ж б"]},"tbl-029":{"c":0,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Грудка куриная копченая","p":18,"source":"Таблица пользователя (ккал в таблице: 117)","aliases":["грудка куриная копченая вес"]},"tbl-030":{"c":3,"f":17,"kind":"table","loss":{"bake":null,"boil":null,"cold":5,"fry":null,"stew":35},"name":"Гуляш из говядины с/м","p":15,"source":"Таблица пользователя (ккал в таблице: 225)","aliases":["гуляш из говядины с м вес"]},"tbl-031":{"c":62,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Джем \"Абрикос\"","p":0.5,"source":"Таблица пользователя (ккал в таблице: 250)","aliases":["джем абрикос конс вес"]},"tbl-032":{"c":63,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Джем \"Вишня\"","p":0.4,"source":"Таблица пользователя (ккал в таблице: 252)","aliases":["джем вишня конс вес"]},"tbl-033":{"c":62.5,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Джем в ассортименте","p":0.5,"source":"Таблица пользователя (ккал в таблице: 251)","aliases":["джем в ассортименте конс вес"]},"tbl-034":{"c":26,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":12,"stew":null},"name":"Дольки (картофельные, зам.)","p":2.3,"source":"Таблица пользователя (ккал в таблице: 160)","aliases":["дольки"]},"tbl-035":{"c":12,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Дрожжи хлебопекарные сухие","p":40,"source":"Таблица пользователя (ккал в таблице: 253)","aliases":["дрожжи хлебопекарные сух вес п п"]},"tbl-036":{"c":0.7,"f":0.4,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Желатин","p":87.2,"source":"Таблица пользователя (ккал в таблице: 355)"},"tbl-037":{"c":30,"f":12,"kind":"table","loss":{"bake":15,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Закрытая пицца с курицей и сыром зам.","p":10,"source":"Таблица пользователя (ккал в таблице: 270)","aliases":["закрытая пицца с курицей и сыром 100г зам"]},"tbl-038":{"c":5,"f":25,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Заправка с-т Класич ТТК979","p":1,"source":"Таблица пользователя (ккал в таблице: 240)"},"tbl-039":{"c":8,"f":8,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Зернистая горчица","p":6.5,"source":"Таблица пользователя (ккал в таблице: 130)"},"tbl-040":{"c":17,"f":22,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Зира","p":17.8,"source":"Таблица пользователя (ккал в таблице: 333)","aliases":["зира фас бум пак"]},"tbl-041":{"c":0,"f":15,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Икра лососевая зернистая","p":32,"source":"Таблица пользователя (ккал в таблице: 263)","aliases":["икра лососевая зернистая а"]},"tbl-042":{"c":4.6,"f":0.3,"kind":"table","loss":{"bake":20,"boil":null,"cold":15,"fry":20,"stew":15},"name":"Кабачок свежий","p":0.6,"source":"Таблица пользователя (ккал в таблице: 24)","aliases":["кабачок свеж цел н очищ н мыт вес"]},"tbl-043":{"c":0,"f":2.2,"kind":"table","loss":{"bake":null,"boil":20,"cold":30,"fry":25,"stew":null},"name":"Кальмар с/м","p":18,"source":"Таблица пользователя (ккал в таблице: 92)","aliases":["кальмар с м вес а"]},"tbl-044":{"c":4,"f":0.4,"kind":"table","loss":{"bake":15,"boil":10,"cold":5,"fry":15,"stew":10},"name":"Капуста брокколи с/м","p":2.8,"source":"Таблица пользователя (ккал в таблице: 28)","aliases":["капуста брокколи с м рез очищ вес"]},"tbl-045":{"c":2.2,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Капуста квашеная","p":1.8,"source":"Таблица пользователя (ккал в таблице: 19)","aliases":["капуста кваш фас ведро"]},"tbl-046":{"c":5.1,"f":0,"kind":"table","loss":{"bake":10,"boil":null,"cold":20,"fry":null,"stew":10},"name":"Капуста краснокочанная свеж.","p":1.3,"source":"Таблица пользователя (ккал в таблице: 26)","aliases":["капуста краснокочанная свеж цел н очищ н мыт вес"]},"tbl-047":{"c":3,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Капуста морская","p":0.9,"source":"Таблица пользователя (ккал в таблице: 18)"},"tbl-048":{"c":2,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":20,"fry":null,"stew":null},"name":"Капуста пекинская свеж.","p":1.2,"source":"Таблица пользователя (ккал в таблице: 16)","aliases":["капуста пекинская свеж цел н очищ н мыт вес"]},"tbl-049":{"c":4.7,"f":0.1,"kind":"table","loss":{"bake":15,"boil":10,"cold":20,"fry":20,"stew":15},"name":"Капуста свежая белокочанная","p":1.8,"source":"Таблица пользователя (ккал в таблице: 27)","aliases":["капуста свеж цел н очищ н мыт вес"]},"tbl-050":{"c":3.5,"f":0.3,"kind":"table","loss":{"bake":15,"boil":12,"cold":10,"fry":20,"stew":12},"name":"Капуста цветная с/м","p":2.5,"source":"Таблица пользователя (ккал в таблице: 26)","aliases":["капуста цветная с м рез очищ мыт вес"]},"tbl-051":{"c":16.3,"f":0.4,"kind":"table","loss":{"bake":20,"boil":10,"cold":28,"fry":30,"stew":15},"name":"Картофель свежий","p":2,"source":"Таблица пользователя (ккал в таблице: 77)","aliases":["картофель свеж цел н очищ н мыт вес"]},"tbl-052":{"c":16.3,"f":0.4,"kind":"table","loss":{"bake":20,"boil":10,"cold":0,"fry":30,"stew":15},"name":"Картофель свежий очищ. вак.","p":2,"source":"Таблица пользователя (ккал в таблице: 77)","aliases":["картофель свеж цел очищ вес вак"]},"tbl-053":{"c":26,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":12,"stew":null},"name":"Картофельные дольки (зам.)","p":2.3,"source":"Таблица пользователя (ккал в таблице: 160)","aliases":["картофельные дольки"]},"tbl-054":{"c":5,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Квас","p":0.2,"source":"Таблица пользователя (ккал в таблице: 20)","aliases":["квас фас пл бут"]},"tbl-055":{"c":23,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Кетчуп томатный","p":1.7,"source":"Таблица пользователя (ккал в таблице: 101)","aliases":["кетчуп томатный вес"]},"tbl-056":{"c":3.7,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":15,"fry":null,"stew":null},"name":"Кинза свежая","p":2.1,"source":"Таблица пользователя (ккал в таблице: 27)","aliases":["кинза свеж цел н очищ н мыт вес"]},"tbl-057":{"c":13,"f":18,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Кориандр сушёный","p":12,"source":"Таблица пользователя (ккал в таблице: 262)","aliases":["кориандр суш фас пач"]},"tbl-058":{"c":27.5,"f":1.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Корица молотая","p":3.9,"source":"Таблица пользователя (ккал в таблице: 247)","aliases":["корица молотая вес"]},"tbl-059":{"c":0,"f":4,"kind":"table","loss":{"bake":null,"boil":null,"cold":100,"fry":null,"stew":null},"name":"Кость говяжья с/м","p":2.5,"source":"Таблица пользователя (ккал в таблице: 46)","aliases":["кость говяжья с м вес"]},"tbl-060":{"c":0,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":100,"fry":null,"stew":null},"name":"Кость куриная с/м","p":3,"source":"Таблица пользователя (ккал в таблице: 57)","aliases":["кость куриная с м вес"]},"tbl-061":{"c":0,"f":4.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":100,"fry":null,"stew":null},"name":"Кость пищевая с/м","p":2.8,"source":"Таблица пользователя (ккал в таблице: 52)","aliases":["кость пищевая с м вес"]},"tbl-062":{"c":15,"f":4,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Крабовые палочки зам.","p":7,"source":"Таблица пользователя (ккал в таблице: 124)","aliases":["крабовые палочки зам кор"]},"tbl-063":{"c":0,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Краситель пищевой","p":0,"source":"Таблица пользователя (ккал в таблице: 0)","aliases":["краситель пищевой вес пач"]},"tbl-064":{"c":79.6,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Крахмал","p":0.1,"source":"Таблица пользователя (ккал в таблице: 318)","aliases":["крахмал сух вес"]},"tbl-065":{"c":69,"f":1.3,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Крупа булгур","p":12.3,"source":"Таблица пользователя (ккал в таблице: 342)","aliases":["крупа булгур фас пач"]},"tbl-066":{"c":62.1,"f":3.3,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Крупа гречневая ядрица","p":12.6,"source":"Таблица пользователя (ккал в таблице: 335)","aliases":["крупа гречневая ядрица вес"]},"tbl-067":{"c":60,"f":6,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Крупа овсяная","p":12,"source":"Таблица пользователя (ккал в таблице: 342)","aliases":["крупа овсяная вес а"]},"tbl-068":{"c":66,"f":1.1,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Крупа перловая","p":9.3,"source":"Таблица пользователя (ккал в таблице: 315)","aliases":["крупа перловая 1с вес"]},"tbl-069":{"c":66.5,"f":3.8,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Крупа пшено","p":11.5,"source":"Таблица пользователя (ккал в таблице: 348)","aliases":["крупа пшено 1с вес а"]},"tbl-070":{"c":74,"f":1,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Крупа рисовая","p":7,"source":"Таблица пользователя (ккал в таблице: 333)","aliases":["крупа рисовая вес"]},"tbl-071":{"c":22,"f":1.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Кукуруза конс.","p":2.5,"source":"Таблица пользователя (ккал в таблице: 112)","aliases":["кукуруза конс фас ж б"]},"tbl-072":{"c":12.2,"f":48.7,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Кунжут белый","p":19.4,"source":"Таблица пользователя (ккал в таблице: 565)","aliases":["кунжут белый вес а"]},"tbl-073":{"c":1.5,"f":20,"kind":"table","loss":{"bake":20,"boil":10,"cold":0,"fry":25,"stew":20},"name":"Купат куриный","p":13,"source":"Таблица пользователя (ккал в таблице: 238)"},"tbl-074":{"c":1,"f":28,"kind":"table","loss":{"bake":20,"boil":10,"cold":0,"fry":25,"stew":20},"name":"Купат свиной","p":11.5,"source":"Таблица пользователя (ккал в таблице: 302)"},"tbl-075":{"c":44,"f":3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Куркума молотая","p":8,"source":"Таблица пользователя (ккал в таблице: 235)","aliases":["куркума молотая вес"]},"tbl-076":{"c":48.5,"f":8.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Лавровый лист","p":7.6,"source":"Таблица пользователя (ккал в таблице: 313)","aliases":["лавровый лист сух фас 20г бум пак"]},"tbl-077":{"c":3,"f":0.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":40,"fry":null,"stew":null},"name":"Лимон","p":0.9,"source":"Таблица пользователя (ккал в таблице: 16)"},"tbl-078":{"c":0,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Лимонная кислота","p":0,"source":"Таблица пользователя (ккал в таблице: 0)","aliases":["лимонная кислота сух фас 50г бум пак"]},"tbl-079":{"c":0,"f":8.1,"kind":"table","loss":{"bake":20,"boil":20,"cold":35,"fry":25,"stew":null},"name":"Лосось с/м","p":20,"source":"Таблица пользователя (ккал в таблице: 153)","aliases":["лось см"]},"tbl-080":{"c":0,"f":12,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Лосось слабосоленый (СС)","p":22,"source":"Таблица пользователя (ккал в таблице: 202)","aliases":["лось сс"]},"tbl-081":{"c":3.5,"f":0.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":20,"fry":null,"stew":null},"name":"Лук зеленый свежий","p":1.3,"source":"Таблица пользователя (ккал в таблице: 20)","aliases":["лук зеленый свеж цел н очищ н мыт вес"]},"tbl-082":{"c":8.2,"f":0.2,"kind":"table","loss":{"bake":10,"boil":null,"cold":16,"fry":30,"stew":15},"name":"Лук репчатый свежий","p":1.4,"source":"Таблица пользователя (ккал в таблице: 41)","aliases":["лук репчатый свеж цел н очищ н мыт вес"]},"tbl-084":{"c":30,"f":8,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":15,"stew":null},"name":"Луковые кольца (зам.)","p":3,"source":"Таблица пользователя (ккал в таблице: 200)","aliases":["луковые кольца"]},"tbl-085":{"c":3,"f":67,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Майонез","p":1.1,"source":"Таблица пользователя (ккал в таблице: 619)","aliases":["майонез фас 760г ведро а"]},"tbl-086":{"c":23.8,"f":41,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Мак пищевой","p":17.5,"source":"Таблица пользователя (ккал в таблице: 536)","aliases":["мак пищевой вес"]},"tbl-087":{"c":70,"f":2,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Макароны \"Лапша домашняя\"","p":11,"source":"Таблица пользователя (ккал в таблице: 340)","aliases":["макаронные изделия лапша домашняя вес"]},"tbl-088":{"c":72,"f":1.1,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Макароны (бантики)","p":10.4,"source":"Таблица пользователя (ккал в таблице: 337)","aliases":["макаронные изделия бантики вес"]},"tbl-089":{"c":74,"f":1,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Макароны (вермишель)","p":10,"source":"Таблица пользователя (ккал в таблице: 345)","aliases":["макаронные изделия вермишель вес а"]},"tbl-090":{"c":71,"f":1.2,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Макароны (рожки, перья)","p":10.5,"source":"Таблица пользователя (ккал в таблице: 338)","aliases":["макаронные изделия рожки перья вес а"]},"tbl-091":{"c":72.5,"f":1.1,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Макароны (спагетти)","p":10.5,"source":"Таблица пользователя (ккал в таблице: 341)","aliases":["макаронные изделия спагетти вес а"]},"tbl-092":{"c":1,"f":60,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Маргарин столовый 60%","p":0.5,"source":"Таблица пользователя (ккал в таблице: 546)","aliases":["маргарин столовый вес 60"]},"tbl-093":{"c":5.5,"f":16,"kind":"table","loss":{"bake":null,"boil":null,"cold":10,"fry":null,"stew":null},"name":"Маслины конс.","p":1.8,"source":"Таблица пользователя (ккал в таблице: 175)","aliases":["маслины конс фас 400г ж б"]},"tbl-094":{"c":0,"f":99.9,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Масло горчичное","p":0,"source":"Таблица пользователя (ккал в таблице: 899)","aliases":["масло горчичное фас пл бут"]},"tbl-096":{"c":1.3,"f":72.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Масло сладко-сливочное 72,5%","p":0.8,"source":"Таблица пользователя (ккал в таблице: 665)","aliases":["масло сладко сливочное н сол вес 72 5"]},"tbl-097":{"c":80.2,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Мед","p":0.8,"source":"Таблица пользователя (ккал в таблице: 328)","aliases":["мед вес а"]},"tbl-098":{"c":0,"f":0.9,"kind":"table","loss":{"bake":15,"boil":20,"cold":45,"fry":20,"stew":null},"name":"Минтай б/г с/м","p":15.9,"source":"Таблица пользователя (ккал в таблице: 72)","aliases":["минтай б г с м фас а"]},"tbl-099":{"c":4.7,"f":2.5,"kind":"table","loss":{"bake":null,"boil":5,"cold":0,"fry":null,"stew":null},"name":"Молоко питьевое 2,5%","p":2.8,"source":"Таблица пользователя (ккал в таблице: 53)","aliases":["молоко питьевое фас 2 5"]},"tbl-100":{"c":56,"f":8,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Молоко сгущеное 7%","p":6.8,"source":"Таблица пользователя (ккал в таблице: 324)","aliases":["молоко сгущеное вес пл бут 7"]},"tbl-101":{"c":4.7,"f":3.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Молоко ультрапаст. 3,2%","p":3,"source":"Таблица пользователя (ккал в таблице: 59)","aliases":["молоко ультрапастеризованное нормализованное фас 3 2"]},"tbl-102":{"c":6.9,"f":0.1,"kind":"table","loss":{"bake":20,"boil":8,"cold":0,"fry":30,"stew":20},"name":"Морковь свеж. очищ. вак.","p":1.3,"source":"Таблица пользователя (ккал в таблице: 34)","aliases":["морковь свеж цел очищ вес вак"]},"tbl-103":{"c":70,"f":1.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Мука пшеничная в/с","p":10.3,"source":"Таблица пользователя (ккал в таблице: 332)","aliases":["мука пшеничная хлебопекарная в с вес а"]},"tbl-104":{"c":4.5,"f":7,"kind":"table","loss":{"bake":null,"boil":null,"cold":5,"fry":null,"stew":null},"name":"Облепиха с/м","p":0.9,"source":"Таблица пользователя (ккал в таблице: 80)","aliases":["облепиха вес с м цел"]},"tbl-105":{"c":2.5,"f":0.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":5,"fry":null,"stew":null},"name":"Огурец свежий","p":0.8,"source":"Таблица пользователя (ккал в таблице: 14)","aliases":["огурец свеж цел н очищ н мыт вес"]},"tbl-106":{"c":1.2,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Огурец солёный","p":0.8,"source":"Таблица пользователя (ккал в таблице: 11)","aliases":["огурец сол цел фас ведро"]},"tbl-107":{"c":0,"f":8,"kind":"table","loss":{"bake":20,"boil":30,"cold":8,"fry":25,"stew":30},"name":"Окорочок куриный б/к","p":17.5,"source":"Таблица пользователя (ккал в таблице: 142)","aliases":["ококорок куриный б к"]},"tbl-108":{"c":34,"f":13,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Паприка красная сладкая","p":14,"source":"Таблица пользователя (ккал в таблице: 309)","aliases":["паприка красная сладкая вес"]},"tbl-109":{"c":73,"f":1,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Паста \"Ризони\"","p":10,"source":"Таблица пользователя (ккал в таблице: 340)"},"tbl-110":{"c":18,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Паста томатная конс.","p":4.8,"source":"Таблица пользователя (ккал в таблице: 99)","aliases":["паста томатная конс фас 1000г с б"]},"tbl-111":{"c":5.3,"f":0.1,"kind":"table","loss":{"bake":15,"boil":null,"cold":25,"fry":10,"stew":10},"name":"Перец болгарский красный свеж.","p":1.3,"source":"Таблица пользователя (ккал в таблице: 27)","aliases":["перец болгарский красный свеж цел н очищ н мыт вес"]},"tbl-112":{"c":30,"f":17,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Перец красный молотый","p":12,"source":"Таблица пользователя (ккал в таблице: 321)","aliases":["перец красный молотый фас бум пак кг"]},"tbl-114":{"c":6.3,"f":0.4,"kind":"table","loss":{"bake":null,"boil":null,"cold":20,"fry":null,"stew":null},"name":"Петрушка свежая","p":3.7,"source":"Таблица пользователя (ккал в таблице: 47)","aliases":["петрушка свеж цел н очищ н мыт вес"]},"tbl-115":{"c":4.7,"f":3.1,"kind":"table","loss":{"bake":30,"boil":35,"cold":5,"fry":30,"stew":35},"name":"Печень говяжья с/м","p":17.4,"source":"Таблица пользователя (ккал в таблице: 116)","aliases":["печень говяжья цел с м фас"]},"tbl-116":{"c":1.5,"f":5,"kind":"table","loss":{"bake":25,"boil":30,"cold":5,"fry":25,"stew":30},"name":"Печень куриная зам.","p":19,"source":"Таблица пользователя (ккал в таблице: 128)","aliases":["печень куриная зам вес"]},"tbl-117":{"c":38,"f":15,"kind":"table","loss":{"bake":10,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Пирожок слоеный с яблоком/апельсином 100г","p":4.5,"source":"Таблица пользователя (ккал в таблице: 305)","aliases":["пирожок слоеный с яблоком и апельсином 100г зам"]},"tbl-118":{"c":64,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Повидло","p":0.4,"source":"Таблица пользователя (ккал в таблице: 256)","aliases":["повидло вес"]},"tbl-119":{"c":3.9,"f":0.2,"kind":"table","loss":{"bake":15,"boil":null,"cold":2,"fry":null,"stew":5},"name":"Помидор свежий","p":0.9,"source":"Таблица пользователя (ккал в таблице: 22)","aliases":["помидор свеж цел н очищ н мыт вес"]},"tbl-120":{"c":95,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Посыпка кондитерская","p":0.5,"source":"Таблица пользователя (ккал в таблице: 380)"},"tbl-121":{"c":45,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Приправа для плова","p":10,"source":"Таблица пользователя (ккал в таблице: 265)","aliases":["приправа для плова суш фас пач"]},"tbl-122":{"c":30,"f":14,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Приправа карри","p":13,"source":"Таблица пользователя (ккал в таблице: 298)","aliases":["приправа карри молотая вес"]},"tbl-123":{"c":35,"f":4,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Приправа Хмели-Сунели","p":8,"source":"Таблица пользователя (ккал в таблице: 208)","aliases":["приправа хмели сунели суш фас пач"]},"tbl-124":{"c":25,"f":7,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Прованские травы","p":5,"source":"Таблица пользователя (ккал в таблице: 183)","aliases":["прованские травы сушеные вес"]},"tbl-125":{"c":3,"f":20,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Продукт плавленный","p":12,"source":"Таблица пользователя (ккал в таблице: 240)","aliases":["продукт плавленный фас пач а"]},"tbl-126":{"c":30,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Разрыхлитель теста","p":0.1,"source":"Таблица пользователя (ккал в таблице: 120)","aliases":["разрыхлитель теста фас пач"]},"tbl-127":{"c":3.4,"f":0.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":20,"fry":null,"stew":null},"name":"Редис свежий","p":1.2,"source":"Таблица пользователя (ккал в таблице: 19)","aliases":["редис свеж цел н очищ н мыт вес"]},"tbl-128":{"c":0,"f":18,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сардина конс. 245г","p":17,"source":"Таблица пользователя (ккал в таблице: 230)","aliases":["сардина конс фас 245 ж б"]},"tbl-129":{"c":99.8,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сахар-песок","p":0,"source":"Таблица пользователя (ккал в таблице: 399)","aliases":["сахар песок вес"]},"tbl-130":{"c":99.5,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сахарная пудра","p":0,"source":"Таблица пользователя (ккал в таблице: 398)","aliases":["сахарная пудра вес"]},"tbl-131":{"c":9,"f":0.1,"kind":"table","loss":{"bake":20,"boil":20,"cold":0,"fry":25,"stew":20},"name":"Свекла свеж. очищ. вак.","p":1.5,"source":"Таблица пользователя (ккал в таблице: 42)","aliases":["свекла свеж цел очищ вес вак"]},"tbl-132":{"c":0,"f":23,"kind":"table","loss":{"bake":30,"boil":35,"cold":3,"fry":30,"stew":40},"name":"Свинина карбонат б/к зам.","p":16,"source":"Таблица пользователя (ккал в таблице: 271)","aliases":["свинина карбонат б к замор вес"]},"tbl-133":{"c":0,"f":12.3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сельдь филе с/с","p":17.5,"source":"Таблица пользователя (ккал в таблице: 181)","aliases":["сельдь филе с с фас ведро а"]},"tbl-134":{"c":70,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сироп в ассортименте","p":0,"source":"Таблица пользователя (ккал в таблице: 280)","aliases":["сироп в ас те"]},"tbl-135":{"c":50,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сладкий чили (соус)","p":0.7,"source":"Таблица пользователя (ккал в таблице: 207)","aliases":["сладкий чили"]},"tbl-136":{"c":4,"f":22,"kind":"table","loss":{"bake":5,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сливки 22%","p":2.5,"source":"Таблица пользователя (ккал в таблице: 220)","aliases":["сливки ультрапак фас пач 22"]},"tbl-137":{"c":4,"f":10,"kind":"table","loss":{"bake":5,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сливки 10% (А)","p":3,"source":"Таблица пользователя (ккал в таблице: 118)","aliases":["сливки ультрапаст фас пач 10 а"]},"tbl-138":{"c":6,"f":0.3,"kind":"table","loss":{"bake":15,"boil":10,"cold":0,"fry":15,"stew":10},"name":"Смесь овощная Мексиканская зам.","p":2.5,"source":"Таблица пользователя (ккал в таблице: 38)","aliases":["смесь овощная мексиканская замор вес"]},"tbl-139":{"c":3.2,"f":15,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сметана 15%","p":2.8,"source":"Таблица пользователя (ккал в таблице: 159)","aliases":["сметана фас п п 15"]},"tbl-140":{"c":7.3,"f":0.4,"kind":"table","loss":{"bake":null,"boil":null,"cold":5,"fry":null,"stew":null},"name":"Смородина черная с/м","p":1,"source":"Таблица пользователя (ккал в таблице: 40)","aliases":["смородина черная с м цел вес"]},"tbl-141":{"c":3.5,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сок томатный","p":1,"source":"Таблица пользователя (ккал в таблице: 18)","aliases":["сок томатный фас 1л кор"]},"tbl-143":{"c":1.8,"f":22,"kind":"table","loss":{"bake":null,"boil":10,"cold":0,"fry":15,"stew":null},"name":"Сосиски Классические","p":10.5,"source":"Таблица пользователя (ккал в таблице: 248)","aliases":["сосиски классические вес"]},"tbl-144":{"c":35,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус Барбекю","p":1,"source":"Таблица пользователя (ккал в таблице: 148)","aliases":["соус барбекю вес а"]},"tbl-145":{"c":15,"f":10,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус горчичный","p":2,"source":"Таблица пользователя (ккал в таблице: 158)"},"tbl-146":{"c":12,"f":8,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус из черного перца","p":1.5,"source":"Таблица пользователя (ккал в таблице: 126)","aliases":["соус из черного перца фас пач а"]},"tbl-147":{"c":40,"f":0.2,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус кисло-сладкий","p":0.5,"source":"Таблица пользователя (ккал в таблице: 164)","aliases":["соус кисло сладкий фас пач"]},"tbl-148":{"c":7,"f":3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус овощной ТТК751","p":1,"source":"Таблица пользователя (ккал в таблице: 59)"},"tbl-149":{"c":5,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус соевый","p":7,"source":"Таблица пользователя (ккал в таблице: 48)","aliases":["соус соевый фас а"]},"tbl-150":{"c":5,"f":18,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус Сырный","p":2,"source":"Таблица пользователя (ккал в таблице: 190)","aliases":["соус сырный вес"]},"tbl-151":{"c":20,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус Сэн-сой","p":1,"source":"Таблица пользователя (ккал в таблице: 129)","aliases":["соус сэн сой вес"]},"tbl-152":{"c":25,"f":5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус тыквенно-медовый №1","p":1,"source":"Таблица пользователя (ккал в таблице: 149)"},"tbl-153":{"c":38,"f":0.1,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус Унаги","p":1.5,"source":"Таблица пользователя (ккал в таблице: 158)","aliases":["соус унаги л"]},"tbl-154":{"c":48,"f":0.3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Соус Чили сладкий","p":0.5,"source":"Таблица пользователя (ккал в таблице: 196)","aliases":["соус чили сладкий фас пач а"]},"tbl-155":{"c":68,"f":2.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сухари панировочные","p":10,"source":"Таблица пользователя (ккал в таблице: 335)","aliases":["сухари панировочные вес а"]},"tbl-156":{"c":66,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сухофрукты (изюм)","p":2.5,"source":"Таблица пользователя (ккал в таблице: 280)","aliases":["сухофрукты изюм вес"]},"tbl-157":{"c":53,"f":0.3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сухофрукты (курага)","p":5.2,"source":"Таблица пользователя (ккал в таблице: 232)","aliases":["сухофрукты курага вес"]},"tbl-158":{"c":2,"f":22,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сыр \"Фетакса\" 45%","p":12,"source":"Таблица пользователя (ккал в таблице: 254)","aliases":["сыр фетакса вес 45"]},"tbl-159":{"c":2.5,"f":24,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сыр плавленный Дружба","p":11,"source":"Таблица пользователя (ккал в таблице: 268)","aliases":["сыр плавленный дружба вес а"]},"tbl-160":{"c":0,"f":29,"kind":"table","loss":{"bake":10,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сыр Российский 50%","p":23,"source":"Таблица пользователя (ккал в таблице: 353)","aliases":["сыр российский вес 50 а"]},"tbl-161":{"c":3.5,"f":25,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Сыр творожный","p":7,"source":"Таблица пользователя (ккал в таблице: 267)","aliases":["сыр творожный вес"]},"tbl-162":{"c":25,"f":18,"kind":"table","loss":{"bake":10,"boil":null,"cold":0,"fry":10,"stew":null},"name":"Сырные палочки (зам.)","p":10,"source":"Таблица пользователя (ккал в таблице: 302)","aliases":["сырные палочки"]},"tbl-163":{"c":2,"f":9,"kind":"table","loss":{"bake":10,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Творог 9%","p":16.7,"source":"Таблица пользователя (ккал в таблице: 155)","aliases":["творог вес 9"]},"tbl-164":{"c":48,"f":10,"kind":"table","loss":{"bake":15,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Тесто сдобное","p":7,"source":"Таблица пользователя (ккал в таблице: 310)"},"tbl-165":{"c":42,"f":20,"kind":"table","loss":{"bake":15,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Тесто слоеное","p":6,"source":"Таблица пользователя (ккал в таблице: 372)"},"tbl-166":{"c":4.4,"f":0.1,"kind":"table","loss":{"bake":20,"boil":10,"cold":25,"fry":25,"stew":15},"name":"Тыква свежая","p":1,"source":"Таблица пользователя (ккал в таблице: 22)","aliases":["тыква свеж цел н очищ н мыт вес"]},"tbl-167":{"c":4.1,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":20,"fry":null,"stew":null},"name":"Укроп свежий","p":2.5,"source":"Таблица пользователя (ккал в таблице: 31)","aliases":["укроп свеж цел н очищ н мыт вес"]},"tbl-168":{"c":0.5,"f":15,"kind":"table","loss":{"bake":30,"boil":35,"cold":2,"fry":30,"stew":40},"name":"Фарш говяжий зам.","p":17,"source":"Таблица пользователя (ккал в таблице: 203)","aliases":["фарш говяжий замор вес"]},"tbl-169":{"c":8,"f":18,"kind":"table","loss":{"bake":30,"boil":35,"cold":0,"fry":30,"stew":40},"name":"Фарш для тефтелей 735","p":14,"source":"Таблица пользователя (ккал в таблице: 250)"},"tbl-170":{"c":0.5,"f":10,"kind":"table","loss":{"bake":25,"boil":30,"cold":2,"fry":25,"stew":35},"name":"Фарш куриный с/м","p":16,"source":"Таблица пользователя (ккал в таблице: 156)","aliases":["фарш куриный с м вес"]},"tbl-171":{"c":47,"f":2,"kind":"table","loss":{"bake":null,"boil":100,"cold":0,"fry":null,"stew":null},"name":"Фасоль сухая","p":21,"source":"Таблица пользователя (ккал в таблице: 290)","aliases":["фасоль вес"]},"tbl-172":{"c":15,"f":0.4,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Фасоль красная конс.","p":7.5,"source":"Таблица пользователя (ккал в таблице: 98)","aliases":["фасоль красная с с конс фас ж б"]},"tbl-173":{"c":3.6,"f":0.2,"kind":"table","loss":{"bake":12,"boil":10,"cold":5,"fry":12,"stew":10},"name":"Фасоль стручковая зам.","p":2,"source":"Таблица пользователя (ккал в таблице: 24)","aliases":["фасоль стручковая зам рез фас упак"]},"tbl-175":{"c":0,"f":1.5,"kind":"table","loss":{"bake":15,"boil":15,"cold":20,"fry":20,"stew":null},"name":"Филе морского языка с/м","p":16.5,"source":"Таблица пользователя (ккал в таблице: 80)","aliases":["филе морского языка с м вес а"]},"tbl-176":{"c":0,"f":3.8,"kind":"table","loss":{"bake":20,"boil":20,"cold":30,"fry":25,"stew":null},"name":"Форель","p":19.2,"source":"Таблица пользователя (ккал в таблице: 111)"},"tbl-177":{"c":40,"f":1.3,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Хлеб бородинский","p":7,"source":"Таблица пользователя (ккал в таблице: 200)"},"tbl-178":{"c":48,"f":1,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Хлеб пшеничный сп.","p":8,"source":"Таблица пользователя (ккал в таблице: 238)","aliases":["хлеб пшен сп"]},"tbl-179":{"c":0.2,"f":0,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Чай зеленый Гринфилд 1пак","p":0.5,"source":"Таблица пользователя (ккал в таблице: 3)"},"tbl-180":{"c":29.9,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":15,"fry":null,"stew":null},"name":"Чеснок свежий","p":6.5,"source":"Таблица пользователя (ккал в таблице: 149)","aliases":["чеснок свеж цел н очищ н мыт вес"]},"tbl-181":{"c":72,"f":0.5,"kind":"table","loss":{"bake":null,"boil":null,"cold":0,"fry":null,"stew":null},"name":"Чеснок сушеный","p":16,"source":"Таблица пользователя (ккал в таблице: 356)","aliases":["чеснок сушеный вес"]},"tbl-182":{"c":0.1,"f":1,"kind":"table","loss":{"bake":25,"boil":20,"cold":5,"fry":30,"stew":20},"name":"Шампиньоны свежие","p":4.3,"source":"Таблица пользователя (ккал в таблице: 24)","aliases":["шампиньоны свеж цел н очищ н мыт вес"]},"tbl-183":{"c":9.8,"f":0.4,"kind":"table","loss":{"bake":10,"boil":null,"cold":10,"fry":null,"stew":5},"name":"Яблоко свежее","p":0.4,"source":"Таблица пользователя (ккал в таблице: 47)","aliases":["яблоко свеж цел н очищ н мыт вес"]},"tbl-184":{"c":0.2,"f":12.1,"kind":"table","loss":{"bake":30,"boil":35,"cold":8,"fry":null,"stew":35},"name":"Язык говяжий с/м","p":13.6,"source":"Таблица пользователя (ккал в таблице: 164)","aliases":["язык говяжий с м фас"]},"voda":{"c":0,"f":0,"kind":"table","name":"Вода питьевая","p":0,"source":"Принято 0","aliases":["вода питьевая","вода питьевая в хлеб"]},"yaytso":{"c":0.7,"f":11.5,"kind":"table","loss":{"bake":null,"boil":10,"cold":12,"fry":null,"stew":null},"name":"Яйцо куриное кат.1","p":12.7,"source":"Таблица пользователя (ккал в таблице: 157)","aliases":["яйца куриные","яйцо куриное кат 1 охл а"]}},"recipes":{}};window.KBZHU_RELEASE=1;window.KBZHU_BUILD=202612081225;window.KBZHU_URL="https://script.google.com/macros/s/AKfycbwZw800m1ZmF4tA5KXb4PcdbIvxwUeGg-A9hytwud8wHvq6v5Q_PKWDDD1Jcm1LR1yQsw/exec";</script>
 <script>
 (function(){
 'use strict';
@@ -3513,11 +3536,12 @@ function syRecClean(j){
   if(b.aliases)o.aliases=b.aliases;
   if(b.reg)o.reg=b.reg;
   if(b.pt)o.pt=b.pt;
+  if(j.nt)o.nt=1;      /* документа ТТК нет, состав из спецификации 1С: только признак, имя файла и дата остаются у загрузившего */
   return o;       // папка меню и «в архиве» — личное дело каждого, в общую базу не уходят (там остаются все ТТК, а меню у каждой столовой своё)
 }
 function syRecShared(ctx,id){
   var n=normRecipe(ctx.recipes[id]);
-  return syRecClean({name:n.name,output:n.output,ref:n.ref,ttk:n.ttk,sell:n.sell,ds:n.ds,aliases:n.aliases,reg:n.reg,pt:n.pt,pf:n.pf,
+  return syRecClean({name:n.name,output:n.output,ref:n.ref,ttk:n.ttk,sell:n.sell,ds:n.ds,aliases:n.aliases,reg:n.reg,pt:n.pt,pf:n.pf,nt:n.spec?1:0,
     rows:n.rows.map(function(x){
       var g=x.ing?ctx.ings[x.ing]:null;
       var q={ing:g?sySid(ctx,'ing',x.ing,false):'','in':g?g.name:'',net:x.net,share:x.share,gross:x.gross,tname:x.tname};
@@ -3606,7 +3630,7 @@ function syRecToLocal(ctx,j){
   var sidIdx=Object.create(null),nameIdx=Object.create(null),m=syMap(ctx,'ing');
   Object.keys(m).forEach(function(id){if(m[id].sid&&ctx.ings[id])sidIdx[m[id].sid]=id;});
   Object.keys(ctx.ings).forEach(function(id){var k=normKey(ctx.ings[id].name);if(k&&!nameIdx[k])nameIdx[k]=id;});
-  var nr=normRecipe({name:j.name,output:j.output,ref:j.ref,ttk:j.ttk,sell:j.sell,ds:j.ds,aliases:j.aliases,reg:j.reg,pt:j.pt,pf:j.pf,
+  var nr=normRecipe({name:j.name,output:j.output,ref:j.ref,ttk:j.ttk,sell:j.sell,ds:j.ds,aliases:j.aliases,reg:j.reg,pt:j.pt,pf:j.pf,spec:j.nt?{}:null,
     rows:j.rows.map(function(x){
       var r={rid:uid(),ing:sidIdx[x.ing]||nameIdx[normKey(x['in'])]||'',net:x.net,share:x.share};
       if(x.gross!==undefined)r.gross=x.gross;
@@ -3813,7 +3837,7 @@ function syApplyPlan(ctx,plan,choose,adoptRemote){
         res.ings.push(id);
       }else{
         var or=ctx.recipes[id],mr=syRecToLocal(ctx,e.mjson);
-        if(or){if(or.qty)mr.qty=or.qty;if(or.op)mr.op=or.op;if(or.cat)mr.cat=or.cat;if(or.arch)mr.arch=true;}
+        if(or){if(or.qty)mr.qty=or.qty;if(or.op)mr.op=or.op;if(or.cat)mr.cat=or.cat;if(or.arch)mr.arch=true;if(or.spec&&mr.spec)mr.spec=or.spec;}
         ctx.recipes[id]=mr;res.recs.push(id);
       }
       m[id]={sid:e.sid,rev:e.rev,h:e.h};res.updated++;res.merge3=(res.merge3||0)+1;
@@ -3835,7 +3859,7 @@ function syApplyPlan(ctx,plan,choose,adoptRemote){
     }
     else{
       var nr=syRecToLocal(ctx,e.json),o=ctx.recipes[id];
-      if(o){if(o.qty)nr.qty=o.qty;if(o.op)nr.op=o.op;if(o.cat)nr.cat=o.cat;if(o.arch)nr.arch=true;}   // личное остаётся: протокол ОП-1, папка меню, архив
+      if(o){if(o.qty)nr.qty=o.qty;if(o.op)nr.op=o.op;if(o.cat)nr.cat=o.cat;if(o.arch)nr.arch=true;if(o.spec&&nr.spec)nr.spec=o.spec;}   // личное остаётся: протокол ОП-1, папка меню, архив
       ctx.recipes[id]=nr;res.recs.push(id);
     }
     m[id]={sid:e.sid,rev:e.rev,h:e.h};
@@ -3898,6 +3922,7 @@ function syDescribe(kind,oldJ,newJ,regName){
   if(r1.output!==r2.output)out.push('выход '+syNum(r1.output)+' → '+syNum(r2.output)+' г');
   if((r1.reg||'')!==(r2.reg||''))out.push('регион ТТК: '+(r1.reg?regName(r1.reg):'все')+' → '+(r2.reg?regName(r2.reg):'все'));
   if((r1.pt||'')!==(r2.pt||''))out.push(r2.pt?'карта теперь только для одного объекта':'карта теперь для всех объектов');
+  if(!r1.nt!==!r2.nt)out.push(r2.nt?'отметка «ТТК нет»: состав из спецификации 1С':'отметка «ТТК нет» снята');
   var gs={};
   Object.keys(r1.sell||{}).concat(Object.keys(r2.sell||{})).forEach(function(g){gs[g]=1;});
   Object.keys(gs).sort().forEach(function(g){
@@ -4019,6 +4044,7 @@ function syDiffItems(kind,oldJ,newJ,regName){
   if(r1.output!==r2.output)ch('выход',syNum(r1.output)+' г',syNum(r2.output)+' г');
   if((r1.reg||'')!==(r2.reg||''))ch('регион ТТК:',r1.reg?regName(r1.reg):'все',r2.reg?regName(r2.reg):'все');
   if((r1.pt||'')!==(r2.pt||''))ch('объект ТТК:',r1.pt?'один объект':'все',r2.pt?'один объект':'все');
+  if(!r1.nt!==!r2.nt)ch('документ ТТК:',r1.nt?'нет':'есть',r2.nt?'нет':'есть');
   var gs={};
   Object.keys(r1.sell||{}).concat(Object.keys(r2.sell||{})).forEach(function(g){gs[g]=1;});
   Object.keys(gs).sort().forEach(function(g){
@@ -6226,6 +6252,7 @@ function renderAll(){
   if(typeof roleBarHtml==='function')v.insertAdjacentHTML('afterbegin',roleBarHtml());      /* v103: «Только просмотр», плашка редактора, обсуждения */
   if(syMgr()&&S.tab==='base'&&S.pview&&S.pview!=='tbl')$$('#view [data-edit]').forEach(function(el){el.disabled=true;});      /* тер. управляющий: «Цены и динамика» только просмотр */
   if(S.tab==='base'&&S.bsub==='price'&&(S.pview==='an'||S.pview==='obj'))pChartsDraw();
+  if(S.tab==='menu')mStickFit();
   restoreFocus(keep);
 }
 
@@ -7379,13 +7406,14 @@ function qFilter(list,recOf,q){
   return list.filter(function(x){var r=recOf(x);return String(r.name).toLowerCase().indexOf(q)>-1||String(ttkVal(r,'num')).toLowerCase().indexOf(q)>-1||(nq&&numKey(ttkVal(r,'num')).indexOf(nq)>-1);});
 }
 function menuVisible(items){
+  TTK_PX=ttkPendIdx();
   var q=(S.mq||'').trim().toLowerCase(),f=S.mflt||'all',key=S.msort||'name';
   if(NOPRICE){if(f!=='ds'&&f!=='nods'&&f!=='dsx'&&f!=='nottk')f='all';key='name';}
   if((f==='gpon'||f==='gpoff')&&!(gpAdmin()&&gpExp()))f='all';
   var out=items.filter(function(it){
     var m=it.m;
     if(f==='noprice'&&m.price!==null)return false;
-    if(f==='nottk'&&!specNoTtk(it.r))return false;
+    if(f==='nottk'&&ttkState(it.id,it.r)!=='no')return false;
     if(f==='below'&&!belowTarget(m))return false;
     if(f==='inc'&&m.complete)return false;
     if(f==='anom'&&!dishAnomaly(it.r,m))return false;
@@ -7396,6 +7424,7 @@ function menuVisible(items){
     if(f==='dsx'&&!dsExpired(dsOf(it.r)))return false;
     return true;
   });
+  TTK_PX=null;
   out=qFilter(out,function(it){return it.r;},q);
   var dir={cost:-1,price:-1,margin:1,markup:1}[key];
   out.sort(function(a,b){
@@ -7426,7 +7455,7 @@ function menuChipsHtml(items){
   var gx='',gn=0;
   if(gpAdmin()&&gpExp()){items.forEach(function(it){if(gpIs(it.id))gn++;});gx=chip('gpon','Показаны посетителям',gn)+chip('gpoff','Не показаны посетителям',n-gn);}
   var dn=0,de=0;items.forEach(function(it){var x=dsOf(it.r);if(dsValid(x))dn++;else if(x)de++;});
-  var tn=items.filter(function(it){return specNoTtk(it.r);}).length;if(tn||f==='nottk')gx=chip('nottk','Без ТТК',tn)+gx;
+  var tn=ttkNoIds().length;if(tn||f==='nottk')gx=chip('nottk','Без ТТК',tn)+gx;
   var dx=(dn||de)?chip('ds','Задекларировано',dn)+chip('nods','Без декларации',n-dn)+(de?chip('dsx','Срок декларации истёк',de):''):'';
   if(syLoading())return chip('all','Все',n)+gx;
   var an=items.filter(function(it){return dishAnomaly(it.r,it.m);}).length;
@@ -7471,7 +7500,7 @@ function mRowHtml(it){
   var r=it.r,m=it.m,id=it.id,fk='m:'+esc(id)+':',nm=String(r.name||'Без названия'),num=ttkVal(r,'num');
   var dis=m.cost===null?' disabled':'';
   var lsp=NOPRICE?sellEff(r,curRegion()):null;
-  var mn='<span class="mn"><b>'+esc(nm)+dsBadge(r)+'</b>'+cmIcoHtml(cmObjRec(id))+'<small>'+(num?'ТТК №'+esc(num)+' · ':'')+specBadge(r)+'выход '+dnum(r.output,2)+' г'+(rdOutCheck(r).length?' <span class="warnt" title="'+esc(rdOutCheck(r)[0].txt)+' Проверьте в «Готовности карт»: исправление подтверждает технолог.">⚠ проверьте выход</span>':'')+(lsp?' · цена продажи <b class="lsell">'+money(lsp)+' ₽</b>':'')+(!NOPRICE&&m.fc!==null?' · фудкост <span class="mfc'+(function(){var t=rowTones(m);return t&&t.fc?tcls(t.fc):'';})()+'">'+pctStr(m.fc)+' %</span>':'')+'</small>'
+  var mn='<span class="mn"><b>'+esc(nm)+dsBadge(r)+'</b>'+'<small>'+(num?'ТТК №'+esc(num)+' · ':'')+ttkBadge(id,r)+' · выход '+dnum(r.output,2)+' г'+(rdOutCheck(r).length?' <span class="warnt" title="'+esc(rdOutCheck(r)[0].txt)+' Проверьте в «Готовности карт»: исправление подтверждает технолог.">⚠ проверьте выход</span>':'')+(lsp?' · цена продажи <b class="lsell">'+money(lsp)+' ₽</b>':'')+(!NOPRICE&&m.fc!==null?' · фудкост <span class="mfc'+(function(){var t=rowTones(m);return t&&t.fc?tcls(t.fc):'';})()+'">'+pctStr(m.fc)+' %</span>':'')+cmIcoHtml(cmObjRec(id))+'</small>'
       +'</span>';
   var more=mMoreHtml(it,nm);
   if(NOPRICE)return'<div class="mrow mlite" data-rid="'+esc(id)+'">'+mn+''+mOpenBtn()+more+'</div>';
@@ -7526,6 +7555,7 @@ function mOpenBtn(){
 function mOpenCard(id){
   if(S.ttk){flash('Сначала закончите или отмените загрузку ТТК из файла');return;}
   if(S.newDraft&&S.newDraft!==id)ttkDropDraft();
+  mPosKeep(id);
   rvShow(id);
 }
 /* шеф-повар: из меню — к файлу ТТК этого блюда в облаке (расчётов ТТК у него нет): поиск по названию блюда, при неудаче по первым словам */
@@ -7547,6 +7577,7 @@ function chefPick(qs){
 function chefOpenTtk(id){
   var r=S.recipes[id],qs=r?chefQueries(r):[],q;
   if(!r)return;
+  mPosKeep(id);
   S.tab='cloud';S.sy.fshow=SY_PAGE;S.sy.fq=qs[0]||'';S.sy.cin=true;S.sy.creg=(r.reg&&regKnown(r.reg))?r.reg:null;S.sy.cdir='';   /* сразу внутри региона блюда */
   if(syFReady()){
     q=chefPick(qs);S.sy.fq=q;
@@ -7624,24 +7655,33 @@ function mAvgTitle(a,k){
 function mAvgCellsHtml(a){
   return M_AVG.map(function(x){return'<span class="'+mAvgCls(a,x[0])+'" data-label="'+x[1]+'" data-avg="'+x[0]+'" title="'+esc(mAvgTitle(a,x[0]))+'">'+mAvgTxt(a,x[0])+'</span>';}).join('')+'<span></span>';
 }
+/* длинный список (от 200 блюд): сначала 50 строк, заголовки всех папок видны сразу, дальше — «Показать ещё 50» в папке. Средние считаются по всем блюдам папки */
+var M_BIG=200,M_PG=50,M_FOLD={};
 function mFoldFill(el){
   var arr=[];
-  el.querySelectorAll('.mrow[data-rid]').forEach(function(row){var r=S.recipes[row.getAttribute('data-rid')];if(r)arr.push({r:r,m:finOf(r)});});
+  (M_FOLD[el.id.slice(3)]||[]).forEach(function(id){var r=S.recipes[id];if(r)arr.push({r:r,m:finOf(r)});});
   var a=mAvg(arr);
   M_AVG.forEach(function(x){
     var c=el.querySelector('summary [data-avg="'+x[0]+'"]');if(!c)return;
     c.textContent=mAvgTxt(a,x[0]);c.className=mAvgCls(a,x[0]);c.title=mAvgTitle(a,x[0]);
   });
 }
+function mPageHtml(key,arr,pg){
+  if(!pg.on)return arr.map(mRowHtml).join('');
+  var n=Math.min(arr.length,Math.max((S.mmore||{})[key]||0,pg.left));
+  pg.left=Math.max(0,pg.left-n);
+  return arr.slice(0,n).map(mRowHtml).join('')+(n<arr.length?'<div class="mmorebtn"><button type="button" class="btn" data-act="mMorePg" data-k="'+esc(key)+'" data-n="'+(n+M_PG)+'">Показать '+(n?'ещё ':'')+Math.min(M_PG,arr.length-n)+'</button><span class="sysub">показано '+n+' из '+arr.length+'</span></div>':'');
+}
 function mGroupsHtml(list){
-  var by={},none=[];
+  var by={},none=[],pg={on:list.length>=M_BIG,left:M_PG};M_FOLD={};
   list.forEach(function(it){var c=catOf(it.r);if(c)(by[c.id]||(by[c.id]=[])).push(it);else none.push(it);});
   var filtering=!!((S.mq||'').trim()||(S.mflt||'all')!=='all'),h='';
   function fold(key,title,own,subs){
     var arr=own.concat.apply(own,(subs||[]).map(function(x){return x.arr;})),cnt='<span class="sysub">'+arr.length+' '+plural(arr.length,['блюдо','блюда','блюд'])+'</span>';
+    M_FOLD[key]=arr.map(function(it){return it.id;});
     return'<details class="mfold" id="mf-'+esc(key)+'"'+(mFoldOpen(key)?' open':'')+'>'
       +(NOPRICE||!arr.length?'<summary><span class="mfh"><span class="mft">'+esc(title)+'</span>'+cnt+'</span></summary>':'<summary class="mfavg"><span class="mfh"><span class="mft">'+esc(title)+'</span>'+cnt+'</span>'+mAvgCellsHtml(mAvg(arr))+'</summary>')
-      +own.map(mRowHtml).join('')+(subs||[]).map(function(x){return fold(x.c.id,catShort(x.c),x.arr);}).join('')      /* сначала блюда самой папки, за ними подпапки */
+      +mPageHtml(key,own,mFoldOpen(key)?pg:{on:pg.on,left:0})+(subs||[]).map(function(x){return fold(x.c.id,catShort(x.c),x.arr);}).join('')      /* сначала блюда самой папки, за ними подпапки */
       +(arr.length||(subs&&subs.length)?'':'<p class="hint" style="margin:4px 0 10px">В папке пока нет блюд. Перенесите их из строки блюда или из блока «Папки меню».</p>')+'</details>';
   }
   var hide=filtering||layOn();
@@ -7675,10 +7715,60 @@ function mArchHtml(){
 }
 function mListHtml(){
   var items=menuItems(),list=menuVisible(items),cats=menuCats(),h='';
+  M_CNT={n:list.length,all:items.length};TTK_PX=ttkPendIdx();
   if(!list.length)h+='<p class="muted">'+(items.length?'Ничего не найдено. Измените поиск или фильтр.':'В меню нет блюд: все ТТК в архиве.')+'</p>';
-  else if(!cats.length)h+='<div class="mtable">'+mColsHtml()+list.map(mRowHtml).join('')+'</div>'+mHeadHtml();
+  else if(!cats.length)h+='<div class="mtable">'+mColsHtml()+mPageHtml('_all',list,{on:list.length>=M_BIG,left:M_PG})+'</div>'+mHeadHtml();
   else h+='<div class="mtable">'+mColsHtml()+mGroupsHtml(list)+'</div>'+mHeadHtml();
+  TTK_PX=null;
   return h+mBulkHtml(list.length)+mArchHtml();
+}
+/* липкая строка меню: поиск, фильтр, сколько найдено, папка, в которой сейчас список */
+var M_CNT={n:0,all:0},M_TICK=0;
+function mStickHtml(chips){
+  var o=[],re=/data-f="(\w+)" aria-pressed="(\w+)">([^<]*)</g,m;
+  while((m=re.exec(chips)))o.push('<option value="'+m[1]+'"'+(m[2]==='true'?' selected':'')+'>'+m[3]+'</option>');
+  return'<div class="mstick" id="mStick"><div class="mtools"><label class="field grow"><span class="lbl">Поиск по названию или номеру ТТК</span><input id="msearch" data-act="mQ" data-fk="msearch" autocomplete="off" value="'+esc(S.mq||'')+'" placeholder="Блюдо или № ТТК"></label>'
+    +(o.length>1?'<label class="field mfsel"><span class="lbl">Фильтр</span><select id="mFsel" data-act="mFltS" data-fk="mfsel">'+o.join('')+'</select></label>':'')+'</div>'
+    +'<div class="mctx"><span id="mFound" role="status"></span><span id="mNow"></span></div></div>';
+}
+function mFoundTxt(){var f=!!(S.mq||'').trim()||(S.mflt||'all')!=='all';return f?'Найдено: '+M_CNT.n+' из '+M_CNT.all:'Блюд: '+M_CNT.all;}
+function mStickTop(){var h=document.querySelector('header.top'),c=h&&getComputedStyle(h);return h&&c.position==='sticky'?(parseFloat(c.top)||0)+h.offsetHeight:0;}
+function mStickFit(){
+  var s=$('#mStick'),f=$('#mFound'),n=$('#mNow'),b,nm='',d=document.documentElement;
+  if(!s)return;
+  d.style.setProperty('--mTop',mStickTop()+'px');d.style.setProperty('--mStH',s.offsetHeight+'px');
+  if(f&&f.textContent!==mFoundTxt())f.textContent=mFoundTxt();
+  b=s.getBoundingClientRect().bottom+2;
+  $$('#mList .mfold').forEach(function(e){var r=e.getBoundingClientRect(),c;if(r.top<b&&r.bottom>b){c=catById(e.id.slice(3));nm=c?c.name:'Без папки';}});
+  if(n&&n.textContent!==nm)n.textContent=nm;
+}
+/* новый поиск или фильтр в глубине списка: показать его начало под липкой строкой */
+function mListTop(){
+  var l=$('#mList'),s=$('#mStick'),y;
+  if(!l||!s)return;
+  mStickFit();y=l.getBoundingClientRect().top-mStickTop()-s.offsetHeight-6;
+  if(y<0)window.scrollBy(0,y);
+}
+/* из карточки — туда же, откуда открыли: блюдо, его место на экране и раскрытые порции хранятся на этом устройстве */
+function mPosKeep(id){
+  var e=document.querySelector('#mList .mrow[data-rid="'+id+'"]');
+  if(S.tab!=='menu'||!e)return;
+  lsSet('kbzhu:mpos',JSON.stringify({id:id,top:Math.round(e.getBoundingClientRect().top),y:Math.round(window.scrollY),more:S.mmore||{},q:S.mq||'',f:S.mflt||'all',at:Date.now()}));
+}
+function mPosBack(){
+  var p=null,e;
+  try{p=JSON.parse(lsGet('kbzhu:mpos')||'null');}catch(x){}
+  if(!p||!$('#mList'))return;
+  lsSet('kbzhu:mpos','');
+  if(Date.now()-p.at>432e5)return;
+  if(!S.mq&&(S.mflt||'all')==='all'&&!S.mmore&&(p.q||p.f!=='all'||Object.keys(p.more||{}).length)){S.mq=p.q||'';S.mflt=p.f||'all';S.mmore=p.more||{};renderAll();}      /* страницу успели перезагрузить */
+  mStickFit();e=document.querySelector('#mList .mrow[data-rid="'+p.id+'"]');
+  if(e&&e.getClientRects().length)window.scrollBy(0,e.getBoundingClientRect().top-p.top);else window.scrollTo(0,p.y||0);
+  mStickFit();
+}
+function mStickStart(){
+  function t(){if(M_TICK||S.tab!=='menu')return;M_TICK=1;requestAnimationFrame(function(){M_TICK=0;mStickFit();});}
+  window.addEventListener('scroll',t,{passive:true});window.addEventListener('resize',t);
 }
 function mFoldersHtml(){
   if(layOn())return'';                      /* у не-технолога папки общие, их ведёт технолог */
@@ -7885,7 +7975,10 @@ function syFMenuSum(list){
   if(c.noprice)bits.push('без цены продажи: '+c.noprice);
   if(c.local)bits.push('не опубликовано: '+c.local);
   if(c.none)bits.push('нет в базе: '+c.none);
-  return'<p class="sysub" id="syFMenuSum" style="margin:10px 0 6px"><span class="mchk ok">✓ В меню</span> '+c.menu+' из '+n+(bits.length?' · '+bits.join(' · '):'')+'</p>';
+  var no=list.filter(function(x){return x.kind==='main'&&syFMenuState(x)==='none';});
+  var lst=no.length?'<details class="pgroup" id="syFNoDish"'+(S.sy.noDish?' open':'')+'><summary>ТТК без блюда · '+no.length+'</summary><p class="hint">Файл есть, блюда с таким названием и номером нет. Новое блюдо само не создаётся: откройте файл и решите, обновить похожую карту или создать отдельную.</p><div class="trows">'
+    +no.map(function(x){return'<div class="trow"><span class="tn">'+esc(x.name)+'</span></div>';}).join('')+'</div></details>':'';
+  return lst+'<p class="sysub" id="syFMenuSum" style="margin:10px 0 6px"><span class="mchk ok">✓ В меню</span> '+c.menu+' из '+n+(bits.length?' · '+bits.join(' · '):'')+'</p>';
 }
 /* что изменится: у каких блюд другая папка и у каких не задан регион (без изменений данных) */
 function lyPlan(){
@@ -7962,7 +8055,7 @@ function menuRefresh(){
   $$('#mList .mfold').forEach(function(el){if(el.querySelector('summary.mfavg'))mFoldFill(el);});
   mToneUi();
   if(k)k.innerHTML=menuKpiHtml(items);
-  if(c)c.innerHTML=menuChipsHtml(items);
+  if(c){c.innerHTML=menuChipsHtml(items);var fs=$('#mFsel'),i=0;if(fs&&document.activeElement!==fs)c.querySelectorAll('.chip').forEach(function(b){if(fs.options[i])fs.options[i++].textContent=b.textContent;});}
 }
 /* выгрузка меню в Excel: цена продажи, финансы и КБЖУ блюд, без состава (ингредиентов). Весь список меню региона, без учёта поиска и фильтра */
 function menuXlsxTable(){
@@ -7973,6 +8066,7 @@ function menuXlsxTable(){
   var cols=[
     ['Блюдо','text',250,function(x){return x.r.name||'Без названия';}],
     ['ТТК №','text',70,function(x){var n=String(ttkVal(x.r,'num')||'').trim();return n==='__'?'':n;}],
+    ['ТТК','text',110,function(x){return{no:'нет',pend:'на проверке',ok:'загружена'}[ttkState(x.id,x.r)];}],
     ['Папка','text',150,function(x){return(catOf(x.r)||{name:''}).name;}],
     ['Декларация о соответствии','text',200,function(x){var d=dsOf(x.r,g);return d?(d.n||'да, номер не указан')+(dsExpired(d)?' (срок истёк)':''):'';}],
     ['Декларация действует по','text',110,function(x){var d=dsOf(x.r,g);return d&&d.v?dsIsoRu(d.v):'';}],
@@ -7991,7 +8085,7 @@ function menuXlsxTable(){
   cols.push(['Ккал на порцию','int',90,function(x){return rd(x.k.portion.k,0);}]);
   [['Белки','p'],['Жиры','f'],['Углеводы','c']].forEach(function(n){cols.push([n[0]+' на 100 г, г','pct',90,function(x){return x.k.per100?rd(x.k.per100[n[1]],1):'';}]);});
   cols.push(['Ккал на 100 г','int',90,function(x){return x.k.per100?rd(x.k.per100.k,0):'';}]);
-  var rows=items.map(function(it){var x={r:it.r,m:it.m,k:compute(it.r,S.ings)};return cols.map(function(c){return c[3](x);});});
+  var rows=items.map(function(it){var x={id:it.id,r:it.r,m:it.m,k:compute(it.r,S.ings)};return cols.map(function(c){return c[3](x);});});
   var rn=regionName(g);
   return{name:'Меню',title:'Меню · регион «'+rn+'»',
     note:'Выгружено '+todayRu()+'. Блюд: '+items.length+'. '+(np?'Цены продажи региона «'+rn+'».':'Себестоимость по ценам сырья региона «'+rn+'», цена продажи этого региона.')+' Состав блюд (ингредиенты) не выгружается.',
@@ -8007,14 +8101,15 @@ function regSuffix(){return regionList().length>1?' ('+safeName(regionName(curRe
 function dsChipsLite(){
   var items=menuItems(),n=items.length,dn=0,de=0,f=S.mflt||'all';
   items.forEach(function(it){var x=dsOf(it.r);if(dsValid(x))dn++;else if(x)de++;});
-  if(!dn&&!de)return'';
+  var tn=ttkNoIds().length;
+  if(!dn&&!de&&!tn&&f!=='nottk')return'';
   function chip(k,l,c){return'<button class="chip" data-act="mFlt" data-f="'+k+'" aria-pressed="'+(f===k)+'">'+l+' · '+c+'</button>';}
-  return'<div class="chips" style="margin:10px 0 0">'+chip('all','Все',n)+chip('ds','Задекларировано',dn)+chip('nods','Без декларации',n-dn)+(de?chip('dsx','Срок декларации истёк',de):'')+'</div>';
+  return'<div class="chips" style="margin:10px 0 0">'+chip('all','Все',n)+(tn||f==='nottk'?chip('nottk','Без ТТК',tn):'')+(dn||de?chip('ds','Задекларировано',dn)+chip('nods','Без декларации',n-dn)+(de?chip('dsx','Срок декларации истёк',de):''):'')+'</div>';
 }
 function viewMenuLite(){
   return menuXlsxBtnHtml()+recsCardHtml()
     +'<p class="rgnote" style="margin-top:0">'+(syLinked()?'Закупочные цены и себестоимость для вашего кода не показываются. Цены продажи блюд видны, менять их может технолог или тер. управляющий.':'Закупочные цены и себестоимость закрыты. Чтобы открыть их, подключитесь на вкладке «Личный кабинет» с вашим кодом доступа. <button class="btn mini" data-act="syGoSync">Подключиться</button>')+'</p>'
-    +'<div class="tools" style="margin-top:12px"><label class="field grow"><span class="lbl">Поиск по названию или номеру ТТК</span><input id="msearch" data-act="mQ" data-fk="msearch" autocomplete="off" value="'+esc(S.mq||'')+'" placeholder="Например: котлета"></label></div>'+dsChipsLite()
+    +mStickHtml(dsChipsLite())+dsChipsLite()
     +mFoldersHtml()+dsPanelHtml()
     +'<div id="mList">'+mListHtml()+'</div>';
 }
@@ -8032,7 +8127,7 @@ function viewMenu(){
   var sortH='<label class="field w180" style="flex:0 0 190px"><span class="lbl">Сортировка</span><select data-act="mSort" data-fk="msort">'+[['name','По названию'],['cost','Сначала дорогие по себестоимости'],['price','Сначала дорогие по цене'],['margin','Сначала с низкой маржой'],['markup','Сначала с низкой наценкой']].map(function(x){return'<option value="'+x[0]+'"'+((S.msort||'name')===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label>';
 
   h=menuHeadHtml(items)+mTopBtnsHtml()+h;
-  h+='<div class="tools mtools" style="margin-top:14px"><label class="field grow"><span class="lbl">Поиск по названию или номеру ТТК</span><input id="msearch" data-act="mQ" data-fk="msearch" autocomplete="off" value="'+esc(S.mq||'')+'" placeholder="Поиск по названию или номеру ТТК"></label>'+'</div>'
+  h+=mStickHtml(menuChipsHtml(items))
     +'<div class="chips" id="mChips" style="margin-bottom:12px">'+menuChipsHtml(items)+'</div>'
     +'<details class="mextra" id="mExtra"'+(S.mExtra?' open':'')+'><summary>Дополнительные действия</summary><div class="mxbody">'+ex+sortH+menuToneHtml()+mFoldersHtml()+dsPanelHtml()+tbHtml()+'</div></details>'
     +'<div id="mList">'+mListHtml()+'</div>'
@@ -9657,7 +9752,7 @@ function syPull(auto,quick){
       syMsg('pull','err',S.sy.loadErr);if(auto)flash('Общая база не применена: копию ваших данных сохранить не удалось');scheduleRender();upBarUpdate();
       return;
     }
-    S.sy.loaded=true;S.sy.loadErr='';S.sy.backupErr='';S.sy.pullAt=Date.now();
+    S.sy.loaded=true;S.sy.loadErr='';S.sy.backupErr='';S.sy.pullAt=Date.now();upOkAt();
     if(!auto&&(n['new']||n.update||n.conflict||n['delete'])&&n.same){
       /* совпавшие позиции только связываются с общей базой, данные не меняются: делаем это сразу, чтобы они не висели в «Моих изменениях» */
       var r0=syApplyPlan(syCtx(),plan.filter(function(p){return p.state==='same';}),{});syPersist();
@@ -10056,7 +10151,7 @@ function syPubBarHtml(){
 /* очередь файлов: после публикации карты её .docx кладётся в библиотеку; если не получилось (связь, закрыли страницу), он остаётся в очереди и догружается сам */
 var syDocBusy=false,syDocAgain=false;
 function syDocEnq(ids){
-  ids.forEach(function(id){if(S.recipes[id]){var q=S.sy.dq[id]||{};q.n=0;q.err='';S.sy.dq[id]=q;}});
+  ids.forEach(function(id){if(S.recipes[id]&&!specNoTtk(S.recipes[id])){var q=S.sy.dq[id]||{};q.n=0;q.err='';S.sy.dq[id]=q;}});
   syPersist();
 }
 function syDocFlush(manual){
@@ -10703,7 +10798,15 @@ function bulkPlan(B){
   /* какая карта базы соответствует файлу: каждой карте — один файл, поэтому «14» и «14.1», разный вес и разные блюда с одним номером не склеиваются */
   var regT=B.got.map(function(g){return g.t&&g.t.rows.length&&String(g.t.dish||'').trim()?g.t:null;});
   B.got.forEach(function(g){if(g.t)g.t.breg=bulkReg(g.f);});
-  var asg=sameAssign(regT,function(t){return t.breg;});
+  var asg=sameAssign(regT,function(t){return t.breg;}),cl={};
+  /* файл лежит в папке региона, а карта общая: она подходит, если состав тот же или у блюда нет ТТК и на него претендует один файл; иначе, как и раньше, у региона своя карта */
+  var gen=regT.map(function(t,i){
+    if(!t||asg[i]||!t.breg)return'';
+    var id=findSameRecipe(t,'',false,'');
+    if(!id||findSameRecipe.loose||asg.indexOf(id)>-1)return'';
+    cl[id]=(cl[id]||0)+1;return id;
+  });
+  gen.forEach(function(id,i){if(id&&(ttkRowsSame(regT[i],S.recipes[id])||(specNoTtk(S.recipes[id])&&cl[id]===1)))asg[i]=id;});
   function step(){
     var end=Math.min(B.got.length,k+25);
     for(;k<end;k++){
@@ -10713,12 +10816,12 @@ function bulkPlan(B){
       if(!String(t.dish||'').trim()){probs.push({name:f.name,why:'не найдено название блюда («Наименование блюда:»)'});continue;}
       reg=bulkReg(f);
       same=asg[k];
-      if(same){
+      if(same&&(!specNoTtk(S.recipes[same])||ttkRowsSame(t,S.recipes[same]))){      /* файл с тем же составом, что в спецификации, собран программой до 103.8: это не ТТК */
         skips.push({name:f.name,as:S.recipes[same].name||''});
         if(!updSeen[same]){updSeen[same]=1;var u0=bulkTxtDiff(same,t,f);if(u0)upds.push(u0);}      /* из нескольких файлов одной карты берётся самый свежий */
         continue;
       }
-      twin=sameInRun(t,reg);
+      twin=same?null:sameInRun(t,reg);
       if(twin){dups.push({name:f.name,as:twin.f.name});continue;}
       rows=[];bad=0;
       t.rows.forEach(function(x){
@@ -10743,7 +10846,7 @@ function bulkPlan(B){
       if(!(Number(t.output)>0))warns.push({name:f.name,why:'не найден выход блюда'});
       else if(t.outTitle)warns.push({name:f.name,why:'выход '+fmtOut(t.output)+' взят из названия карты'});
       if(t.more)warns.push({name:f.name,why:'в карте несколько рецептур на разный вес: взята первая'});
-      cards.push({f:f,t:t,reg:reg,rows:rows,sig:ttkSig(t)});
+      cards.push({f:f,t:t,reg:reg,rows:rows,sig:ttkSig(t),into:same||''});
     }
     bulkMsg('busy','Сверяю с базой: '+Math.min(k,B.got.length)+' из '+B.got.length+'…');bulkPaint();
     if(k<B.got.length)return new Promise(function(ok){setTimeout(ok,0);}).then(step);
@@ -10758,20 +10861,26 @@ function bulkPlan(B){
     scheduleRender();
   });
 }
+/* файлы, для которых в базе есть блюдо без ТТК (из спецификации 1С), и «ТТК без блюда» — раздельно: вторые создаются только своей кнопкой */
+function bulkInto(P){return P.cards.filter(function(c){return c.into;});}
+function bulkFree(P){return P.cards.filter(function(c){return!c.into;});}
 /* 3. создание карт в этой базе и публикация пачками. Файлы .docx заново не грузятся: в облаке уже лежат оригиналы */
-function bulkApply(){
-  var B=S.sy.bulk,P=B&&B.plan;
-  if(!B||B.st!=='ready'||!P||!P.cards.length||S.sy.busy.send||!bulkOn())return;
+function bulkApply(into){
+  var B=S.sy.bulk,P=B&&B.plan,take=P?(into?bulkInto(P):bulkFree(P)):[],need={};
+  if(!B||B.st!=='ready'||!P||!take.length||S.sy.busy.send||!bulkOn())return;
   var idMap={},recIds=[],menuTouched=false,nCats=0;
-  B.st='apply';bulkMsg('busy','Создаю карты…');bulkPaint();
+  B.st='apply';bulkMsg('busy',into?'Привязываю ТТК…':'Создаю карты…');bulkPaint();
+  take.forEach(function(c){c.rows.forEach(function(r){if(r.ing.indexOf('n:')===0)need[r.ing.slice(2)]=1;});});
   P.nOrder.forEach(function(key){
+    if(!need[key])return;
     var n=P.newIngs[key],id=newId();
     S.ings[id]=normIng({name:n.name,p:0,f:0,c:0,kind:'estimate',source:'Добавлено из ТТК (загрузка из облака): значения КБЖУ не заполнены'});
     S.ings[id].aliases=[key];
     idMap['n:'+key]=id;queueSave('ingredients',id);
   });
-  P.cards.forEach(function(c){
-    var t=c.t,rf=t.ref,rid=newId(),reg=c.reg,tf={},k0,ref,rows,nm0,nb0,ni0,nrd;
+  take.forEach(function(c){
+    var t=c.t,rf=t.ref,old=c.into?S.recipes[c.into]:null,rid=old?c.into:newId(),reg=old?(old.reg||''):c.reg,tf={},k0,ref,rows,nm0,nb0,ni0,nrd;
+    if(c.into&&(!old||!specNoTtk(old)))return;
     rows=c.rows.map(function(r){
       var x=r.x,id=r.ing?(r.ing.indexOf('n:')===0?idMap[r.ing]:r.ing):'',nr={rid:newId(),ing:id,net:x.net,share:100,tname:x.name};
       if(r.skip&&!id)nr.skip=true;
@@ -10781,6 +10890,7 @@ function bulkApply(){
     });
     ref={label:'',p:null,f:null,c:null,kcal:null,tol:10,basis:'100'};
     if(rf)ref={label:'ТТК'+(t.number?' №'+t.number:'')+', раздел VII (значения из файла)',p:rf.p,f:rf.f,c:rf.c,kcal:rf.kcal,tol:10,basis:rf.basis};
+    if(old&&old.ttk)for(k0 in old.ttk)tf[k0]=old.ttk[k0];
     if(t.fields)for(k0 in t.fields)tf[k0]=t.fields[k0];
     if(t.number)tf.num=t.number;
     HDR_KEYS.forEach(function(k){if(tf[k]!==undefined)tf[k]=String(tf[k]==null?'':tf[k]).replace(/\s+/g,' ').trim();});
@@ -10788,14 +10898,15 @@ function bulkApply(){
       return{n:String(x.name).replace(/\s+/g,' ').trim(),m:x.mass>0?dnum(x.mass,3):'',a:(x.at>0&&rows[x.at-1])?rows[x.at-1].rid:''};
     }));
     tf.semiName='';tf.semiMass='';tf.semiAfter='0';
-    nm0=ttkName(t);
-    if(reg&&nameTaken(nm0))nm0=nm0+' · '+regionName(reg);
+    nm0=old?old.name:ttkName(t);
+    if(!old&&reg&&nameTaken(nm0))nm0=nm0+' · '+regionName(reg);
     var lblTaken=function(n){var kk=normKey(recLabel({name:n,reg:reg||undefined}));return Object.keys(S.recipes).some(function(i){return normKey(recLabel(S.recipes[i]))===kk;});};
-    if(nameTaken(nm0)||lblTaken(nm0)){nb0=nm0;ni0=2;while(nameTaken(nm0)||lblTaken(nm0))nm0=nb0+' ('+(ni0++)+')';}
+    if(!old&&(nameTaken(nm0)||lblTaken(nm0))){nb0=nm0;ni0=2;while(nameTaken(nm0)||lblTaken(nm0))nm0=nb0+' ('+(ni0++)+')';}
     nrd={name:nm0,output:t.output,rows:rows,ref:ref,ttk:tf};
     if(reg)nrd.reg=reg;
+    if(old)['sell','qty','aliases','op','cat','arch','pt','ds','pf'].forEach(function(k){if(old[k]!==undefined)nrd[k]=old[k];});
     S.recipes[rid]=normRecipe(nrd);
-    if(!layOn()&&c.f){
+    if(!layOn()&&c.f&&!S.recipes[rid].cat){
       var tt0=lyFileTitle(c.f),cid0=tt0?lyCatFor(tt0,true):'';
       if(cid0){S.recipes[rid].cat=cid0;menuTouched=true;nCats++;}
     }
@@ -10811,7 +10922,7 @@ function bulkApply(){
     if(n>40000){big.push(S.recipes[d.id].name);return false;}
     return true;
   });
-  B.made=recIds.length;B.big=big;B.newIng=P.nOrder.length;
+  B.made=into?0:recIds.length;B.tied=into?recIds.length:0;B.big=big;B.newIng=Object.keys(need).length;B.rest=into?bulkFree(P).length:0;
   S.sy.pt={};
   syPersist();renderAll();
   Promise.resolve(sel.length?sySend(true,sel,'imp',{guard:1,noDoc:1,light:1,chunk:100}):null).then(function(){
@@ -10839,7 +10950,7 @@ function bulkUpdApply(){
     u.diffs.forEach(function(d){r.ttk[d.k]=d.nw;});
     queueSave('recipes',u.rid);ids['rec|'+u.rid]=1;
   });
-  B.st='apply';B.upd=sel.length;B.made=0;B.newIng=0;B.big=[];bulkMsg('busy','Обновляю разделы…');bulkPaint();
+  B.st='apply';B.upd=sel.length;B.made=0;B.tied=0;B.rest=0;B.newIng=0;B.big=[];bulkMsg('busy','Обновляю разделы…');bulkPaint();
   dirty=syDirtyUi().filter(function(d){return ids[sySelKey(d)];});
   dirty=dirty.filter(function(d){
     var n=0;try{n=JSON.stringify(syCur(syCtx(),'rec',d.id).shared).length;}catch(e){n=0;}
@@ -10921,9 +11032,11 @@ function bulkInnerHtml(){
     +'<div class="btns"><button class="btn" data-act="bulkStop">Остановить</button></div>'+syMsgHtml('imp');
   if(B.st==='apply')return h+'<p class="hint" style="margin-top:0">Создаю карты и публикую пачками. Не закрывайте страницу, пока идёт публикация.</p>'+syMsgHtml('imp');
   if(B.st==='ready'&&P){
-    P.cards.forEach(function(c){var n=c.reg?regionName(c.reg):'Без региона';reg[n]=(reg[n]||0)+1;});
-    h+='<div class="sylist"><div class="syrow"><div class="syn"><b>К созданию: '+P.cards.length+' '+plural(P.cards.length,['карта','карты','карт'])+'</b>'
+    var ti=bulkInto(P),fr=bulkFree(P);
+    fr.forEach(function(c){var n=c.reg?regionName(c.reg):'Без региона';reg[n]=(reg[n]||0)+1;});
+    h+='<div class="sylist"><div class="syrow"><div class="syn"><b>К созданию: '+fr.length+' '+plural(fr.length,['карта','карты','карт'])+'</b>'
       +'<span class="sysub"> '+Object.keys(reg).map(function(n){return esc(n)+': '+reg[n];}).join(' · ')+'</span></div></div>'
+      +(ti.length?'<div class="syrow"><div class="syn"><b>Привязать к блюдам без ТТК: '+ti.length+'</b><span class="sysub"> (карта обновится из файла, цены и папка сохранятся, вторая карта не появится)</span></div></div>':'')
       +'<div class="syrow"><div class="syn">Новое сырьё без КБЖУ: <b>'+P.nOrder.length+'</b><span class="sysub"> (заведено нулями. После загрузки в «Базе сырья» одним нажатием объединяется с вашим похожим сырьём, остальное заполните вручную)</span></div></div>'
       +'<div class="syrow"><div class="syn">Уже есть в базе, пропущено: <b>'+P.skips.length+'</b></div></div>'
       +'<div class="syrow"><div class="syn">Тексты разделов отличаются от файла: <b>'+((P.upds||[]).length)+'</b><span class="sysub"> (технология, подача, срок хранения; рецептура и цены не меняются)</span></div></div>'
@@ -10933,16 +11046,18 @@ function bulkInnerHtml(){
     h+=bulkList('Замечания по картам (карты создадутся)',P.warns,function(x){return'<b>'+esc(x.name)+'</b> <span class="sysub">'+esc(x.why)+'</span>';},false);
     h+=bulkList('Новое сырьё без КБЖУ',P.nOrder.map(function(k){return P.newIngs[k];}),function(x){return'<b>'+esc(x.name)+'</b> <span class="sysub">в картах: '+x.cards+(x.guess?' · похоже на «'+esc(x.guess)+'»':'')+'</span>';},false);
     h+=bulkList('Дубли файлов (берётся более новый)',P.dups,function(x){return'<b>'+esc(x.name)+'</b> <span class="sysub">то же, что '+esc(x.as)+'</span>';},false);
+    h+=bulkList('Привязать к блюдам без ТТК',ti,function(c){return'<b>'+esc(c.f.name)+'</b> <span class="sysub">'+esc(recLabel(S.recipes[c.into]||{name:''}))+'</span>';},ti.length<=15);
+    h+=bulkList('ТТК без блюда: в базе такого блюда нет',fr,function(c){return'<b>'+esc(c.f.name)+'</b>';},ti.length>0&&fr.length<=15);
     h+=bulkUpdHtml(B);
     h+=bulkList('Уже есть в базе',P.skips,function(x){return'<b>'+esc(x.name)+'</b> <span class="sysub">'+esc(x.as)+'</span>';},false);
-    h+='<div class="btns" style="margin-top:12px">'+(P.cards.length?'<button class="btn primary" data-act="bulkGo">Создать и опубликовать: '+P.cards.length+'</button>':'')
+    h+='<div class="btns" style="margin-top:12px">'+(ti.length?'<button class="btn primary" data-act="bulkTie">Привязать ТТК к блюдам и опубликовать: '+ti.length+'</button>':'')+(fr.length?'<button class="btn'+(ti.length?'':' primary')+'" data-act="bulkGo">Создать и опубликовать: '+fr.length+'</button>':'')
       +'<button class="btn" data-act="bulkCopy">Скопировать список</button><button class="btn" data-act="bulkClose">Закрыть</button></div>'
       +'<p class="hint">Публикация идёт пачками по 100 позиций и ничего не заменяет в общей базе: если карта с таким названием там уже появилась, она останется у вас в «Мои изменения».</p>'+syMsgHtml('imp');
     return h;
   }
   if(B.st==='done'){
-    h+='<div class="sylist"><div class="syrow"><div class="syn"><b>'+(B.upd?'Обновлено карт: '+B.upd:'Создано карт: '+(B.made||0))+', опубликовано: '+(B.pub||0)+'</b>'
-      +(B.newIng?'<span class="sysub"> · нового сырья без КБЖУ: '+B.newIng+'</span>':'')+'</div></div></div>';
+    h+='<div class="sylist"><div class="syrow"><div class="syn"><b>'+(B.upd?'Обновлено карт: '+B.upd:(B.tied?'ТТК привязана к блюдам: '+B.tied:'Создано карт: '+(B.made||0)))+', опубликовано: '+(B.pub||0)+'</b>'
+      +(B.newIng?'<span class="sysub"> · нового сырья без КБЖУ: '+B.newIng+'</span>':'')+(B.rest?'<span class="sysub"> · ТТК без блюда: '+B.rest+', не созданы</span>':'')+'</div></div></div>';
     h+=bulkList('Не опубликованы (остались в «Мои изменения»)',B.left||[],function(x){return'<b>'+esc(x)+'</b>';},true);
     h+=bulkList('Слишком большие для одной ячейки таблицы',B.big||[],function(x){return'<b>'+esc(x)+'</b>';},true);
     if(P){
@@ -10964,6 +11079,7 @@ function bulkClick(act,b){
     case'bulkScan':bulkScan();return true;
     case'bulkStop':bulkStop();return true;
     case'bulkGo':bulkApply();return true;
+    case'bulkTie':bulkApply(true);return true;
     case'bulkUpd':bulkUpdApply();return true;
     case'bulkClose':bulkClose();return true;
     case'bulkCopy':if(S.sy.bulk)copyText(bulkText(S.sy.bulk),b);return true;
@@ -12056,7 +12172,7 @@ function rwOpen(batchId,sid){
     if(m[id].rev>0&&m[id].h===cur.h&&cur.h!==syH(syRecClean(it.json))){
       rvMissingIngs(it.json,b.items,made);
       o=S.recipes[id];nr=syRecToLocal(ctx,syRecClean(it.json));
-      if(o.qty)nr.qty=o.qty;if(o.op)nr.op=o.op;if(o.cat)nr.cat=o.cat;if(o.arch)nr.arch=true;
+      if(o.qty)nr.qty=o.qty;if(o.op)nr.op=o.op;if(o.cat)nr.cat=o.cat;if(o.arch)nr.arch=true;if(o.spec&&nr.spec)nr.spec=o.spec;
       S.recipes[id]=nr;queueSave('recipes',id);if(made.length)queueSave('ingredients','rw');
     }
   }
@@ -12415,7 +12531,43 @@ function pwHintStart(){
   pwBarUpdate();
 }
 function pwaReady(reg){S.pwaReg=reg;S.pwaNew=true;upBarUpdate();}
-function pwaGo(){var r=S.pwaReg;S.pwaGo=true;if(r&&r.waiting)r.waiting.postMessage('skip');else location.reload();}
+function pwaGo(){var r=S.pwaReg;S.pwaGo=true;pwaTried(true);if(r&&r.waiting)r.waiting.postMessage('skip');else location.reload();}
+/* сборка воркера видна по имени его кеша (nng-<сборка>-<сумма>); номер версии — из сохранённой им страницы */
+function pwaSrv(){
+  if(typeof caches==='undefined')return Promise.resolve(null);
+  return caches.keys().then(function(ks){
+    var o=null;
+    ks.forEach(function(k){var m=/^nng-(\d{12})/.exec(k);if(m&&(!o||+m[1]>o.b))o={b:+m[1],k:k,v:''};});
+    if(!o||o.b<=appBuild())return o;
+    return caches.open(o.k).then(function(c){return c.match('./');}).then(function(r){return r?r.text():'';}).then(function(t){
+      var m=/APP_SHOW='([\d.]+)'/.exec(t),n=/window\.KBZHU_BUILD=(\d{12})/.exec(t);
+      if(m&&n&&+n[1]===o.b)o.v=m[1];
+      return o;
+    });
+  }).then(null,function(){return null;});
+}
+function pwaTried(set){try{if(set&&S.pwaSrv)sessionStorage.setItem('kbzhu:pwaTry',String(S.pwaSrv.b));return sessionStorage.getItem('kbzhu:pwaTry')||'';}catch(e){return'';}}
+/* страница старше воркера: обновляем сами; если уже перезагружались ради этой сборки, а страница прежняя — кнопка «Обновить принудительно» */
+function pwaCheck(){
+  return pwaSrv().then(function(o){
+    S.pwaSrv=o;
+    if(!o||!appBuild()||o.b<=appBuild()){upBarUpdate();return false;}
+    if(pwaTried()===String(o.b)){S.pwaStuck=true;S.pwaNew=true;upBarUpdate();return false;}
+    S.pwaNew=true;upBarUpdate();return true;
+  });
+}
+/* принудительно: сначала убеждаемся, что сеть отдаёт страницу, иначе копия без сети пропала бы. Данные на устройстве не трогаются */
+function pwaForce(){
+  if(S.pwaBusy)return;
+  S.pwaBusy=true;upBarUpdate();
+  fetch('./',{method:'HEAD',cache:'no-store'}).then(function(r0){      /* HEAD идёт мимо кеша воркера: ответ есть, только если есть сеть */
+    if(!r0.ok||!/html/.test(r0.headers.get('content-type')||''))throw new Error('page');
+    var r=S.pwaReg;if(r&&r.waiting)r.waiting.postMessage('skip');
+    return caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf('nng-')===0&&k!=='nng-fonts';}).map(function(k){return caches.delete(k);}));});
+  }).then(function(){location.reload();},function(){S.pwaBusy=false;upBarUpdate();flash('Нет связи с сайтом: сохранённая копия оставлена, повторите позже');});
+}
+function appVerTxt(v,b){return(v?v+', ':'')+'сборка '+b;}
+function appVerDiff(){var o=S.pwaSrv;return o&&o.b>appBuild()?'Вы видите версию '+appVerTxt(APP_SHOW,appBuild())+', на сервере '+appVerTxt(o.v,o.b)+'.':'';}
 /* идёт работа, которую перезагрузка прервала бы: поле в фокусе, открытая загрузка, обмен с базой, набранный, но не отправленный текст */
 function pwaHold(){
   var a=document.activeElement,t=a&&a.tagName,b=S.sy.busy||{},k=S.sy.bulk&&S.sy.bulk.st;
@@ -12435,7 +12587,7 @@ function pwaSoon(){
     if(Date.now()-free<1200)return;
     free=Infinity;
     try{sessionStorage.setItem(k,String(Date.now()));}catch(e){}
-    location.reload();
+    pwaTried(true);location.reload();
   },200);
 }
 function pwaStart(){
@@ -12446,16 +12598,19 @@ function pwaStart(){
     if(again)return;
     if(S.pwaGo){again=true;location.reload();return;}
     if(!had){had=true;return;}
-    again=true;S.pwaNew=true;upBarUpdate();pwaSoon();
+    again=true;S.pwaNew=true;upBarUpdate();pwaSrv().then(function(o){S.pwaSrv=o;upBarUpdate();pwaSoon();});
   });
   sw.register('sw.js').then(function(reg){
-    function chk(){try{reg.update().then(null,function(){});}catch(e0){}}
+    var at=0;
+    function chk(){if(Date.now()-at<900000)return;at=Date.now();try{reg.update().then(null,function(){});}catch(e0){}}      /* не чаще раза в 15 минут */
+    S.pwaReg=reg;pwaCheck().then(function(go){if(go&&!again){again=true;pwaSoon();}});
     function watch(w){if(w)w.addEventListener('statechange',function(){if(w.state==='installed'&&sw.controller)pwaReady(reg);});}
     if(reg.waiting&&sw.controller)pwaReady(reg);
     reg.addEventListener('updatefound',function(){watch(reg.installing);});
     setTimeout(chk,2500);
     document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});
-    setInterval(chk,600000);
+    window.addEventListener('focus',chk);
+    setInterval(chk,900000);
   },function(){});
 }
 function appHosted(){try{return/(^|\.)(googleusercontent|google)\.com$/.test(location.hostname);}catch(e){return false;}}
@@ -12463,7 +12618,8 @@ function appLink(){return pgSafeUrl(S.sy.cfg.url||syBakedUrl()||'');}
 function appBuildTxt(b){var m=/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(String(b||''));return m?syWhen(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])):'';}
 function appBarHtml(){
   var host=appHosted();
-  if(S.pwaNew)return'<div class="upbar app" role="alert"><div class="upt"><b>Вышла новая версия приложения, обновится само</b><span>Страница перезагрузится, когда вы закончите ввод. Чтобы не ждать, нажмите кнопку.</span></div><button class="btn big" data-act="pwaGo">Обновить</button></div>';
+  if(S.pwaNew&&S.pwaStuck)return'<div class="upbar app" role="alert"><div class="upt"><b>Версия не обновилась</b><span>'+appVerDiff()+' В течение 10 минут версия обновится сама. Если этого не произошло, нажмите кнопку: данные на устройстве сохранятся.</span></div><button class="btn big" data-act="pwaForce"'+(S.pwaBusy?' disabled':'')+'>'+(S.pwaBusy?'Обновляю…':'Обновить принудительно')+'</button></div>';
+  if(S.pwaNew)return'<div class="upbar app" role="alert"><div class="upt"><b>Вышла новая версия приложения, обновится само</b><span>'+(appVerDiff()?appVerDiff()+' ':'')+'Страница перезагрузится, когда вы закончите ввод. Чтобы не ждать, нажмите кнопку.</span></div><button class="btn big" data-act="pwaGo">Обновить</button></div>';
   if(appNew())return'<div class="upbar app" role="alert"><div class="upt"><b>Вышла новая версия приложения</b><span>'+(host?'Нажмите кнопку: страница загрузится заново.':'Откройте её по ссылке и войдите по коду. Неотправленные изменения сначала отправьте.')+'</span></div><button class="btn big" data-act="upApp">'+(host?'Обновить приложение':'Открыть новую версию')+'</button></div>';
   /* v103.3: полоса «На ссылке лежит прежняя версия приложения» убрана по просьбе технолога; сверка версий осталась в «Личный кабинет» → «Страница по ссылке» */
   return'';
@@ -12486,8 +12642,16 @@ function gsBarHtml(){
   if(!gsOld())return'';
   return'<div class="upbar rev" role="alert"><div class="upt"><b>Скрипт в таблице устарел: версия '+(Number(S.sy.info.v)||0)+', новая — '+syGasVer()+'</b><span>Скопируйте новый скрипт, вставьте его вместо старого в Apps Script таблицы и разверните заново: «Развернуть» → «Управление развёртываниями» → «Новая версия». Данные не пострадают.</span></div><button class="btn big" data-act="gsCopy">Скопировать скрипт</button><button class="btn" data-act="gsLater">Позже</button></div>';
 }
+/* без связи: на какой момент общая база на этом устройстве */
+function upOkAt(){lsSet('kbzhu:okAt',String(Date.now()));}
+function upOffHtml(){
+  var at=Number(lsGet('kbzhu:okAt'))||0;
+  if(S.mode!=='local'||!syLinked()||guestOn()||S.sy.backupErr||!at||!(navigator.onLine===false||S.sy.loadErr))return'';
+  return'<div class="upoff" role="status">Нет связи: данные на '+esc(upDt(at))+'</div>';
+}
+function upDt(ms){var d=new Date(ms);function z(n){return(n<10?'0':'')+n;}return z(d.getDate())+'.'+z(d.getMonth()+1)+'.'+d.getFullYear()+', '+z(d.getHours())+':'+z(d.getMinutes());}
 function upBarHtml(){
-  var n=upNeed(),h=appBarHtml();
+  var n=upNeed(),h=appBarHtml()+upOffHtml();
   if(S.sy.upBusy)return'<div class="upbar" role="status"><div class="upt"><b>Обновляю…</b></div></div>';
   if(S.sy.busy.send||S.sy.busy.pull)return'';
   h+=gsBarHtml();
@@ -12519,7 +12683,7 @@ function upPoll(force){
   S.sy.upAt=Date.now();
   return syGet({a:'ping'},20000).then(function(i){
     var tasks=[],pn=Number(i.pending)||0;
-    S.sy.info=i;
+    S.sy.info=i;if(Number(i.rev)<=Number(S.sy.cfg.rev||0))upOkAt();
     if(pn!==S.sy.pendN){S.sy.pendN=pn;tasks.push(syGet({a:'pending'}).then(function(d){S.sy.pend=d.batches;S.sy.rework=d.rework||[];}));}
     if(syAdmin()&&syFilesOn()&&typeof i.fv==='number'&&S.sy.fvKnown!==undefined&&i.fv!==S.sy.fvKnown)tasks.push(syFilesLoad(true,true));
     if(syPhOn()&&typeof i.phv==='number'&&i.phv!==S.sy.phv)tasks.push(syPhSync());
@@ -12572,7 +12736,7 @@ function upReview(){
 }
 function upStart(){
   var bar=$('#upBar');
-  if(bar)bar.addEventListener('click',function(e){var b=e.target.closest('button[data-act]'),a;if(!b)return;a=b.getAttribute('data-act');if(a==='upGo')upGo();else if(a==='hdBack')syHoldBack();else if(a==='hdAsk'){S.sy.holdAsk=true;upBarUpdate();}else if(a==='hdNo'){S.sy.holdAsk=false;upBarUpdate();}else if(a==='hdDrop')syHoldDrop();else if(a==='upReview')upReview();else if(a==='upApp')upApp();else if(a==='pwaGo')pwaGo();else if(a==='upPg')upPg();else if(a==='gsCopy')copyText(SY_GAS,b);else if(a==='gsLater'){S.sy.gsLater=true;upBarUpdate();}});
+  if(bar)bar.addEventListener('click',function(e){var b=e.target.closest('button[data-act]'),a;if(!b)return;a=b.getAttribute('data-act');if(a==='upGo')upGo();else if(a==='pwaForce')pwaForce();else if(a==='hdBack')syHoldBack();else if(a==='hdAsk'){S.sy.holdAsk=true;upBarUpdate();}else if(a==='hdNo'){S.sy.holdAsk=false;upBarUpdate();}else if(a==='hdDrop')syHoldDrop();else if(a==='upReview')upReview();else if(a==='upApp')upApp();else if(a==='pwaGo')pwaGo();else if(a==='upPg')upPg();else if(a==='gsCopy')copyText(SY_GAS,b);else if(a==='gsLater'){S.sy.gsLater=true;upBarUpdate();}});
   gmInit();skinStart();
   document.addEventListener('keydown',function(){S.keyAt=Date.now();},true);document.addEventListener('input',function(){S.keyAt=Date.now();},true);
   setTimeout(function(){upPoll(true);},4500);
@@ -13149,11 +13313,11 @@ function usClick(act,b){
   return false;
 }
 /* единый номер выпуска: приложение (APP_REL) и скрипт общей базы (нужна версия не ниже SRV_NEED); обновление репозитория не обновляет скрипт */
-var APP_REL=103,APP_SHOW='103.6',SRV_NEED=28;      /* APP_SHOW — только для показа; сравнения выпусков — по APP_REL */
+var APP_REL=103,APP_SHOW='103.8',SRV_NEED=28;      /* APP_SHOW — только для показа; сравнения выпусков — по APP_REL */
 function syRelHtml(){
   var i=S.sy.info,v=i&&Number(i.v)||0;
   if(!syLinked()||!i||!syAdmin())return'';
-  return'<p class="hint cmsg '+(v>=SRV_NEED?'ok':'warn')+'" role="status">Выпуск приложения: '+APP_SHOW+(appBuildTxt(window.KBZHU_BUILD)?' (сборка '+appBuildTxt(window.KBZHU_BUILD)+')':'')+' · скрипт общей базы: '+(v||'неизвестно')+(v>=SRV_NEED?' (совместим)':'. Нужна версия '+SRV_NEED+': часть функций (цены точек, ревизии) работает неполно. Вставьте новый Code.gs и разверните: Развернуть → Управление развёртываниями → Новая версия. Обновление сайта на GitHub скрипт не меняет.')+'</p>';
+  return'<p class="hint cmsg '+(v>=SRV_NEED?'ok':'warn')+'" role="status">Выпуск приложения: '+APP_SHOW+(appBuildTxt(window.KBZHU_BUILD)?' (сборка '+appBuildTxt(window.KBZHU_BUILD)+')':'')+(appPwa()?'. После выпуска в течение 10 минут версия обновится сама':'')+' · скрипт общей базы: '+(v||'неизвестно')+(v>=SRV_NEED?' (совместим)':'. Нужна версия '+SRV_NEED+': часть функций (цены точек, ревизии) работает неполно. Вставьте новый Code.gs и разверните: Развернуть → Управление развёртываниями → Новая версия. Обновление сайта на GitHub скрипт не меняет.')+'</p>';
 }
 /* Личный кабинет: разделы по задачам. Профиль и вход — отдельно; «Мои задачи», «На проверке», «Администрирование», «Настройки системы» — по ролям.
    Блоки не дублируются: каждый лежит ровно в одном разделе; раздел без содержимого не показывается. */
@@ -15165,6 +15329,7 @@ function cardHeadHtml(r){
   var num=ttkVal(r,'num'),m=NOPRICE?null:cardMoney(r),bits=[];
   if(num)bits.push('ТТК №'+esc(num));
   if(r.output>0)bits.push('выход '+fmtOut(r.output));
+  bits.push(ttkBadge(S.active,r));
   if(m&&m.cost!==null)bits.push('себестоимость <b class="num">'+money(m.cost)+' ₽</b>'+(m.ok?'':' <span class="muted">(неполная)</span>'));
   if(m&&m.sell)bits.push('цена <b class="num">'+money(m.sell)+' ₽</b>');
   if(m&&m.mg!==null)bits.push('маржа <b class="num">'+fmt(m.mg,1)+' %</b>');
@@ -17688,7 +17853,7 @@ function tvBodyHtml(r,n){
 }
 function tvPrintHtml(r,n){
   var css='body{font:13px/1.45 Arial,sans-serif;color:#111;margin:18px}h1{font-size:18px;margin:0 0 4px}h3{font-size:14px;margin:14px 0 4px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #888;padding:3px 6px;text-align:left}.num{text-align:right}.tvh td{font-weight:bold;background:#eee}.tvs td{font-weight:bold}.hint,.muted{color:#555}';
-  return'<!doctype html><html><head><meta charset="utf-8"><title>'+esc(recBase(r))+'</title><style>'+css+'</style></head><body><h1>'+esc(recBase(r))+'</h1><p>'+tvSubText(r)+'</p><p>Выход порции: <b>'+(r.output>0?dnum(r.output,2)+' г':'не указан')+'</b>'+(r.output>0&&n!==1?' · На '+n+' порц.: <b>'+tvQty(r.output,n)+'</b>':'')+'</p>'+tvBodyHtml(r,n)+'</body></html>';
+  return'<!doctype html><html><head><meta charset="utf-8"><title>'+esc(recBase(r))+'</title><style>'+css+'</style></head><body><h1>'+esc(recBase(r))+'</h1><p>'+tvSubText(r)+(TV.rec?'':' · '+TTK_ST[ttkState(TV.id,r)][1])+'</p><p>Выход порции: <b>'+(r.output>0?dnum(r.output,2)+' г':'не указан')+'</b>'+(r.output>0&&n!==1?' · На '+n+' порц.: <b>'+tvQty(r.output,n)+'</b>':'')+'</p>'+tvBodyHtml(r,n)+'</body></html>';
 }
 function tvPrint(){
   var r=TV.rec||S.recipes[TV.id];if(!r)return;
@@ -17888,6 +18053,7 @@ function hmAttention(h){
   row(h.noOut,'ТТК без выхода порции','hmGo','','Открыть меню');
   /* неполная себестоимость и цены продажи — в «Где теряются деньги» */
   row(h.noKbzhu,'КБЖУ не рассчитано полностью','hmGo','','Открыть меню');
+  row(ttkNoIds().length,'Блюда без ТТК','hmFilter','nottk','Показать');
   if(syAdmin()&&syLinked()&&S.sy.info&&S.sy.info.pending)l.push('<li><span>Ждут проверки технолога</span><button class="btn mini" data-act="hmGo" data-t="sync">'+S.sy.info.pending+' · Открыть</button></li>');
   if(syInboxOn()&&S.sy.inbox&&S.sy.inbox.length)l.push('<li><span>Возвращено на доработку</span><button class="btn mini" data-act="hmGo" data-t="sync">'+S.sy.inbox.length+' · Открыть</button></li>');
   return l.length?'<ul class="hmatt">'+l.join('')+'</ul>':'<p class="hmok">✓ Замечаний к данным нет.</p>';
@@ -18264,7 +18430,43 @@ function specWhoHtml(t){
   return h+'<p class="hint">'+(t.reg===''?'Карты, заведённые отдельно для региона или объекта, не изменятся.':'Карты других регионов и объектов, а также общие карты не изменятся. '+(t.pt?'Карта объекта показывается, когда он выбран вверху в поле «Точка».':'В этом регионе вместо общей карты будет своя.'))+'</p>';
 }
 function specNoTtk(r){return!!(r&&r.spec);}
-function specBadge(r){return specNoTtk(r)?'<span class="ttkno" title="Карта загружена из ресурсной спецификации 1С: документа ТТК нет">ТТК нет</span> ':'';}
+/* состояние ТТК блюда: 'no' — документа нет, 'pend' — документ у технолога на проверке, 'ok' — загружен.
+   Признак — документ, а не заполненные поля: карта создана или обновлена из .docx (итоговые строки и названия сырья из файла) либо принята в общую базу без отметки «ТТК нет» */
+function ttkDocIn(r){return!!(r&&r.ttk&&r.ttk.subs!==undefined&&r.rows.some(function(x){return x.tname;}));}
+var TTK_PX=null;
+function ttkPendIdx(){
+  var ctx=syCtx(),m=syMap(ctx,'rec'),sid={},ids={},fs=[],k;
+  if(S.mode!=='local'||!syLinked())return{ids:ids,fs:fs};
+  [S.sy.pend,S.sy.rework,S.sy.inbox,S.sy.inboxR].forEach(function(l){(l||[]).forEach(function(b){(b.items||[]).forEach(function(x){if(x.kind==='rec'&&x.json&&!x.json._del&&!x.json.nt)sid[x.sid]=1;});});});
+  for(k in m)if(sid[m[k].sid])ids[k]=1;
+  syFiles().forEach(function(f){if(f.kind==='pend')fs.push({f:f,k:syMatchKey(f.name),n:lyFileNum(f.name)});});
+  return{ids:ids,fs:fs};
+}
+function ttkState(id,r){
+  var m,px=TTK_PX||ttkPendIdx(),e;
+  r=r||S.recipes[id];
+  if(!r)return'ok';
+  if(px.ids[id])return'pend';
+  m=S.sy&&S.sy.map&&S.sy.map.rec[id];
+  if(!specNoTtk(r)){
+    if(m&&m.sent&&!(m.rev>0))return'pend';
+    if((m&&m.rev>0)||ttkDocIn(r))return'ok';
+  }
+  if(px.fs.length){
+    e={rk:syMatchKey(r.name),rf:lyFullNum(r),r:r};
+    if(px.fs.some(function(x){return(!x.f.reg||!r.reg||x.f.reg===r.reg)&&(x.k===e.rk&&(!x.n||!e.rf||x.n===e.rf)||lyStrong(e,x.k,x.n));}))return'pend';
+  }
+  return'no';
+}
+var TTK_ST={no:['ttkno','ТТК нет'],pend:['ttkno ttkpd','ТТК на проверке'],ok:['ttkok','ТТК загружена']};
+function ttkStTip(st,r){return st==='no'?(specNoTtk(r)?'Карта загружена из ресурсной спецификации 1С: документа ТТК нет':'Карта заполнена вручную: документа ТТК нет'):(st==='pend'?'Документ ТТК отправлен, технолог ещё не принял':'Документ ТТК загружен');}
+function ttkBadge(id,r){var st=ttkState(id,r);return'<span class="'+TTK_ST[st][0]+'" title="'+ttkStTip(st,r)+'">'+TTK_ST[st][1]+'</span>';}
+/* блюда меню без ТТК: одно число для фильтра, «Обзора» и списка */
+function ttkNoIds(){
+  TTK_PX=ttkPendIdx();
+  var l=visIds().filter(function(id){return!S.recipes[id].arch&&ttkState(id)==='no';});
+  TTK_PX=null;return l;
+}
 function specStart(P,file){
   var ing={};
   P.dishes.forEach(function(d){d.rows.forEach(function(x){
@@ -18424,13 +18626,12 @@ function specStripHtml(r){
     +' Загрузите файл ТТК (.docx), когда он будет готов, в том числе из «ТТК в облаке»: карта найдётся по номеру и названию и обновится.</span>'
     +'<button class="btn" data-act="specTtk" data-edit>Привязать ТТК (.docx)</button></div></section>';
 }
-function specNoTtkIds(){return visIds().filter(function(id){return specNoTtk(S.recipes[id])&&!S.recipes[id].arch;});}
 function specHomeHtml(){
-  var ids=specNoTtkIds();
+  var ids=ttkNoIds(),sp=ids.every(function(id){return specNoTtk(S.recipes[id]);});
   if(!ids.length)return'';
   ids.sort(function(a,b){return recLabel(S.recipes[a]).localeCompare(recLabel(S.recipes[b]),'ru');});
-  return'<details class="pgroup spnottk" id="specNoTtk"><summary>Нет ТТК: '+ids.length+' '+plural(ids.length,['блюдо','блюда','блюд'])+' загружено из спецификации</summary><p class="hint">Загрузите файл ТТК в карту блюда кнопкой «Привязать ТТК» или откройте ТТК из облака: карта найдётся по номеру.</p><div class="trows">'
-    +ids.map(function(id){return'<div class="trow" data-rid="'+esc(id)+'"><span class="tn">'+esc(recLabel(S.recipes[id]))+' '+specBadge(S.recipes[id])+'</span><button class="btn mini" data-act="specOpen" data-rid="'+esc(id)+'">Открыть</button></div>';}).join('')+'</div></details>';
+  return'<details class="pgroup spnottk" id="specNoTtk"><summary>Нет ТТК: '+ids.length+' '+plural(ids.length,['блюдо','блюда','блюд'])+(sp?' загружено из спецификации':'')+'</summary><p class="hint">Загрузите файл ТТК в карту блюда кнопкой «Привязать ТТК» или откройте ТТК из облака: карта найдётся по номеру.</p><div class="trows">'
+    +ids.map(function(id){return'<div class="trow" data-rid="'+esc(id)+'"><span class="tn">'+esc(recLabel(S.recipes[id]))+' '+ttkBadge(id,S.recipes[id])+'</span><button class="btn mini" data-act="specOpen" data-rid="'+esc(id)+'">Открыть</button></div>';}).join('')+'</div></details>';
 }
 function specClick(act,b){
   var t=S.spec,e,k=b.getAttribute('data-k');
@@ -18469,7 +18670,7 @@ function specPick(inp,v){
   e.edit=false;S.focusFk='sp:'+k;renderAll();
   return true;
 }
-try{window.kbzhuSpec={parse:specParse,start:specStart,S:S,apply:specApply,ingSt:specIngSt,vis:function(){return visIds();},bulk:bulkScan,bulkGo:bulkApply,pub:function(){return sySend(true);},open:function(id){setActive(id);S.ttkHome=false;S.tab='calc';renderAll();}};}catch(e){}      /* для проверок */
+try{window.kbzhuSpec={parse:specParse,start:specStart,S:S,apply:specApply,ingSt:specIngSt,vis:function(){return visIds();},bulk:bulkScan,bulkGo:function(){bulkApply(bulkInto(S.sy.bulk.plan).length>0);},bulkNew:function(){bulkApply();},st:function(id){return ttkState(id);},xls:function(){return menuXlsxTable();},prn:function(id){TV.id=id;TV.rec=null;return tvPrintHtml(S.recipes[id],1);},files:function(){return syFilesLoad(true,true);},pull:function(){return upPoll(true);},pub:function(){return sySend(true);},open:function(id){setActive(id);S.ttkHome=false;S.tab='calc';renderAll();}};}catch(e){}      /* для проверок */
 /* Тестовая версия (сборка с --test): данные хранятся отдельно от рабочих (префикс «T~» в хранилище браузера, см. начало страницы),
    рабочий скрипт общей базы заблокирован, сверху плашка «ТЕСТ». Рабочие данные браузера отсюда только читаются и только по кнопке. */
 function testOn(){return typeof window!=='undefined'&&window.KBZHU_TEST===1;}
@@ -18522,6 +18723,13 @@ var REL_FIRST=91;         /* с какого выпуска ведётся жу�
 /* k: new — новое, fix — исправлено, act — нужно сделать; r — роли, которым это важно (нет — всем) */
 var REL_LOG=[
   {v:103,d:'2026-12-05',items:[
+    {k:'new',t:'103.8: у блюда видно состояние карты: «ТТК нет», «ТТК на проверке» или «ТТК загружена». Блюда без ТТК считаются в «Обзоре», фильтр — в меню, колонка «ТТК» — в файле Excel.'},
+    {k:'new',t:'103.8: в меню поиск и фильтр остаются на экране при прокрутке, рядом видно папку и сколько найдено. От 200 блюд список открывается порциями. Из карты вы возвращаетесь к тому же блюду.'},
+    {k:'new',r:['admin'],t:'103.8: «Загрузить все карты из облака» привязывает файлы к блюдам без ТТК. Файлы, для которых блюда нет, собраны в списке «ТТК без блюда» и сами не создаются.'},
+    {k:'new',t:'103.8: внизу страницы видны версия и сборка. После выпуска в течение 10 минут версия обновится сама. Без связи показано, на какую дату данные.'},
+    {k:'new',t:'103.7: отметку «ТТК нет» видят все: у блюда в меню, в списке «Нет ТТК» и в фильтре «Без ТТК».'},
+    {k:'act',r:['admin','editor'],t:'103.7: если вы уже загружали блюда из спецификации 1С, отправьте их в общую базу ещё раз: они появятся среди неотправленных, вместе с ними уйдёт отметка «ТТК нет».'},
+    {k:'new',t:'103.7: приложение обновляется само. Меню стало компактнее.'},
     {k:'act',r:['admin'],t:'103.6: обновите скрипт общей базы до правки 33.2. Без неё облако по-прежнему отправляет карту №14 в архив при загрузке №14.1 или той же карты на другой вес.'},
     {k:'new',r:['admin','editor'],t:'103.6: карты №14 и №14.1, одна карта на разный вес и разные блюда с одним номером больше не считаются одной картой. Если найдена похожая карта, приложение предлагает создать отдельную или обновить прежнюю.'},
     {k:'fix',r:['admin','editor'],t:'103.6: из ТТК читается строка «Выход готовой продукции», а если строки выхода нет, выход берётся из названия с пометкой. Несколько рецептур на разный вес в одной карте не складываются.'},
@@ -18723,7 +18931,7 @@ function relBarHtml(){
 }
 function relPaint(){
   var b=$('#relBar'),f=$('#relFoot'),h=relBarHtml();
-  if(f){var ft='<button type="button" class="tlink" data-rel="'+(S.rel.all?'close':'all')+'">'+(S.rel.all?'Свернуть историю выпусков':'Что изменилось · версия '+APP_SHOW)+'</button>';if(f.innerHTML!==ft)f.innerHTML=ft;}
+  if(f){var ft='<button type="button" class="tlink" data-rel="'+(S.rel.all?'close':'all')+'">'+(S.rel.all?'Свернуть историю выпусков':'Что изменилось · версия '+APP_SHOW+(appBuild()?' · сборка '+appBuild():''))+'</button>';if(f.innerHTML!==ft)f.innerHTML=ft;}
   if(!b||h===S.rel.last)return;
   S.rel.last=h;b.innerHTML=h;b.hidden=!h;
 }
@@ -24629,6 +24837,7 @@ function ttkHtml(){
   else if(t.sameId)notes.push(['warn','Расчёт этой ТТК уже есть'+(t.reg?' для региона «'+esc(regionName(t.reg))+'»':'')+': «'+esc(S.recipes[t.sameId].name)+'». Кнопка «Обновить расчёт» заменит его состав, значения протокола в блоке сверки сохранятся.']);
   else{
     var oth=findSameRecipe(t,t.reg||'',true);
+    if(!oth)notes.push(['warn','ТТК без блюда: в меню нет блюда с таким названием и номером. Само ничего не создаётся: новое блюдо появится, если нажать «Создать расчёт».']);
     if(oth){var orr=S.recipes[oth];notes.push(['good','Такая ТТК уже есть ('+(orr.reg&&regKnown(orr.reg)?'для региона «'+esc(regionName(orr.reg))+'»':'для всех регионов')+'). Будет создана отдельная ТТК'+(t.reg?' для региона «'+esc(regionName(t.reg))+'»':'')+', существующая не изменится.']);}
   }
   h+='<ul class="warns">'+notes.map(function(n){return'<li class="w-'+n[0]+'">'+n[1]+'</li>';}).join('')+'</ul>';
@@ -25005,6 +25214,7 @@ function onClick(e){
     case'ttkAlt':ttkAltPick(Number(b.getAttribute('data-i')),Number(b.getAttribute('data-k')));break;
     case'ttkCancel':(function(){var bk=S.ttk&&S.ttk.back;S.ttk=null;if(bk==='cloud'&&ttkCloudOn())S.tab='cloud';else if(bk==='home')S.ttkHome=true;renderAll();window.scrollTo(0,0);})();break;
     case'mFlt':S.mflt=b.getAttribute('data-f');renderAll();break;
+    case'mMorePg':if(!S.mmore)S.mmore={};S.mmore[b.getAttribute('data-k')]=Number(b.getAttribute('data-n'));$('#mList').innerHTML=mListHtml();if(uiRO())$$('#mList [data-edit]').forEach(function(x){x.disabled=true;});mStickFit();break;
     case'gpAsk':S.gpAsk='on';renderAll();break;
     case'gpAskOff':S.gpAsk='off';renderAll();break;
     case'gpCancel':S.gpAsk='';renderAll();break;
@@ -25082,12 +25292,12 @@ function onClick(e){
       id=b.closest('[data-rid]').getAttribute('data-rid');
       if(S.recipes[id]){
         if(syChef()){chefOpenTtk(id);break;}
-        if(syLimited()){setActive(id);S.tab='op1';renderAll();window.scrollTo(0,0);break;}
+        if(syLimited()){mPosKeep(id);setActive(id);S.tab='op1';renderAll();window.scrollTo(0,0);break;}
         S.cardTab='card';mOpenCard(id);
       }break;
     case'cabSeg':S.cabSeg=b.getAttribute('data-s')||'tasks';renderAll();window.scrollTo(0,0);break;
     case'hmGo':S.tab=b.getAttribute('data-t')||'menu';if(b.getAttribute('data-s')==='q5'){S.bsub='price';S.pview='q5';}else if(b.getAttribute('data-s'))S.cabSeg=b.getAttribute('data-s');if(!tabOk(S.tab))S.tab='menu';renderAll();window.scrollTo(0,0);break;
-    case'hmFilter':S.tab='menu';S.mflt=b.getAttribute('data-f')||'all';renderAll();window.scrollTo(0,0);break;
+    case'hmFilter':lsSet('kbzhu:mpos','');S.tab='menu';S.mflt=b.getAttribute('data-f')||'all';renderAll();window.scrollTo(0,0);break;
     case'mView':
       id=b.closest('[data-rid]').getAttribute('data-rid');
       if(S.recipes[id])tvOpen(id,b);
@@ -25184,7 +25394,7 @@ function onInput(e){
       setTtk(r,tk,t.value);ttkLive(r);return;
     case'mMoveSel':S.mmove=t.value;return;
     case'sxTarget':if(S.sx){S.sx.pt=t.value;S.sx.m=sxMatch(S.sx.items,S.sx.g,S.sx.pt);renderAll();}return;
-    case'mQ':S.mq=t.value;$('#mList').innerHTML=mListHtml();if(uiRO())$$('#mList [data-edit]').forEach(function(x){x.disabled=true;});return;
+    case'mQ':S.mq=t.value;$('#mList').innerHTML=mListHtml();mListTop();if(uiRO())$$('#mList [data-edit]').forEach(function(x){x.disabled=true;});return;
     case'mPrice':
       el=t.closest('.mrow');var mid=el.getAttribute('data-rid'),mr=S.recipes[mid];if(!mr)return;
       p=parseNum(t.value);t.classList.toggle('invalid',!p.ok);
@@ -25433,6 +25643,7 @@ function onChange(e){
       S.focusFk='rs:'+ri;renderAll();break;
     case'recsRem':
       var ri2=Number(t.closest('.trow').getAttribute('data-i'));if(S.recs&&S.recs.items[ri2])S.recs.items[ri2].remember=t.checked;break;
+    case'mFltS':S.mflt=t.value;renderAll();mListTop();break;
     case'mSort':S.msort=t.value;S.focusFk='msort';renderAll();break;
     case'aMetric':
       var abp=abPrefs();
@@ -25512,7 +25723,7 @@ $('#tabs').addEventListener('click',function(e){
   if(S.tab==='base'&&b.getAttribute('data-bsub')){S.bsub=b.getAttribute('data-bsub')==='price'?'price':'kbzhu';lsSet('kbzhu:bsub',S.bsub);if(S.bsub==='price'&&S.pview==='tbl'&&b.id==='tabPx'){S.pview='an';lsSet('kbzhu:pview','an');}}   /* «Цены и динамика» и «Сырьё и КБЖУ» — две части базы сырья */
   if(S.tab==='calc'&&!tabOk('calc')&&ttkCloudOn())S.tab='cloud';          /* шеф-повару расчёт не нужен: у него «ТТК» открывает сразу облако */
   if(S.tab==='calc'){ttkDropDraft();S.ttkHome=true;}
-  renderAll();
+  renderAll();if(S.tab==='menu')mPosBack();
   if(S.tab==='sync')syOnOpen();else if(S.tab==='calc'||S.tab==='cloud')syFilesLoad(false);
   else if(S.tab==='fc')fcLoad();
   else if(S.tab==='fc')fcLoad();
@@ -25546,10 +25757,12 @@ $('#view').addEventListener('toggle',function(e){
   else if(id&&id.indexOf('c1g-')===0){if(S.c1&&S.c1.open)S.c1.open[id.slice(4)]=e.target.open;}
   else if(id==='c1PasteBox')S.c1Paste=e.target.open;
   else if(id==='mFolders')S.mfOpen=e.target.open;
+  else if(id==='syFNoDish')S.sy.noDish=e.target.open;
   else if(id==='mTone')S.mtOpen=e.target.open;
   else if(id==='mArch')S.marchOpen=e.target.open;
   else if(id&&id.indexOf('mf-')===0){
     if(!S.mclosed)S.mclosed={};
+    if(e.target.open&&S.mclosed[id.slice(3)]){var pb=e.target.querySelector(':scope>.mmorebtn [data-act="mMorePg"]');if(pb&&pb.getAttribute('data-n')===String(M_PG)){delete S.mclosed[id.slice(3)];pb.click();}}
     if(e.target.open)delete S.mclosed[id.slice(3)];else S.mclosed[id.slice(3)]=true;
     lsSet('kbzhu:mclosed',JSON.stringify(S.mclosed));
   }
@@ -25667,6 +25880,7 @@ function init(){
 init();
 pwaStart();
 pwHintStart();
+mStickStart();
 relStart();
 })();
 </script>

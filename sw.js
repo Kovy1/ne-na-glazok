@@ -1,6 +1,6 @@
 /* Не на глазок: кеш приложения. Страница берётся из сети, без связи или при медленной сети (дольше 3,5 с) — из кеша. Новая версия включается сама, страница перезагружается сама. */
 'use strict';
-var BUILD='202612081029-e50b35be69',CACHE='nng-'+BUILD,FONTS='nng-fonts';
+var BUILD='202612081225-f2f6be2eed',CACHE='nng-'+BUILD,FONTS='nng-fonts';
 var FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){
