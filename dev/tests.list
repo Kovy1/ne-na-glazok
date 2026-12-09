@@ -39,6 +39,7 @@ pwwipe4
 pwmig
 pwttkreg
 pwspeckg
+pwttkpick
 sync/t_gas_menu.js
 sync/t_gas_build.js
 sync/t_gas_arch.js

@@ -53,6 +53,7 @@ js/56-access.js
 js/57-dir.js
 js/57-wipe.js
 js/58-migrate.js
+js/59-ttk-pick.js
 js/58-rev.js
 js/59-rev-export.js
 js/60-ing-picker.js

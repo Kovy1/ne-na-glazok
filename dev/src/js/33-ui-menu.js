@@ -714,6 +714,7 @@ function syMenuIndex(){
 }
 /* 'menu' — опубликована и есть цена продажи; 'noprice' — опубликована без цены; 'local' — есть только у вас; 'none' — блюда нет; '' — ещё не получали общую базу */
 function syFMenuState(x){
+  if(x&&x.id&&tpBound()[x.id])return'menu';      /* v104.1: файл привязан к карте вручную или загрузкой из облака */
   if(!S.sy.cfg.rev)return'';
   if(!SY_MX)SY_MX=syMenuIndex();
   var fk=syMatchKey(x.name),fn=syTtkNum(x.name),ff=lyFileNum(x.name),g=(x.reg&&regKnown(x.reg))?x.reg:'',best='none',rank=0;
@@ -749,7 +750,7 @@ function syFMenuSum(list){
   if(c.none)bits.push('нет в базе: '+c.none);
   var no=list.filter(function(x){return x.kind==='main'&&syFMenuState(x)==='none';});
   var lst=no.length?'<details class="pgroup" id="syFNoDish"'+(S.sy.noDish?' open':'')+'><summary>ТТК без блюда · '+no.length+'</summary><p class="hint">Файл есть, блюда с таким названием и номером нет. Новое блюдо само не создаётся: откройте файл и решите, обновить похожую карту или создать отдельную.</p><div class="trows">'
-    +no.map(function(x){return'<div class="trow"><span class="tn">'+esc(x.name)+'</span></div>';}).join('')+'</div></details>':'';
+    +no.map(function(x){return'<div class="trow"><span class="tn">'+esc(x.name)+'</span>'+(TP.f===x.id?'':tpOrphBtn(x))+'</div>'+tpOrphPick(x);}).join('')+'</div></details>':'';
   return lst+'<p class="sysub" id="syFMenuSum" style="margin:10px 0 6px"><span class="mchk ok">✓ В меню</span> '+c.menu+' из '+n+(bits.length?' · '+bits.join(' · '):'')+'</p>';
 }
 /* что изменится: у каких блюд другая папка и у каких не задан регион (без изменений данных) */

@@ -210,7 +210,7 @@ function viewCalc(){
       +'<hr><button role="menuitem" class="danger" data-act="delRecipe" data-edit>Удалить</button>'
     +'</div></span>'
     +'</div>'
-    +'<div id="syStrip">'+syStripHtml(r)+'</div>'+specStripHtml(r)
+    +'<div id="syStrip">'+syStripHtml(r)+'</div>'+specStripHtml(r)+tpCardHtml(S.active,r)
     +'<div class="cpanel" id="cpCard"'+(ct==='card'?'':' hidden')+'>'
     +'<nav class="jump" aria-label="Разделы страницы"><button class="btn mini" data-act="jump" data-to="secDish">Название и выход</button><button class="btn mini" data-act="jump" data-to="secDoc">Реквизиты и рецептура карты</button><button class="btn mini" data-act="jump" data-to="secTexts">Тексты разделов</button><button class="btn mini" data-act="jump" data-to="secDl">Скачать</button></nav>'
     +'<div id="secDish"><section class="card">'

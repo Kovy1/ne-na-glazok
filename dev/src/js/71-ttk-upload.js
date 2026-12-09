@@ -804,7 +804,8 @@ function doTtkCreate(asNew){
   var tf={},k0;
   if(old&&old.ttk)for(k0 in old.ttk)tf[k0]=old.ttk[k0];
   if(t.fields)for(k0 in t.fields)tf[k0]=t.fields[k0];
-  if(t.number)tf.num=t.number;
+  var keepNum=!!(t.forId&&old&&old.ttk&&String(old.ttk.num||'').trim());      /* выбран вручную: номер из 1С остаётся, номер документа — в привязке */
+  if(t.number&&!keepNum)tf.num=t.number;
   if(t.hdr){HDR_KEYS.forEach(function(k){tf[k]=String(t.hdr[k]==null?'':t.hdr[k]).replace(/\s+/g,' ').trim();});hdrPresetPut(t.hdr);}   /* шапка, как её поправил человек; запоминается для региона */
   /* итоговые строки рецептуры («Итого фарша:», «Масса полуфабриката»): в карту для поваров, в расчёт не входят */
   tf.subs=JSON.stringify((t.subs||[]).slice().sort(function(a,b){return a.seq-b.seq;}).map(function(x){
@@ -820,7 +821,9 @@ function doTtkCreate(asNew){
   var nrd={name:nm0,output:t.output,rows:rows,ref:ref,ttk:tf};
   if(reg)nrd.reg=reg;
   if(old&&old.pt&&old.reg===reg)nrd.pt=old.pt;
-  if(old)['sell','qty','aliases','op','cat','arch'].forEach(function(k){if(old[k]!==undefined)nrd[k]=old[k];});
+  if(old)['sell','qty','aliases','op','cat','arch','ds','pf'].forEach(function(k){if(old[k]!==undefined)nrd[k]=old[k];});
+  if(t.cloudId&&!rev){var cf1=syFileById(t.cloudId);nrd.ttkf={id:t.cloudId,n:cf1?cf1.name:(t.file||''),num:String(t.number||''),at:Date.now(),by:t.forId?1:0};}
+  else if(old&&old.ttkf&&!t.cloudId)nrd.ttkf=null;
   S.recipes[rid]=normRecipe(nrd);
   if(t.cloudId&&!rev&&!layOn()&&!(S.recipes[rid].cat&&catById(S.recipes[rid].cat))){      /* папка — как у файла в облаке */
     var cf0=syFileById(t.cloudId),tt0=lyFileTitle(cf0),cid0=tt0?lyCatFor(tt0,true):'';

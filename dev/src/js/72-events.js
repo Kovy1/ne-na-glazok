@@ -11,6 +11,7 @@ function onClick(e){
   if(phlClick(act,b))return;
   if(wpClick(act,b))return;
   if(migClick(act,b))return;
+  if(tpClick(act,b))return;
   if(fcClick(act,b))return;
   if(dsClick(act,b))return;
   if(tbClick(act,b))return;
@@ -390,6 +391,7 @@ function onInput(e){
   var t=e.target,act=t.getAttribute('data-act');if(!act||t.tagName==='BUTTON')return;
   if(p1cInput(act,t))return;
   if(wpInput(act,t))return;
+  if(tpInput(act,t))return;
   if(tbInput(act,t))return;
   if(aiInput(act,t))return;
   if(drInput(act,t))return;
