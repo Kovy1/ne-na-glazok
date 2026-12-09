@@ -26,10 +26,11 @@ const seed = () => ({
   const bk = JSON.parse(fs.readFileSync(f, 'utf8'));
   assert.deepStrictEqual([bk.ings.i1.loss.cold, bk.ings.i2.loss.cold, bk.ings.i1.aliases.length, Object.keys(bk.nm), bk.ls['kbzhu:c1mass'], bk.recipes.r1.name], [16, 20, 2, ['лук репчатый свеж кг'], '{"яйцо":55}', 'Суп луковый']);
   fs.writeFileSync('/tmp/wp3-bad.json', '{"kind":"ne-na-glazok-backup","recipes":{},"ings":{}}'); fs.writeFileSync('/tmp/wp3-txt.json', 'не json');
-  await P.setInputFiles('#wpChk', '/tmp/wp3-txt.json'); await P.waitForSelector('#wpChkRes.bad'); assert.ok(/не читается/.test(await P.textContent('#wpChkRes')));
-  await P.setInputFiles('#wpChk', '/tmp/wp3-bad.json'); await P.waitForSelector('#wpChkRes.bad'); assert.ok(/карт: в копии 0, сейчас 1/.test(await P.textContent('#wpChkRes')));
+  const chk = async (file, re, why) => { await P.setInputFiles('#wpChk', file); await P.waitForFunction(s => { const e = document.querySelector('#wpChkRes.bad'); return !!e && new RegExp(s).test(e.textContent); }, re, { timeout: 15000 }).catch(() => {}); assert.ok(new RegExp(re).test(await P.textContent('#wpChkRes')), why); };      /* ждём текст новой проверки, а не класс от прошлой */
+  await chk('/tmp/wp3-txt.json', 'не читается', 'нечитаемая копия');
+  await chk('/tmp/wp3-bad.json', 'карт: в копии 0, сейчас 1', 'чужая копия');
   await P.evaluate(() => { kbzhuWipe.S.ings.i4 = { name: 'Перец', p: 1, f: 0, c: 5, kind: 'table', source: '' }; });
-  await P.setInputFiles('#wpChk', f); await P.waitForSelector('#wpChkRes.bad'); assert.ok(/позиций сырья: в копии 3, сейчас 4/.test(await P.textContent('#wpChkRes')), 'устаревшая копия');
+  await chk(f, 'позиций сырья: в копии 3, сейчас 4', 'устаревшая копия');
   assert.ok(await P.$eval('[data-act="wpWord"]', b => b.disabled));
   await P.evaluate(() => { delete kbzhuWipe.S.ings.i4; });
   await P.setInputFiles('#wpChk', f); await P.waitForSelector('#wpChkRes.ok'); assert.ok(/нормы потерь 2, названия 1С 2, привязки 1С 1/.test(await P.textContent('#wpChkRes')));
