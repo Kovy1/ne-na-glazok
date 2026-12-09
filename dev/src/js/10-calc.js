@@ -278,7 +278,6 @@ function normRecipe(d){
   if(d.pf===true||d.pf===1)o.pf=true;            /* эту ТТК можно добавлять в другие карты как полуфабрикат */
   var sl=normSell(d.sell);if(sl)o.sell=sl;
   var dz=normDs(d.ds);if(dz)o.ds=dz;
-  if(d.ttkf&&typeof d.ttkf==='object'&&d.ttkf.id)o.ttkf={id:String(d.ttkf.id).slice(0,80),n:String(d.ttkf.n||'').slice(0,200),num:String(d.ttkf.num||'').slice(0,20),at:num(d.ttkf.at),by:d.ttkf.by?1:0};      /* v104.1: из какого файла облака ТТК (by — выбрана вручную) */
   if(d.spec&&typeof d.spec==='object'){o.spec={f:String(d.spec.f||'').slice(0,200),d:String(d.spec.d||'').slice(0,10),sh:String(d.spec.sh||'').slice(0,60),at:num(d.spec.at)};if(d.spec.sk)o.spec.sk=String(d.spec.sk).slice(0,400);}   /* состав из ресурсной спецификации 1С, документа ТТК нет */            /* отметки деклараций о соответствии по регионам */
   var qt=normQty(d.qty);if(qt)o.qty=qt;
   if(Array.isArray(d.aliases)&&d.aliases.length)o.aliases=d.aliases.map(function(a){return String(a).slice(0,120);}).filter(Boolean).slice(0,20);

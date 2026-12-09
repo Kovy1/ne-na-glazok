@@ -58,6 +58,7 @@ function specSame(d,r){
 function specScope(t){
   if(t.reg===null&&!specAsk())t.reg='';
   var asg=sameAssign(t.P.dishes.map(specT),function(){return t.reg||'';},function(){return t.pt;});      /* два блюда файла не попадают в одну карту */
+  specBoundFirst(t,asg);
   t.ds=t.P.dishes.map(function(d,i){
     var ex=asg[i],er=ex?S.recipes[ex]:null,base='',st;
     if(!ex&&t.pt)base=specFind(d,t.reg,'');
@@ -75,6 +76,18 @@ function specWhoHtml(t){
   if(t.reg===null)return h+'<p class="hint cmsg warn">Выберите регион: состав одного блюда в регионах и на объектах может различаться.</p>';
   if(t.reg&&!pts.length)h+='<p class="hint">'+(drOk()?(S.dr.ld?'В регионе нет объектов. Добавьте точку в «Справочниках», чтобы загрузить состав для одного объекта.':'Загружаю список объектов…'):'Выбор объекта появится, когда подключена общая база и в «Справочниках» есть точки.')+'</p>';
   return h+'<p class="hint">'+(t.reg===''?'Карты, заведённые отдельно для региона или объекта, не изменятся.':'Карты других регионов и объектов, а также общие карты не изменятся. '+(t.pt?'Карта объекта показывается, когда он выбран вверху в поле «Точка».':'В этом регионе вместо общей карты будет своя.'))+'</p>';
+}
+/* v105: карта, к которой технолог вручную привязал файл ТТК (ttk.file), находится по своему названию и номеру из 1С раньше эвристики:
+   повторный импорт спецификации даёт «есть», а не новую карту */
+function specBoundFirst(t,asg){
+  var reg=t.reg||'',pt=t.pt||'',L=Object.keys(S.recipes).filter(function(id){var r=S.recipes[id];return tpFid(r)&&!r.arch&&(r.reg||'')===reg&&(r.pt||'')===pt;});
+  if(!L.length)return;
+  t.P.dishes.forEach(function(d,i){
+    var n=ttkNumN(d.num||''),k=[normKey(d.name),normKey(d.dish)],id=n?L.filter(function(x){var r=S.recipes[x];return lyFullNum(r)===n&&(k.indexOf(normKey(r.name))>-1||k.indexOf(normKey(recBase(r)))>-1);})[0]:'';
+    if(!id)return;
+    var j=asg.indexOf(id);if(j>-1&&j!==i)asg[j]='';
+    asg[i]=id;
+  });
 }
 function specNoTtk(r){return!!(r&&r.spec);}
 /* состояние ТТК блюда: 'no' — документа нет, 'pend' — документ у технолога на проверке, 'ok' — загружен.
@@ -249,7 +262,7 @@ function specApply(){
       if(t.pt)nrd.pt=t.pt;
       if(bs){                                              /* отдельная карта: цена продажи, папка, декларации и тексты — как у действующей; строки-итоги рецептуры относятся к старому составу */
         ['sell','aliases','op','cat','ds','pf'].concat(t.pt?[]:['qty']).forEach(function(k){if(bs[k]!==undefined)nrd[k]=JSON.parse(JSON.stringify(bs[k]));});
-        Object.keys(bs.ttk||{}).forEach(function(k){if(nrd.ttk[k]===undefined&&!/^(subs|semi)/.test(k))nrd.ttk[k]=bs.ttk[k];});
+        Object.keys(bs.ttk||{}).forEach(function(k){if(nrd.ttk[k]===undefined&&!/^(subs|semi)/.test(k)&&!/^(file|docnum|dupsame)$/.test(k))nrd.ttk[k]=bs.ttk[k];});
       }
     }
     if(t.cat&&d.sheet){var cid=lyCatFor(d.sheet,true);if(cid)nrd.cat=cid;}
@@ -318,4 +331,4 @@ function specPick(inp,v){
   e.edit=false;S.focusFk='sp:'+k;renderAll();
   return true;
 }
-try{window.kbzhuSpec={parse:specParse,start:specStart,S:S,apply:specApply,ingSt:specIngSt,vis:function(){return visIds();},bulk:bulkScan,bulkGo:function(){bulkApply(bulkInto(S.sy.bulk.plan).length>0);},bulkNew:function(){bulkApply();},st:function(id){return ttkState(id);},xls:function(){return menuXlsxTable();},prn:function(id){TV.id=id;TV.rec=null;return tvPrintHtml(S.recipes[id],1);},files:function(){return syFilesLoad(true,true);},pull:function(){return upPoll(true);},pub:function(){return sySend(true);},open:function(id){setActive(id);S.ttkHome=false;S.tab='calc';renderAll();}};}catch(e){}      /* для проверок */
+try{window.kbzhuSpec={parse:specParse,start:specStart,S:S,apply:specApply,ingSt:specIngSt,vis:function(){return visIds();},bulk:bulkScan,bulkGo:function(){bulkApply(bulkInto(S.sy.bulk.plan).length>0);},bulkNew:function(){bulkApply();},st:function(id){return ttkState(id);},xls:function(){return menuXlsxTable();},prn:function(id){TV.id=id;TV.rec=null;return tvPrintHtml(S.recipes[id],1);},files:function(){return syFilesLoad(true,true);},pull:function(){return upPoll(true);},pub:function(){return sySend(true);},open:function(id){setActive(id);S.ttkHome=false;S.tab='calc';renderAll();},fstate:function(f){SY_MX=null;return syFMenuState(f);},flist:function(){return syFiles();},dq:function(){return dqScan();},dirty:function(id){var d=syDirtyFor('rec',id);return d?{st:d.state,sent:syIsSent(d)}:null;},msgs:function(){return S.sy.msg;},fopen:function(fid,rid){S.ttkFor=rid;syFileOpen(fid);},reg:function(g){setRegion(g);},dupKey:function(id){return dupKey(S.recipes[id]);},dup:function(ids,on){dupSet(ids,on);},dupNums:function(){return migDupNums();},dupDone:function(){return migDupDone();},model:function(id){return ttkModel(S.recipes[id]);}};}catch(e){}      /* для проверок */

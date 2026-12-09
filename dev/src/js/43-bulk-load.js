@@ -107,8 +107,8 @@ function bulkPlan(B){
   gen.forEach(function(id,i){if(id&&(ttkRowsSame(regT[i],S.recipes[id])||(specNoTtk(S.recipes[id])&&cl[id]===1)))asg[i]=id;});
   /* v104: файл общий (без региона), а блюда из спецификации заведены для региона или объекта — файл привязывается к каждой такой карте без ТТК,
      если она узнаётся строго (номер и название). Одну карту двум файлам не отдаём. */
-  /* привязка, запомненная в карте (файл выбран вручную или уже загружен из облака): файл — «уже есть» у этой карты */
-  var bound={};Object.keys(S.recipes).forEach(function(id){var r=S.recipes[id];if(r.ttkf&&r.ttkf.id&&!r.arch)bound[r.ttkf.id]=id;});
+  /* v105: привязка, сохранённая в карте вручную (ttk.file): сначала она, потом сопоставление по номеру и названию */
+  TP.bm=null;var bound=tpBound();
   B.got.forEach(function(g,i){var b=g.f&&bound[g.f.id];if(b&&regT[i]){var j=asg.indexOf(b);if(j>-1&&j!==i)asg[j]='';asg[i]=b;}});
   var scope={},xtra={},want={},xskip={};
   Object.keys(S.recipes).forEach(function(id){var r=S.recipes[id];if(r.reg&&!r.arch)scope[r.reg+'|'+(r.pt||'')]=[r.reg,r.pt||''];});
@@ -131,7 +131,7 @@ function bulkPlan(B){
       if(!String(t.dish||'').trim()){probs.push({name:f.name,why:'не найдено название блюда («Наименование блюда:»)'});continue;}
       reg=bulkReg(f);
       same=asg[k];
-      if(same&&(!specNoTtk(S.recipes[same])||ttkRowsSame(t,S.recipes[same])||(S.recipes[same].ttkf&&S.recipes[same].ttkf.id===f.id))){      /* файл с тем же составом, что в спецификации, собран программой до 103.8: это не ТТК */
+      if(same&&(!specNoTtk(S.recipes[same])||ttkRowsSame(t,S.recipes[same])||tpFid(S.recipes[same])===f.id)){      /* файл с тем же составом, что в спецификации, собран программой до 103.8: это не ТТК */
         skips.push({name:f.name,as:S.recipes[same].name||''});
         if(!updSeen[same]){updSeen[same]=1;var u0=bulkTxtDiff(same,t,f);if(u0)upds.push(u0);}      /* из нескольких файлов одной карты берётся самый свежий */
         continue;
@@ -228,7 +228,6 @@ function bulkApply(into){
     if(!old&&(nameTaken(nm0)||lblTaken(nm0))){nb0=nm0;ni0=2;while(nameTaken(nm0)||lblTaken(nm0))nm0=nb0+' ('+(ni0++)+')';}
     nrd={name:nm0,output:t.output,rows:rows,ref:ref,ttk:tf};
     if(reg)nrd.reg=reg;
-    if(c.f&&c.f.id)nrd.ttkf={id:c.f.id,n:c.f.name||'',num:String(t.number||''),at:Date.now(),by:0};
     if(old)['sell','qty','aliases','op','cat','arch','pt','ds','pf'].forEach(function(k){if(old[k]!==undefined)nrd[k]=old[k];});
     S.recipes[rid]=normRecipe(nrd);
     if(!layOn()&&c.f&&!S.recipes[rid].cat){
@@ -476,7 +475,7 @@ function syFileOpen(id,thenDl,review){
       syDlStart(id,buf,dn,f);return;                       /* все роли сначала выбирают шапку и юридическое лицо; справочник может быть пуст — тогда выбор из сохранённых шапок или «как в файле» */
       exportFile(new Uint8Array(buf),dn);return;
     }
-    var fo=S.ttkFor||'';S.ttkFor='';      /* v104.1: файл выбран вручную для этой карты */
+    var fo=S.ttkFor||'';S.ttkFor='';      /* v105: файл выбран вручную для этой карты */
     return loadTtkBuffer(buf,name,review?{cloudId:id,review:{id:id,name:nm,by:f?f.by:'',at:f?f.at:0}}:(fo?{cloudId:id,forId:fo}:{cloudId:id}));
   }).catch(function(e){syBusy('fop',false);syMsg('files','err',syErrText(e));});
 }

@@ -36,7 +36,7 @@ function cardMoney(r){
 function cardHeadHtml(r){
   var num=ttkVal(r,'num'),m=NOPRICE?null:cardMoney(r),bits=[];
   if(num)bits.push('ТТК №'+esc(num));
-  if(r.ttkf&&r.ttkf.num&&r.ttkf.num!==String(num||''))bits.push('в документе ТТК №'+esc(r.ttkf.num));
+  if(r.ttk&&r.ttk.docnum&&String(r.ttk.docnum).trim()!==String(num||'').trim())bits.push('<span id="cDocNum">в документе ТТК №'+esc(r.ttk.docnum)+'</span>');
   if(r.output>0)bits.push('выход '+fmtOut(r.output));
   bits.push(ttkBadge(S.active,r));
   if(m&&m.cost!==null)bits.push('себестоимость <b class="num">'+money(m.cost)+' ₽</b>'+(m.ok?'':' <span class="muted">(неполная)</span>'));

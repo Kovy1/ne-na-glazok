@@ -629,7 +629,7 @@ function sySend(direct,only,mk,opt){
   var items=b.items.map(function(it){return{kind:it.kind,sid:it.sid,name:it.name,baseRev:it.baseRev,json:it.json};});
   var big=items.filter(function(it){return JSON.stringify(it.json).length>40000;}).map(function(it){return it.name;});
   if(big.length){sm('err','Слишком большие для одной ячейки таблицы: '+big.slice(0,3).join(', ')+'. Сократите тексты в ТТК или снимите отметку.');scheduleRender();return;}
-  var note=mk==='auto'?'автопубликация':String((mk==='csend'?S.sy.cnote:S.sy.note)||'').trim();
+  var note=opt.note?String(opt.note).slice(0,300):(mk==='auto'?'автопубликация':String((mk==='csend'?S.sy.cnote:S.sy.note)||'').trim());      /* v105: пояснение для журнала от ручных решений по ТТК */
   syBusy('send',true);sm('busy',direct?(mk==='auto'?'Публикую автоматически…':'Публикую…'):'Отправляю на проверку…');scheduleRender();
   var chunks=[];
   if(direct){var CH=opt.chunk>0?opt.chunk:150;for(var i=0;i<items.length;i+=CH)chunks.push(items.slice(i,i+CH));}

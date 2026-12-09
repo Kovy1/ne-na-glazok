@@ -41,12 +41,15 @@ function migDupNames(){
   Object.keys(g).forEach(function(k){if(g[k].length>1)out.push(g[k]);});
   return out;
 }
-function migDupNums(){
+function migDupAll(){
   var g={},out=[];
   Object.keys(S.recipes).forEach(function(id){var r=S.recipes[id],n=lyFullNum(r);if(r.arch||!n)return;var k=(r.reg||'')+'|'+(r.pt||'')+'|'+n;(g[k]=g[k]||[]).push(id);});
   Object.keys(g).forEach(function(k){if(g[k].length>1)out.push(g[k]);});
   return out;
 }
+/* v105: повторы номера, которые технолог отметил «Это разные блюда», — не проблема, а отдельный список «Сверено вручную» */
+function migDupNums(){return migDupAll().filter(function(g){return!dupDone(g);});}
+function migDupDone(){return migDupAll().filter(function(g){return dupDone(g);});}
 function migNoNum(){return Object.keys(S.recipes).filter(function(id){var r=S.recipes[id];return!r.arch&&!r.pf&&!lyFullNum(r);});}
 function migNoPrice(){return Object.keys(S.recipes).filter(function(id){var r=S.recipes[id];return!r.arch&&!r.pf&&!(r.sell&&Object.keys(r.sell).some(function(k){return r.sell[k]>0;}));});}
 function migNoTtk(){TTK_PX=ttkPendIdx();var l=Object.keys(S.recipes).filter(function(id){return!S.recipes[id].arch&&ttkState(id)==='no';});TTK_PX=null;return l;}
@@ -91,7 +94,7 @@ function migSum(){
   return{
     at:Date.now(),dishes:Object.keys(base).length,cards:rec.length,ings:Object.keys(S.ings).length,
     prices:Object.keys(S.ings).filter(function(id){return S.ings[id].price!=null;}).length,ph:Object.keys(S.cfg).filter(isPhId).length,
-    noTtk:migNoTtk(),noPrice:migNoPrice(),quar:q,orph:orph,dupNums:migDupNums(),dupNames:migDupNames(),noNum:migNoNum(),noKbzhu:migNoKbzhu(),check:C
+    noTtk:migNoTtk(),noPrice:migNoPrice(),quar:q,orph:orph,dupNums:migDupNums(),dupDone:migDupDone(),dupNames:migDupNames(),noNum:migNoNum(),noKbzhu:migNoKbzhu(),check:C
   };
 }
 function migNames(ids){return ids.map(function(id){return recLabel(S.recipes[id]);});}
@@ -122,7 +125,7 @@ function migStepNow(M,C,S0){
   return{
     base:'В базе '+S0.ings+' поз. сырья'+(S0.noKbzhu.length?', без КБЖУ: '+S0.noKbzhu.length:''),
     spec:M.res.spec?migResTxt(M.res.spec):(Object.keys(M.src).length?'':'ещё не загружено'),
-    dups:'одинаковых названий: '+S0.dupNames.length+', повторов номеров ТТК: '+S0.dupNums.length+', без номера ТТК: '+S0.noNum.length,
+    dups:'одинаковых названий: '+S0.dupNames.length+', повторов номеров ТТК: '+S0.dupNums.length+(S0.dupDone.length?' (сверено вручную: '+S0.dupDone.length+')':'')+', без номера ТТК: '+S0.noNum.length,
     docx:M.res.docx?migResTxt(M.res.docx):'',
     c1:M.res.c1?migResTxt(M.res.c1):(S0.ph?'загрузок цен: '+S0.ph:'ещё не загружено'),
     quar:'в карантине: '+S0.quar.length,
@@ -140,7 +143,7 @@ function migHtml(){
   var h='<section class="card mig" id="migCard"><h3 class="h3">Загрузка с нуля</h3>'+head+'<ol class="migsteps">';
   MIG_STEPS.forEach(function(s){
     h+='<li data-step="'+s[0]+'"><b>'+s[1]+'</b><p class="hint">'+s[2]+'</p>'+(btn[s[0]]?'<div class="btns">'+btn[s[0]]+'</div>':'')+'<p class="migres" id="migRes-'+s[0]+'">'+esc(now[s[0]]||'')+'</p>';
-    if(s[0]==='dups')h+=migList('migDupNames','Одинаковые названия',S0.dupNames.map(function(g){return migNames(g).join(' / ');}))+migList('migDupNums','Повтор номера ТТК',S0.dupNums.map(function(g){return migNames(g).join(' / ');}))+migList('migNoNum','Без номера ТТК',migNames(S0.noNum));
+    if(s[0]==='dups')h+=migList('migDupNames','Одинаковые названия',S0.dupNames.map(function(g){return migNames(g).join(' / ');}))+dupListHtml('migDupNums','Повтор номера ТТК',S0.dupNums,false)+dupListHtml('migDupDone','Сверено вручную: разные блюда',S0.dupDone,true)+migList('migNoNum','Без номера ТТК',migNames(S0.noNum));
     if(s[0]==='check')h+=migList('migMissDish','Блюда из файла, которых нет в базе',C.dishMiss)+migList('migMissIng','Сырьё из файла, которое не сопоставлено',C.ingMiss);
     h+='</li>';
   });
@@ -151,14 +154,14 @@ function migRows(S0){
   return[
     ['Блюд (уникальных названий)',S0.dishes],['Карт (с регионами и объектами)',S0.cards],['Позиций сырья',S0.ings],['Сырьё с закупочной ценой',S0.prices],['Загрузок истории цен',S0.ph],
     ['Без ТТК',S0.noTtk.length],['Без цены продажи',S0.noPrice.length],['В карантине',S0.quar.length],['ТТК без блюда',S0.orph===null?'не проверено (откройте «ТТК в облаке»)':S0.orph.length],
-    ['Дубли номеров ТТК',S0.dupNums.length],['Одинаковые названия',S0.dupNames.length],['Без номера ТТК',S0.noNum.length],
+    ['Дубли номеров ТТК',S0.dupNums.length],['Сверено вручную: разные блюда',S0.dupDone.length],['Одинаковые названия',S0.dupNames.length],['Без номера ТТК',S0.noNum.length],
     ['Блюд в исходных файлах',S0.check.dishUniq],['Из них найдено в базе',S0.check.dishFound],['Сырья в исходных файлах',S0.check.ingSrc],['Из него сопоставлено',S0.check.ingFound]
   ];
 }
 function migLists(S0){
   return[
     ['Без ТТК',migNames(S0.noTtk)],['Без цены продажи',migNames(S0.noPrice)],['В карантине',S0.quar.map(function(x){return(x.v.nm||'')+' · '+(x.objName||'')+' · '+(x.period||'');})],
-    ['ТТК без блюда',S0.orph||[]],['Дубли номеров ТТК',S0.dupNums.map(function(g){return migNames(g).join(' / ');})],['Без номера ТТК',migNames(S0.noNum)],
+    ['ТТК без блюда',S0.orph||[]],['Дубли номеров ТТК',S0.dupNums.map(function(g){return migNames(g).join(' / ');})],['Сверено вручную: разные блюда',S0.dupDone.map(function(g){return migNames(g).join(' / ');})],['Без номера ТТК',migNames(S0.noNum)],
     ['Блюда из файла, которых нет в базе',S0.check.dishMiss],['Сырьё из файла, не сопоставлено',S0.check.ingMiss]
   ];
 }
@@ -184,7 +187,7 @@ function migDev(){
 }
 function migSumText(S0){
   return'блюд '+S0.dishes+', карт '+S0.cards+', сырья '+S0.ings+', с ценой '+S0.prices+', без ТТК '+S0.noTtk.length+', без цены '+S0.noPrice.length+', в карантине '+S0.quar.length
-    +', ТТК без блюда '+(S0.orph===null?'не проверено':S0.orph.length)+', дублей номеров ТТК '+S0.dupNums.length+'; из файлов: блюд '+S0.check.dishFound+' из '+S0.check.dishUniq+', сырья '+S0.check.ingFound+' из '+S0.check.ingSrc;
+    +', ТТК без блюда '+(S0.orph===null?'не проверено':S0.orph.length)+', дублей номеров ТТК '+S0.dupNums.length+', сверено вручную '+S0.dupDone.length+'; из файлов: блюд '+S0.check.dishFound+' из '+S0.check.dishUniq+', сырья '+S0.check.ingFound+' из '+S0.check.ingSrc;
 }
 function migLog(){
   var S0=migSum(),M=migDb(),txt=migSumText(S0),dev=migDev();

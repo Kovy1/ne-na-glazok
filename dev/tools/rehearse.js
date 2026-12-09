@@ -31,6 +31,33 @@ const t0 = Date.now(), lap = () => Math.round((Date.now() - t0) / 1000) + ' с';
   await T.evaluate(() => kbzhuSpec.pub()); await T.waitForFunction(() => !Object.keys(kbzhuSpec.S.sy.del).length && Object.values(kbzhuSpec.S.sy.map.ing).filter(m => m.rev > 0).length > 0 && Object.values(kbzhuSpec.S.sy.map.rec).filter(m => m.rev > 0).length >= Object.keys(kbzhuSpec.S.recipes).length, null, { timeout: 300000 }); await sleep(1500);
   files.forEach(f => { const r = post({ op: 'upload', name: path.basename(f), b64: fs.readFileSync(f).toString('base64'), dir: '', reg: '' }); if (!r.ok) console.log('upload', path.basename(f), r.err || r.msg); });
   const b0 = BASE ? { note: 'карты взяты из копии общей базы, из облака не создавались' } : await bulk('new'); step('0. Копия базы', Object.assign({ cloudFiles: files.length, plan: b0 }, await N()));
+  /* v105: снимок списков для ручных решений и сами решения (DECIDE=файл .json: {bind:[{card,file}], dup:[[re,re]]}, регулярные выражения) */
+  const dump = () => T.evaluate(() => { const S = kbzhuSpec.S, s = kbzhuMig.sum(), L = id => { const r = S.recipes[id]; return (r.ttk.num ? '№' + r.ttk.num + ' ' : '') + r.name; };
+    return { noTtk: s.noTtk.map(L).sort(), dupNums: s.dupNums.map(g => g.map(L)), dupDone: s.dupDone.map(g => g.map(L)), orph: kbzhuSpec.flist().filter(f => f.kind === 'main' && kbzhuSpec.fstate(f) === 'none').map(f => f.name).sort() }; });
+  const idle = () => T.waitForFunction(() => { const b = kbzhuSpec.S.sy.busy; return !b.send && !b.pull && !b.refresh; }, null, { timeout: 120000 });
+  const decide = async () => {
+    const D = JSON.parse(fs.readFileSync(process.env.DECIDE, 'utf8')), out = { bind: [], dup: [] };
+    await T.evaluate(() => kbzhuSpec.files()); await sleep(1500);
+    for (const b of D.bind || []) {
+      const ids = await T.evaluate(([c, f]) => { const S = kbzhuSpec.S, rc = new RegExp(c, 'i'), rf = new RegExp(f, 'i'); const id = Object.keys(S.recipes).filter(i => !S.recipes[i].arch && rc.test((S.recipes[i].ttk.num ? '№' + S.recipes[i].ttk.num + ' ' : '') + S.recipes[i].name));
+        const fl = kbzhuSpec.flist().filter(x => x.kind === 'main' && rf.test(x.name)); return { id, f: fl.map(x => ({ id: x.id, name: x.name })) }; }, [b.card, b.file]);
+      const o = { card: b.card, file: b.file, cards: ids.id.length, files: ids.f.map(x => x.name) };
+      if (ids.id.length !== 1 || ids.f.length !== 1) { o.res = 'не однозначно — пропущено'; out.bind.push(o); continue; }
+      await idle(); await T.evaluate(([f, i]) => { const r = kbzhuSpec.S.recipes[i]; kbzhuSpec.reg(r.reg || ''); kbzhuSpec.fopen(f, i); }, [ids.f[0].id, ids.id[0]]);
+      await T.waitForSelector('#tpCmp', { timeout: 60000 }); o.cmp = (await T.innerText('#tpCmp')).replace(/\s+/g, ' ').slice(0, 600);
+      if (await T.$eval('#tpGo', e => e.disabled)) { o.res = 'отказ: ' + (await T.textContent('#tpConf')); await T.click('#ttkCard [data-act="ttkCancel"]'); out.bind.push(o); continue; }
+      await T.click('#tpGo'); await sleep(400); await idle();
+      o.res = await T.evaluate(i => { const r = kbzhuSpec.S.recipes[i]; return { st: kbzhuSpec.st(i), num: r.ttk.num, docnum: r.ttk.docnum || '', file: !!r.ttk.file, rows: r.rows.length }; }, ids.id[0]); out.bind.push(o);
+    }
+    for (const d of D.dup || []) {
+      const g = await T.evaluate(rs => { const S = kbzhuSpec.S, R = rs.map(x => new RegExp(x, 'i')), L = id => (S.recipes[id].ttk.num ? '№' + S.recipes[id].ttk.num + ' ' : '') + S.recipes[id].name;
+        return kbzhuSpec.dupNums().filter(g => R.every(re => g.some(id => re.test(L(id))))).map(g => ({ ids: g, names: g.map(L) })); }, d);
+      const o = { want: d, found: g.map(x => x.names) };
+      if (g.length !== 1) { o.res = g.length ? 'не однозначно — пропущено' : 'пары в «Повторе номера ТТК» нет'; out.dup.push(o); continue; }
+      await idle(); await T.evaluate(ids => kbzhuSpec.dup(ids, true), g[0].ids); await sleep(300); await idle(); o.res = 'сверено'; out.dup.push(o);
+    }
+    await sleep(1500); await idle(); return out;
+  };
   if (!process.env.NOWIPE) {
   // 1. «Начать заново»: ТТК, цены, отчёты фудкоста; база сырья остаётся
   await T.evaluate(() => document.querySelector('#tabs [data-tab="sync"]').click()); await sleep(400); await T.click('[data-act="cabSeg"][data-s="sys"]'); await T.click('[data-act="wpOpen"]');
@@ -53,7 +80,7 @@ const t0 = Date.now(), lap = () => Math.round((Date.now() - t0) / 1000) + ' с';
     await T.click('[data-act="specApply"]'); await sleep(1500); return Object.assign(pv, { applied: true, res: await T.evaluate(() => kbzhuMig.db().res.spec), bad: await T.evaluate(() => Object.values(kbzhuMig.db().src).slice(-1)[0].dishes.filter(d => d.bad).map(d => d.name + ' — ' + d.bad)) });
   };
   const s1 = await loadSpec(); step('2. Блюда из спецификации', Object.assign(s1, await N()));
-  if (process.env.NOWIPE) { const X = await T.evaluate(() => { const s = kbzhuMig.sum(); return { noTtk: s.noTtk.length, dupNames: s.dupNames.length, dupNums: s.dupNums.length, sample: s.noTtk.slice(0, 12).map(id => kbzhuSpec.S.recipes[id].name) }; }); step('после спецификации', X); fs.writeFileSync(path.join(OUT, 'rehearsal.json'), JSON.stringify(R, null, 1)); await browser.close(); process.exit(0); }
+  if (process.env.NOWIPE) { const X = await T.evaluate(() => { const s = kbzhuMig.sum(); return { noTtk: s.noTtk.length, dupNames: s.dupNames.length, dupNums: s.dupNums.length, sample: s.noTtk.slice(0, 12).map(id => kbzhuSpec.S.recipes[id].name) }; }); step('после спецификации', X); if (process.env.DECIDE) { const S1 = () => T.evaluate(() => { const s = kbzhuMig.sum(); return { cards: s.cards, noTtk: s.noTtk.length, dupNums: s.dupNums.length, dupDone: s.dupDone.length }; }); const before = await dump(); fs.writeFileSync(path.join(OUT, 'списки до решений.json'), JSON.stringify(before, null, 1)); const b0 = await S1(); const dec = await decide(); const after = await dump(); fs.writeFileSync(path.join(OUT, 'списки после решений.json'), JSON.stringify(after, null, 1)); step('Ручные решения', { decisions: dec, before: b0, after: await S1() }); fs.writeFileSync(path.join(OUT, 'Итог миграции после решений.csv'), await T.evaluate(() => kbzhuMig.csv())); } fs.writeFileSync(path.join(OUT, 'rehearsal.json'), JSON.stringify(R, null, 1)); await browser.close(); process.exit(0); }
   let S0 = await T.evaluate(() => { const s = kbzhuMig.sum(); return { dupNames: s.dupNames.length, dupNums: s.dupNums.length, noNum: s.noNum.length, noTtk: s.noTtk.length }; }); step('3. Дубли и без номера', S0);
   await T.evaluate(() => kbzhuSpec.pub()); await T.waitForFunction(() => Object.values(kbzhuSpec.S.sy.map.rec).filter(m => m.rev > 0).length >= Object.keys(kbzhuSpec.S.recipes).length - 1, null, { timeout: 300000 }).catch(() => {}); await sleep(1500);
   const b1 = await bulk('into'); step('4. ТТК .docx на карточки', Object.assign({ plan: b1, res: await T.evaluate(() => kbzhuMig.db().res.docx) }, await N()));
@@ -70,6 +97,13 @@ const t0 = Date.now(), lap = () => Math.round((Date.now() - t0) / 1000) + ' с';
   } else step('5. Цены и закупки 1С', { note: 'нет файла закупок 1С для репетиции: шаг не выполнялся' });
   const sum = async () => { await T.evaluate(() => kbzhuSpec.files()); await sleep(1500); return T.evaluate(() => { const s = kbzhuMig.sum(); return { dishes: s.dishes, cards: s.cards, ings: s.ings, prices: s.prices, noTtk: s.noTtk.length, noPrice: s.noPrice.length, quar: s.quar.length, orph: s.orph && s.orph.length, dupNums: s.dupNums.length, dupNames: s.dupNames.length, noNum: s.noNum.length, check: { dishSrc: s.check.dishSrc, dishUniq: s.check.dishUniq, dishFound: s.check.dishFound, dishMiss: s.check.dishMiss, ingSrc: s.check.ingSrc, ingFound: s.check.ingFound, ingMiss: s.check.ingMiss.length }, orphList: s.orph, noTtkList: s.noTtk.map(id => { const r = kbzhuSpec.S.recipes[id], n = (r.ttk && r.ttk.num) || ''; return r.name + (n ? ' | №' + n + (s.dupNums.some(g => g.includes(id)) ? ' (номер повторяется)' : '') : ' | без номера'); }).filter(n => !/^Блюдо без карты/.test(n)) }; }); };
   const A = await sum(); step('6–7. Карантин, сверка, итог (прогон 1)', A);
+  if (process.env.DECIDE) {
+    const before = await dump(); fs.writeFileSync(path.join(OUT, 'списки до решений.json'), JSON.stringify(before, null, 1));
+    const dec = await decide(); const A2 = await sum(), after = await dump(); fs.writeFileSync(path.join(OUT, 'списки после решений.json'), JSON.stringify(after, null, 1));
+    step('Ручные решения', { decisions: dec, before: { noTtk: A.noTtk, dupNums: A.dupNums, orph: A.orph }, after: A2 });
+    fs.writeFileSync(path.join(OUT, 'Итог миграции после решений.csv'), await T.evaluate(() => kbzhuMig.csv()));
+    Object.assign(A, { noTtk: A2.noTtk, dupNums: A2.dupNums });
+  }
   fs.writeFileSync(path.join(OUT, 'Итог миграции.csv'), await T.evaluate(() => kbzhuMig.csv()));
   // второй прогон тех же файлов
   const s2 = await loadSpec(); const b2 = await bulk('into'); const B = await sum();

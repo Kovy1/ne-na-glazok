@@ -195,8 +195,9 @@ function ttkModel(r){
   var texts={};
   TT_TEXT_KEYS.forEach(function(k){texts[k]=ttkVal(r,k);});
   texts.t42=ttkTech(r,texts.t42);
+  /* v105: в бланке — номер из документа ТТК (ttk.docnum); номер из 1С остаётся в карточке */
   return{
-    num:String(ttkVal(r,'num')||'').trim()||'__',dish:String(ttkVal(r,'dish')||'').trim()||'Блюдо',portion:String(ttkVal(r,'portion')||'').trim(),
+    num:String((r.ttk&&r.ttk.docnum)||ttkVal(r,'num')||'').trim()||'__',dish:String(ttkVal(r,'dish')||'').trim()||'Блюдо',portion:String(ttkVal(r,'portion')||'').trim(),
     org:String(ttkVal(r,'org')||'').trim(),head:String(ttkVal(r,'head')||'').trim(),headName:String(ttkVal(r,'headName')||'').trim(),date:String(ttkVal(r,'date')||'').trim(),
     out:r.output,tol:ttkPn(ttkVal(r,'tol')),main:ttkPn(ttkVal(r,'main')),
     rows:ttkRowList(r).map(function(x){

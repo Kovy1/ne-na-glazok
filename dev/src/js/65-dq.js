@@ -46,7 +46,7 @@ function dqScan(){
   });
   Object.keys(byNum).forEach(function(num){
     var l=byNum[num],names={};l.forEach(function(id){names[normKey(ttkCore(recBase(S.recipes[id])))]=1;});
-    if(Object.keys(names).length<2)return;
+    if(Object.keys(names).length<2||dupDone(l))return;      /* v105: «Это разные блюда» — сверено технологом */
     l.forEach(function(id){add('dupNum',id,'Номер ТТК','№'+num+' — у '+l.length+' блюд','присвоить уникальный номер','номер ТТК должен однозначно указывать на карту');});
   });
   /* почти одинаковые позиции сырья: одно название — начало другого в том же разделе («Соль поваренная» / «Соль поваренная пищевая») */

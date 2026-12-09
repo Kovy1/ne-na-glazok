@@ -283,7 +283,11 @@ dialog.dg .btns{margin-top:16px}
 .migsum .migtab td{padding:3px 10px;border-bottom:1px solid var(--line,rgba(0,0,0,.08))}
 .migsum .migtab td.num{text-align:right;font-variant-numeric:tabular-nums}
 
-/* v104.1: выбор ТТК из облака вручную */
+/* v105: ручная привязка ТТК, сравнение, «Это разные блюда» */
 .tpstrip .tplist,.tporph{margin-top:8px}
 .tpstrip .trows{max-height:360px;overflow:auto}
 .tporph{padding:6px 10px 10px;border-left:3px solid var(--accent,#5e87a5);margin:4px 0 8px}
+.tpcmp{margin:12px 0 4px;padding:10px 12px;border:1px solid var(--line,#d9dee3);border-radius:8px}
+.tpcmp .migtab td{vertical-align:top}
+.tpcmp .miglist{margin:0;padding-left:18px}
+.dsrow .btn{margin-left:6px}

@@ -698,7 +698,7 @@ function ttkHtml(){
   h+='</div>';
   var unmatched=t.rows.filter(function(x){return!x.ing&&!x.skip;}).length,skipCnt=t.rows.filter(function(x){return x.skip;}).length,newCnt=t.rows.filter(function(x){return x.ing==='__new__';}).length;
   h+='<div class="tout"><label class="field w150"><span class="lbl">Выход 1 порции, г</span><input class="num" inputmode="decimal" autocomplete="off" data-act="ttkOut" data-edit data-fk="t:out" value="'+toInput(t.output)+'"></label></div>';
-  if(regionList().length>1&&!t.review){
+  if(regionList().length>1&&!t.review&&!t.forId){      /* v105: при привязке к карте регион и объект — как у карты */
     h+='<div class="tout"><label class="field" style="max-width:320px"><span class="lbl">Для какого региона эта ТТК</span><select data-act="ttkReg" data-edit data-fk="t:reg"><option value="">Для всех регионов</option>'
       +regionList().map(function(g){return'<option value="'+esc(g.id)+'"'+(t.reg===g.id?' selected':'')+'>Только «'+esc(g.name||g.id)+'»</option>';}).join('')
       +'</select></label></div>'
@@ -744,15 +744,17 @@ function ttkHtml(){
   ttkFoundNotes(t).forEach(function(q){notes.push(q);});
   if(t.review){}
   else if(t.sameId&&t.loose)notes.push(['warn','Есть похожая карта: «'+esc(recLabel(S.recipes[t.sameId]))+'»'+(S.recipes[t.sameId].output>0?', выход '+fmtOut(S.recipes[t.sameId].output):'')+'. Номер тот же, но отличается название, выход или состав. Если это другое блюдо или другой вес, создайте отдельную карту. Если это новая редакция, обновите прежнюю.']);
-  else if(t.sameId)notes.push(['warn','Расчёт этой ТТК уже есть'+(t.reg?' для региона «'+esc(regionName(t.reg))+'»':'')+': «'+esc(S.recipes[t.sameId].name)+'». Кнопка «Обновить расчёт» заменит его состав, значения протокола в блоке сверки сохранятся.']);
+  else if(t.sameId&&!(t.forId&&t.cloudId))notes.push(['warn','Расчёт этой ТТК уже есть'+(t.reg?' для региона «'+esc(regionName(t.reg))+'»':'')+': «'+esc(S.recipes[t.sameId].name)+'». Кнопка «Обновить расчёт» заменит его состав, значения протокола в блоке сверки сохранятся.']);
   else{
     var oth=findSameRecipe(t,t.reg||'',true);
     if(!oth)notes.push(['warn','ТТК без блюда: в меню нет блюда с таким названием и номером. Само ничего не создаётся: новое блюдо появится, если нажать «Создать расчёт».']);
     if(oth){var orr=S.recipes[oth];notes.push(['good','Такая ТТК уже есть ('+(orr.reg&&regKnown(orr.reg)?'для региона «'+esc(regionName(orr.reg))+'»':'для всех регионов')+'). Будет создана отдельная ТТК'+(t.reg?' для региона «'+esc(regionName(t.reg))+'»':'')+', существующая не изменится.']);}
   }
   h+='<ul class="warns">'+notes.map(function(n){return'<li class="w-'+n[0]+'">'+n[1]+'</li>';}).join('')+'</ul>';
+  var tpc=tpCmpHtml(t);      /* v105: ручная привязка файла облака — сравнение состава и одна кнопка «Привязать» */
+  h+=tpc;
   h+='<div class="btns" style="margin-top:12px">'
-    +(t.review?'<button class="btn primary" data-act="ttkCreate" data-edit>Открыть для проверки</button>':(t.sameId&&t.loose?'<button class="btn primary" data-act="ttkCreateNew" data-edit>Создать отдельную карту</button><button class="btn" data-act="ttkCreate" data-edit>Обновить «'+esc(recLabel(S.recipes[t.sameId]))+'»</button>':t.sameId?'<button class="btn primary" data-act="ttkCreate" data-edit>Обновить расчёт</button><button class="btn" data-act="ttkCreateNew" data-edit>Создать как новый</button>':'<button class="btn primary" data-act="ttkCreate" data-edit>Создать расчёт</button>'))
+    +(tpc?'<button class="btn primary" data-act="ttkCreate" data-edit id="tpGo"'+(tpConflict(t.cloudId,t.forId)?' disabled':'')+'>Привязать</button>':t.review?'<button class="btn primary" data-act="ttkCreate" data-edit>Открыть для проверки</button>':(t.sameId&&t.loose?'<button class="btn primary" data-act="ttkCreateNew" data-edit>Создать отдельную карту</button><button class="btn" data-act="ttkCreate" data-edit>Обновить «'+esc(recLabel(S.recipes[t.sameId]))+'»</button>':t.sameId?'<button class="btn primary" data-act="ttkCreate" data-edit>Обновить расчёт</button><button class="btn" data-act="ttkCreateNew" data-edit>Создать как новый</button>':'<button class="btn primary" data-act="ttkCreate" data-edit>Создать расчёт</button>'))
     +(S.mode==='local'&&syLinked()&&!t.cloudId&&t.buf?'<button class="btn" data-act="syFSaveLoaded">'+(syAdmin()?'Положить файл в облако':'Отправить файл на проверку')+'</button>':'')
     +'<button class="btn" data-act="ttkCancel">Отмена</button></div>'+syMsgHtml('fload')+'</section>';
   return h;
@@ -777,6 +779,7 @@ function ttkAltPick(i,k){
 }
 function doTtkCreate(asNew){
   var t=S.ttk;if(!t)return;
+  if(t.cloudId&&t.forId&&!t.review&&!asNew){var cfl=tpConflict(t.cloudId,t.forId);if(cfl){flash(tpConflictText(cfl));return;}}
   var created={},rev=t.review||null,rows=t.rows.map(function(x){
     var id=x.ing;
     if(id==='__new__'){
@@ -822,8 +825,12 @@ function doTtkCreate(asNew){
   if(reg)nrd.reg=reg;
   if(old&&old.pt&&old.reg===reg)nrd.pt=old.pt;
   if(old)['sell','qty','aliases','op','cat','arch','ds','pf'].forEach(function(k){if(old[k]!==undefined)nrd[k]=old[k];});
-  if(t.cloudId&&!rev){var cf1=syFileById(t.cloudId);nrd.ttkf={id:t.cloudId,n:cf1?cf1.name:(t.file||''),num:String(t.number||''),at:Date.now(),by:t.forId?1:0};}
-  else if(old&&old.ttkf&&!t.cloudId)nrd.ttkf=null;
+  /* v105: номер документа — в ttk.docnum, если он отличается от номера карты (ttk.num из 1С); ручная привязка — ttk.file.
+     Карта, в которую загрузили другой документ (локальный файл или другой файл облака), привязку теряет: файл снова в «ТТК без блюда» */
+  var bind=!!(t.cloudId&&t.forId&&!rev),dn=String(t.number||'').trim().slice(0,20);
+  if(dn&&dn!==String(tf.num||'').trim())tf.docnum=dn;else delete tf.docnum;
+  if(bind)tf.file=String(t.cloudId).slice(0,80);
+  else if(tf.file&&tf.file!==t.cloudId)delete tf.file;
   S.recipes[rid]=normRecipe(nrd);
   if(t.cloudId&&!rev&&!layOn()&&!(S.recipes[rid].cat&&catById(S.recipes[rid].cat))){      /* папка — как у файла в облаке */
     var cf0=syFileById(t.cloudId),tt0=lyFileTitle(cf0),cid0=tt0?lyCatFor(tt0,true):'';
@@ -834,7 +841,10 @@ function doTtkCreate(asNew){
   if(rev)frStart(rev,rid,Object.keys(created).map(function(k){return created[k];}),ttkName(t),cmpId);
   renderAll();
   if(rev){frSnap();window.scrollTo(0,0);flash('Файл открыт для проверки: можно править и принять решение на плашке сверху');return;}
-  migRes('docx',{made:old?0:1,upd:old?1:0,skip:0,extra:'файл '+(t.file||t.name||'')});
+  var pd=migDb().res.docx;
+  migRes('docx',{made:old?0:1,upd:old?1:0,skip:0,extra:'файл '+(t.file||t.name||''),orph:pd&&pd.orph?pd.orph:undefined});
+  if(bind){var cfb=syFileById(t.cloudId);tpAfterBind(rid,t.cloudId,cfb?cfb.name:(t.file||''),dn);}
+  else tpReset();
   flash((old?'Расчёт обновлён':'Расчёт создан')+(reg?' для региона «'+regionName(reg)+'»':''));
 }
 function usedIn(iid){return Object.keys(S.recipes).filter(function(id){return S.recipes[id].rows.some(function(x){return x.ing===iid;});}).map(function(id){return S.recipes[id].name||'Без названия';});}

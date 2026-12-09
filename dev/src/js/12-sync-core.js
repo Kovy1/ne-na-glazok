@@ -42,13 +42,12 @@ function syRecClean(j){
   if(b.aliases)o.aliases=b.aliases;
   if(b.reg)o.reg=b.reg;
   if(b.pt)o.pt=b.pt;
-  if(j.ttkf&&typeof j.ttkf==='object'&&j.ttkf.id)o.ttkf={id:String(j.ttkf.id).slice(0,80),n:String(j.ttkf.n||'').slice(0,200),num:String(j.ttkf.num||'').slice(0,20),by:j.ttkf.by?1:0};      /* v104.1: из какого файла облака ТТК */
   if(j.nt)o.nt=1;      /* документа ТТК нет, состав из спецификации 1С: только признак, имя файла и дата остаются у загрузившего */
   return o;       // папка меню и «в архиве» — личное дело каждого, в общую базу не уходят (там остаются все ТТК, а меню у каждой столовой своё)
 }
 function syRecShared(ctx,id){
   var n=normRecipe(ctx.recipes[id]);
-  return syRecClean({name:n.name,output:n.output,ref:n.ref,ttk:n.ttk,sell:n.sell,ds:n.ds,aliases:n.aliases,reg:n.reg,pt:n.pt,pf:n.pf,nt:n.spec?1:0,ttkf:n.ttkf,
+  return syRecClean({name:n.name,output:n.output,ref:n.ref,ttk:n.ttk,sell:n.sell,ds:n.ds,aliases:n.aliases,reg:n.reg,pt:n.pt,pf:n.pf,nt:n.spec?1:0,
     rows:n.rows.map(function(x){
       var g=x.ing?ctx.ings[x.ing]:null;
       var q={ing:g?sySid(ctx,'ing',x.ing,false):'','in':g?g.name:'',net:x.net,share:x.share,gross:x.gross,tname:x.tname};
@@ -137,7 +136,7 @@ function syRecToLocal(ctx,j){
   var sidIdx=Object.create(null),nameIdx=Object.create(null),m=syMap(ctx,'ing');
   Object.keys(m).forEach(function(id){if(m[id].sid&&ctx.ings[id])sidIdx[m[id].sid]=id;});
   Object.keys(ctx.ings).forEach(function(id){var k=normKey(ctx.ings[id].name);if(k&&!nameIdx[k])nameIdx[k]=id;});
-  var nr=normRecipe({name:j.name,output:j.output,ref:j.ref,ttk:j.ttk,sell:j.sell,ds:j.ds,aliases:j.aliases,reg:j.reg,pt:j.pt,pf:j.pf,spec:j.nt?{}:null,ttkf:j.ttkf,
+  var nr=normRecipe({name:j.name,output:j.output,ref:j.ref,ttk:j.ttk,sell:j.sell,ds:j.ds,aliases:j.aliases,reg:j.reg,pt:j.pt,pf:j.pf,spec:j.nt?{}:null,
     rows:j.rows.map(function(x){
       var r={rid:uid(),ing:sidIdx[x.ing]||nameIdx[normKey(x['in'])]||'',net:x.net,share:x.share};
       if(x.gross!==undefined)r.gross=x.gross;
