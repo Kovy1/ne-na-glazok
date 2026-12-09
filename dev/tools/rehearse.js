@@ -30,6 +30,7 @@ const t0 = Date.now(), lap = () => Math.round((Date.now() - t0) / 1000) + ' с';
   await T.evaluate(() => kbzhuSpec.pub()); await T.waitForFunction(() => !Object.keys(kbzhuSpec.S.sy.del).length && Object.values(kbzhuSpec.S.sy.map.ing).filter(m => m.rev > 0).length > 0 && Object.values(kbzhuSpec.S.sy.map.rec).filter(m => m.rev > 0).length >= Object.keys(kbzhuSpec.S.recipes).length, null, { timeout: 300000 }); await sleep(1500);
   files.forEach(f => { const r = post({ op: 'upload', name: path.basename(f), b64: fs.readFileSync(f).toString('base64'), dir: '', reg: '' }); if (!r.ok) console.log('upload', path.basename(f), r.err || r.msg); });
   const b0 = BASE ? { note: 'карты взяты из копии общей базы, из облака не создавались' } : await bulk('new'); step('0. Копия базы', Object.assign({ cloudFiles: files.length, plan: b0 }, await N()));
+  if (!process.env.NOWIPE) {
   // 1. «Начать заново»: ТТК, цены, отчёты фудкоста; база сырья остаётся
   await T.evaluate(() => document.querySelector('#tabs [data-tab="sync"]').click()); await sleep(400); await T.click('[data-act="cabSeg"][data-s="sys"]'); await T.click('[data-act="wpOpen"]');
   const plan = await T.evaluate(() => kbzhuWipe.counts());
@@ -38,6 +39,7 @@ const t0 = Date.now(), lap = () => Math.round((Date.now() - t0) / 1000) + ' с';
   await T.fill('[data-act="wpWord"]', 'ОЧИСТИТЬ'); await T.click('[data-act="wpGo"]'); await T.waitForFunction(() => !kbzhuWipe.job(), null, { timeout: 600000 }); await sleep(800);
   const live = gs.gas.rows('Общая база').filter(r => String(r[6]) !== '{"_del":1}');
   step('1. Начать заново', Object.assign({ plan, check: chk, result: (await T.textContent('#wipeCard')).replace(/\s+/g, ' ').replace(/^.*?Удалено:/, 'Удалено:'), liveRec: live.filter(r => r[1] === 'rec').length, liveIng: live.filter(r => r[1] === 'ing').length }, await N()));
+  }
   // 2. спецификация 1С: все регионы, неразобранное сырьё создаётся новым (решения человека здесь не репетируются)
   const loadSpec = async () => {
     await T.setInputFiles('#specFile', SPEC); await T.waitForSelector('#specCard'); if (await T.$('[data-act="specReg"]')) await T.selectOption('[data-act="specReg"]', '');
@@ -47,6 +49,7 @@ const t0 = Date.now(), lap = () => Math.round((Date.now() - t0) / 1000) + ' с';
     await T.click('[data-act="specApply"]'); await sleep(1500); return Object.assign(pv, { applied: true, res: await T.evaluate(() => kbzhuMig.db().res.spec) });
   };
   const s1 = await loadSpec(); step('2. Блюда из спецификации', Object.assign(s1, await N()));
+  if (process.env.NOWIPE) { const X = await T.evaluate(() => { const s = kbzhuMig.sum(); return { noTtk: s.noTtk.length, dupNames: s.dupNames.length, dupNums: s.dupNums.length, sample: s.noTtk.slice(0, 12).map(id => kbzhuSpec.S.recipes[id].name) }; }); step('после спецификации', X); fs.writeFileSync(path.join(OUT, 'rehearsal.json'), JSON.stringify(R, null, 1)); await browser.close(); process.exit(0); }
   let S0 = await T.evaluate(() => { const s = kbzhuMig.sum(); return { dupNames: s.dupNames.length, dupNums: s.dupNums.length, noNum: s.noNum.length, noTtk: s.noTtk.length }; }); step('3. Дубли и без номера', S0);
   await T.evaluate(() => kbzhuSpec.pub()); await T.waitForFunction(() => Object.values(kbzhuSpec.S.sy.map.rec).filter(m => m.rev > 0).length >= Object.keys(kbzhuSpec.S.recipes).length - 1, null, { timeout: 300000 }).catch(() => {}); await sleep(1500);
   const b1 = await bulk('into'); step('4. ТТК .docx на карточки', Object.assign({ plan: b1, res: await T.evaluate(() => kbzhuMig.db().res.docx) }, await N()));
