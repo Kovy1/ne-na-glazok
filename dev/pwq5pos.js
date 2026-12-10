@@ -49,7 +49,7 @@ const { startGas } = require('./sync/gasserver'); const sleep = ms => new Promis
   const opts = await p.evaluate(c => [...document.querySelectorAll(c + ' .q5opt')].map(l => ({ k: l.querySelector('input').value, t: l.textContent.replace(/\s+/g, ' ').trim() })), card);
   const prices = opts.map(o => (/^([\d\s ]+,\d\d) ₽\/кг/.exec(o.t) || [])[1]).map(x => x && x.replace(/\s| /g, ''));
   ok(JSON.stringify(prices) === JSON.stringify(['284,34', '281,87', '250,02', '85,00']), 'варианты по порядку: 284,34 · 281,87 · 250,02 · 85,00 — ' + prices.join(' · '));
-  ok(/5 закупок в расчёте, закупка 03\.11 не входит/.test(opts[0].t) && opts[3].k === 'keep' && !opts.some(o => /рекоменд/i.test(o.t)), 'подписи: «5 закупок в расчёте, закупка 03.11 не входит»; «оставить» последним; рекомендуемых нет');
+  ok(/5 закупок в расчёте, 27,4 кг, закупка 03\.11 не входит/.test(opts[0].t) && opts[3].k === 'keep' && !opts.some(o => /рекоменд/i.test(o.t)), 'подписи: «5 закупок в расчёте, 27,4 кг, закупка 03.11 не входит» (v109: основание по правилу); «оставить» последним; рекомендуемых нет');
   // 4. предпросмотр
   await p.check(card + ' input[value="rest"]'); await p.waitForTimeout(80);
   const pv = await T(card + ' .q5conseq'); const nCards = +((/Затрагиваются карты блюд: (\d+)/.exec(pv) || [])[1] || 0);
