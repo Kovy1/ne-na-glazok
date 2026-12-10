@@ -84,6 +84,11 @@ function onClick(e){
       if(!r)break;if(r.ttk)delete r.ttk.dish;queueSave('recipes',S.active);renderAll();break;
     case'pfOpen':
       if(b.getAttribute('data-id')&&S.recipes[b.getAttribute('data-id')])rvShow(b.getAttribute('data-id'));break;
+    case'rowHl':
+      if(!r)break;
+      var hrow=r.rows.filter(function(x){return x.rid===b.closest('[data-rid]').getAttribute('data-rid');})[0];if(!hrow)break;
+      if(hrow.hl)delete hrow.hl;else hrow.hl=true;
+      queueSave('recipes',S.active);renderAll();break;
     case'altAdd':case'altDel':
       if(!r)break;
       var arow=r.rows.filter(function(x){return x.rid===b.closest('[data-rid]').getAttribute('data-rid');})[0];if(!arow)break;

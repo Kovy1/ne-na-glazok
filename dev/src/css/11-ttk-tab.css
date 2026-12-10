@@ -110,3 +110,5 @@ p.cmsg.bkst{margin:0 0 10px}
 .mrow.inc [data-out="cost"]{color:var(--warn)}
 .mrow .inc-mark{font-size:11px;color:var(--warn);margin-left:3px;cursor:help}
 .mrow.below input[data-act="mMk"],.mrow.below input[data-act="mMg"]{color:var(--bad);border-color:var(--bad)}
+
+.trw.thl input.nm,.trw.thl input.num{font-weight:700}

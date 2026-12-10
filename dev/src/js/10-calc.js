@@ -264,6 +264,7 @@ function normRecipe(d){
       /* для генерации ТТК: брутто и название сырья так, как оно записано в карте */
       if(nn(x.gross)!==null)o.gross=num(x.gross);
       if(x.tname)o.tname=String(x.tname).slice(0,200);
+      if(x.hl===true)o.hl=true;                     /* строка выделена в карте (жирным): «Итого яичной смеси» и т. п. */
       if(x.skip===true&&!o.ing)o.skip=true;        /* «Пропустить»: строка остаётся в карте, но в расчёт не входит */
       if(!x.pf&&!x.pfs){var al=normAlts(x.alts);if(al.length)o.alts=al;}
       if(x.pf&&!o.ing)o.pf=String(x.pf).slice(0,60);       /* полуфабрикат: ссылка на другую ТТК */
@@ -334,6 +335,7 @@ function altSubHtml(x){
       +'<button class="x" data-act="altDel" data-edit data-k="'+k+'" aria-label="Убрать вариант «Или»" title="Убрать вариант">×</button></div>';
   });
   if((x.alts||[]).length<6)h+='<button type="button" class="tlink" data-act="altAdd" data-edit title="Запасная замена этого сырья на случай, если его нет: в карте появится строка «Или …», в расчёт она не входит">+ или</button>';
+  h+=' <button type="button" class="tlink" data-act="rowHl" data-edit aria-pressed="'+(x.hl?'true':'false')+'" title="Выделить строку жирным в карте, например «Итого яичной смеси». Строка «Пропустить» при выделении печатается без номера">'+(x.hl?'снять выделение':'выделить')+'</button>';
   return h+'</div>';
 }
 function pfSubHtml(x){
@@ -515,8 +517,9 @@ function ttkDocXml(m){
     dRow([dCell(W[0],'',{vm:'cont'}),dCell(W[1],'',{vm:'cont'}),dCell(W[2]+W[3],dCtr('на 1 порцию '+dnum(m.out,2)+'гр.',true),{span:2}),dCell(W[4]+W[5],dCtr('на 10 порций',true),{span:2})],{header:true}),
     dRow([dCell(W[0],'',{vm:'cont'}),dCell(W[1],'',{vm:'cont'}),dCell(W[2],dCtr('Брутто, гр.',true)),dCell(W[3],dCtr('Нетто, гр.',true)),dCell(W[4],dCtr('Брутто, гр.',true)),dCell(W[5],dCtr('Нетто, гр.',true))],{header:true})
   ];
-  function dataRow(n,name,gross,net){
-    return dRow([dCell(W[0],dCtr(n)),dCell(W[1],dPara([{t:name}])),dCell(W[2],dCtr(gross===null?'':dnum(gross))),dCell(W[3],dCtr(net===null?'':dnum(net))),dCell(W[4],dCtr(gross===null?'':dnum(gross*10))),dCell(W[5],dCtr(net===null?'':dnum(net*10)))]);
+  function dataRow(n,name,gross,net,bd){
+    bd=!!bd;
+    return dRow([dCell(W[0],dCtr(n,bd)),dCell(W[1],dPara([{t:name,b:bd}])),dCell(W[2],dCtr(gross===null?'':dnum(gross),bd)),dCell(W[3],dCtr(net===null?'':dnum(net),bd)),dCell(W[4],dCtr(gross===null?'':dnum(gross*10),bd)),dCell(W[5],dCtr(net===null?'':dnum(net*10),bd))]);
   }
   function sumRow(name,net){
     var has=net!==null&&net!==undefined&&isFinite(net);
@@ -534,7 +537,7 @@ function ttkDocXml(m){
   }
   var num=0;
   items.forEach(function(it){
-    if(it.t==='row'){num++;rows.push(dataRow(String(num),it.name,it.gross,it.net));}
+    if(it.t==='row'){if(it.nonum)rows.push(dataRow('',it.name,it.gross,it.net,it.b));else{num++;rows.push(dataRow(String(num),it.name,it.gross,it.net,it.b));}}
     else if(it.t==='alt')rows.push(dataRow('',it.name,it.gross,it.net));
     else if(it.t==='hdr')rows.push(hdrRow(it.name));
     else rows.push(sumRow(it.name||'Итого:',it.mass));

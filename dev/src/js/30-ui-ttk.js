@@ -163,8 +163,8 @@ function ttkItems(r){
   put(0);
   list.forEach(function(x,i){
     if(x.pf)expand(x,x.net,[r]);
-    else if(x.skip&&!x.ing&&!(x.net>0))items.push({t:'row',name:ttkRowName(x),gross:null,net:null});       /* без количества: пустые ячейки, не «0» */
-    else items.push({t:'row',name:ttkRowName(x),gross:grossOf(x),net:x.net});
+    else if(x.skip&&!x.ing&&!(x.net>0))items.push({t:'row',name:ttkRowName(x),gross:null,net:null,b:!!x.hl,nonum:!!x.hl});       /* без количества: пустые ячейки, не «0» */
+    else items.push({t:'row',name:ttkRowName(x),gross:grossOf(x),net:x.net,b:!!x.hl,nonum:!!(x.hl&&x.skip&&!x.ing)});      /* выделенная строка «Пропустить» — итог или заголовок: жирная, без номера */
     if(!x.pf)normAlts(x.alts).forEach(function(a){items.push({t:'alt',name:'Или '+a.name,gross:(a.gross===undefined?null:a.gross),net:(a.net===undefined?null:a.net)});});
     put(i+1);
   });
@@ -263,7 +263,7 @@ function viewTtkDoc(r){
   var inl={},kc=NOPRICE?null:ttkCosts(r);list.forEach(function(x,i){inl[x.rid]=i+1;});
   r.rows.forEach(function(x,i){
     var ing=S.ings[x.ing],pq=pfRec(x),nm=x.pf?(pq?pfTitle(pq):''):(x.tname||(ing?ing.name:'')),gd=grossDefault(x),no=inl[x.rid],ri=esc(x.rid),cx=kc?kc.by[x.rid]:null;
-    h+='<div class="trw'+(NOPRICE?'':' cst')+hlCls(x.rid)+'" data-rid="'+ri+'" data-inl="'+(no?1:0)+'"><span class="n">'+(no||'·')+'</span>'
+    h+='<div class="trw'+(NOPRICE?'':' cst')+(x.hl?' thl':'')+hlCls(x.rid)+'" data-rid="'+ri+'" data-inl="'+(no?1:0)+'"><span class="n">'+(no||'·')+'</span>'
       +pickerHtml('rowIng','r:'+ri+':ing',(x.skip&&!x.ing)?'__skip__':(x.pf?'pf:'+x.pf:x.ing),'Сырьё из базы, строка '+(i+1),S.pfOnly===x.rid?'Выберите полуфабрикат (ТТК)':'Начните вводить название сырья','create'+(S.pfOnly===x.rid?'|pfonly':''),'sel')
       +'<input class="nm" data-act="tName" data-edit data-fk="tn:'+ri+'" aria-label="Название в ТТК, строка '+(i+1)+'" autocomplete="off" value="'+esc(nm)+'" placeholder="'+esc(ing?ing.name:'Название')+'"'+(x.pf?' readonly tabindex="-1" title="Название берётся из карты полуфабриката"':'')+'>'
       +'<label class="cell gr" data-label="Брутто, г"><input class="num" inputmode="decimal" data-act="tGross" data-edit data-fk="tg:'+ri+'" aria-label="Брутто, г, строка '+(i+1)+'" autocomplete="off" value="'+((x.gross!==undefined&&x.gross!==null)?toInput(x.gross):'')+'" placeholder="'+toInput(r1g(gd))+'"'+(x.pf?' readonly tabindex="-1"':'')+' title="Масса до обработки: по ней считается себестоимость. Пусто — по проценту потерь из базы сырья."></label>'

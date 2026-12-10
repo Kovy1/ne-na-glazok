@@ -33,7 +33,7 @@ function tvBodyHtml(r,n){
     +rows.map(function(x){
       if(x.t==='hdr')return'<tr class="tvh"><td colspan="3">'+esc(x.name)+'</td></tr>';
       if(x.t==='sum')return'<tr class="tvs"><td>'+esc(x.name||'Итого')+'</td><td></td><td class="num">'+tvQty(x.mass,n)+'</td></tr>';
-      return'<tr'+(x.t==='alt'?' class="tva"':'')+'><td>'+esc(x.name)+'</td><td class="num">'+tvQty(x.gross,n)+'</td><td class="num">'+tvQty(x.net,n)+'</td></tr>';
+      return'<tr'+(x.t==='alt'?' class="tva"':(x.b?' class="tvs"':''))+'><td>'+esc(x.name)+'</td><td class="num">'+tvQty(x.gross,n)+'</td><td class="num">'+tvQty(x.net,n)+'</td></tr>';
     }).join('')+'</tbody></table></div>';
   if(n!==1)h+='<p class="hint">Пересчёт только для просмотра: рецептура в карте не меняется. Закладка округляется до 0,1 г.</p>';
   var t42=ttkTech(r,tvOwn(r,'t42')).trim();

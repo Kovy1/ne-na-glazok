@@ -32,6 +32,7 @@ function syRecClean(j){
       if(nn(x.gross)!==null)q.gross=num(x.gross);
       if(x.tname)q.tname=String(x.tname).slice(0,200);
       if(x.skip===true&&!q.ing)q.skip=true;
+      if(x.hl===true)q.hl=true;
       if(!x.pf){var al=normAlts(x.alts);if(al.length)q.alts=al;}
       if(x.pf&&!q.ing){q.pf=String(x.pf).slice(0,60);if(x.pfn)q.pfn=String(x.pfn).slice(0,200);}      /* полуфабрикат: sid карты в общей базе и её название на случай, если sid не найдётся */
       return q;
@@ -52,6 +53,7 @@ function syRecShared(ctx,id){
       var g=x.ing?ctx.ings[x.ing]:null;
       var q={ing:g?sySid(ctx,'ing',x.ing,false):'','in':g?g.name:'',net:x.net,share:x.share,gross:x.gross,tname:x.tname};
       if(x.skip&&!x.ing)q.skip=true;
+      if(x.hl)q.hl=true;
       if(x.alts&&x.alts.length)q.alts=x.alts;
       if(x.pf&&ctx.recipes[x.pf]){q.pf=sySid(ctx,'rec',x.pf,false);q.pfn=ctx.recipes[x.pf].name;}
       else if(x.pfs){q.pf=x.pfs;if(x.pfn)q.pfn=x.pfn;}
@@ -142,6 +144,7 @@ function syRecToLocal(ctx,j){
       if(x.gross!==undefined)r.gross=x.gross;
       if(x.tname)r.tname=x.tname;
       if(x.skip&&!r.ing)r.skip=true;
+      if(x.hl)r.hl=true;
       if(x.alts)r.alts=x.alts;
       if(x.pf&&!r.ing){      /* полуфабрикат: своя карта по sid, затем по названию; нет такой — ссылка ждёт загрузки карты (pfs) */
         var pid=rsid[x.pf]||rname[normKey(x.pfn||'')]||'';
