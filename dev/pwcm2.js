@@ -106,7 +106,7 @@ const SHOTS = process.env.CM_SHOTS || '';
   ok(await toastWait(Au, /^Отправлено/), 'после отправки — «Отправлено»');
   ok(await until(Au, () => kbzhuCm.db().out.length === 0 && kbzhuCm.threads().list.some(t => /^pend:/.test(t.obj))), 'замечание к черновику в общей базе');
   await closeP(Au);
-  await go(Au, 'base', { bsub: 'price', pview: 'q5' });
+  await go(Au, 'base', { bsub: 'price', pview: 'q5' }); await Au.waitForSelector('#q5View [data-act="q5Rows"]'); await Au.click('#q5View [data-act="q5Rows"]');      /* v107 */
   ok(await until(Au, () => !!document.querySelector('#q5View tr.q5row .cmico.row')), 'в строке карантина у аудита отдельная иконка обсуждения');
   await go(Au, 'base', { bsub: 'price', pview: 'jr' });
   ok(await until(Au, () => !!document.querySelector('#q5Jr .cmico.row')), 'в журнале у аудита та же иконка');
@@ -127,7 +127,7 @@ const SHOTS = process.env.CM_SHOTS || '';
 
   // ---------- 4. финансы: цена — да, черновик и ТТК — нет ----------
   ok(await until(Fi, () => kbzhuCm.threads().list.length === 1 && /^gen:/.test(kbzhuCm.threads().list[0].obj), null, 25000), 'финансы видят общее замечание по ценам, черновик — нет');
-  await go(Fi, 'base', { pview: 'q5' });
+  await go(Fi, 'base', { pview: 'q5' }); await Fi.waitForSelector('#q5View [data-act="q5Rows"]'); await Fi.click('#q5View [data-act="q5Rows"]');      /* v107 */
   ok(await until(Fi, () => !!document.querySelector('#q5View tr.q5row .cmico.row')), 'у финансов в строке цены есть иконка обсуждения');
   await Fi.click('#q5View tr.q5row .cmico'); await Fi.waitForSelector('#cmTxt');
   await Fi.fill('#cmTxt', 'Соус по 373,94 — это кг? Уточните у поставщика.'); await Fi.check('#cmNeed'); await Fi.click('#cmPanel [data-cm="send"]');

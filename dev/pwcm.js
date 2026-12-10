@@ -161,6 +161,7 @@ const SHOTS = process.env.CM_SHOTS || '';
 
   // ---------- 6. к строке цены и к черновику ----------
   await go(Au, 'base', { bsub: 'price', pview: 'q5' }); await Au.evaluate(() => { kbzhuCm.state().open = false; kbzhuC1.render(); });
+  await Au.click('#q5View [data-act="q5Rows"]');      /* v107: построчная таблица — по «Показать все строки» */
   await Au.click('#q5View tr.q5row .cmico'); await Au.waitForSelector('#cmTxt');
   await Au.click('#cmPanel [data-cm="type"][data-k="n"]'); await Au.fill('#cmTxt', 'Цена за кг или за грамм? Проверьте единицу.'); await Au.click('#cmPanel [data-cm="send"]');
   await go(Au, 'sync', { cabSeg: 'review' }); await Au.evaluate(() => { kbzhuCm.state().open = false; kbzhuC1.render(); });

@@ -7,7 +7,15 @@ run(async () => {
   X.up('595', 'Винегрет с сельдью', 150, [['Свекла', 60], ['Сельдь', 40]]); await X.files();
   const v = await X.find('Винегрет'), fid = await X.fid('№595'); await X.bindFromCard(v, 'винегрет');
   await T.evaluate(() => { const s = kbzhuSpec.S; s.migOpen = true; s.tab = 'sync'; }); await T.evaluate(() => document.querySelector('#tabs [data-tab="sync"]').click()); await X.sleep(300);
-  await T.waitForSelector('#migDupNums summary'); await T.click('#migDupNums summary'); await T.click('#migDupNums [data-act="dupSet"]'); await X.sleep(500);
+  await T.waitForSelector('#migDupNums summary');
+  /* вкладка «Синхронизация» дорисовывается асинхронно: поздняя перерисовка рисует список «Повтор номера ТТК» закрытым, и кнопка
+     внутри скрыта (так тест падал по таймауту клика). Открываем список, пока он не откроется, и повторяем клик, если его снова закрыли. */
+  const dupOpen = () => T.evaluate(() => { const d = document.querySelector('#migDupNums'); return !!(d && d.open); });
+  for (let k = 0; ; k++) {
+    for (let j = 0; j < 10 && !(await dupOpen()); j++) { await T.click('#migDupNums summary'); await X.sleep(300); }
+    try { await T.click('#migDupNums [data-act="dupSet"]', { timeout: 3000 }); break; } catch (e) { if (k >= 4) throw e; }
+  }
+  await X.sleep(500);
   const p = await X.find('Картофель'), q = await X.find('Свинина');
   const want = async P => P.evaluate(([a, b, c]) => { const R = kbzhuSpec.S.recipes, f = n => Object.keys(R).find(i => R[i].name === n); const ra = R[f(a)], rb = R[f(b)], rc = R[f(c)]; return [ra.ttk.file, ra.ttk.docnum, ra.ttk.num, !!rb.ttk.dupsame, !!rc.ttk.dupsame]; },
     [(await X.rec(v)).name, (await X.rec(p)).name, (await X.rec(q)).name]);

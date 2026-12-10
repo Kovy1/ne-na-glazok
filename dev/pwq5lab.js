@@ -26,7 +26,7 @@ const { chromium } = require(process.env.PW_MODULE || 'playwright'); const path 
     const s = S.fc.sel; s.objs = [OBJ]; s.obj = sl; s.objName = OBJ; s.from = '2026-11-01'; s.to = '2026-11-30';
   }, [OCT, NOV, OBJ]);
   await p.evaluate(() => { const S = kbzhuC1.S; S.tab = 'base'; S.bsub = 'price'; S.pview = 'q5'; kbzhuC1.render(); });
-  await p.waitForSelector('#q5View');
+  await p.waitForSelector('#q5View'); await p.click('#q5View [data-act="q5Rows"]');      /* v107: построчная таблица — по «Показать все строки» */
   const ppk = id => p.evaluate(id => kbzhuC1.ppk(id), id);
   const rowsDom = () => p.evaluate(() => [...document.querySelectorAll('#q5View tr.q5row')].map(tr => [...tr.children].map(td => td.textContent.replace(/\s+/g, ' ').trim())));
   const rows = () => p.evaluate(() => kbzhuQ5.rows().filter(x => x.v.nm === 'Перец болгарский зеленый').map(x => ({ d: x.v.d, s: x.s.s, pk: x.pk, qr: x.qr.map(q => q.k), ref: x.ref, refHow: x.refHow, stale: x.qr.some(q => q.stale), t: x.qr.map(q => q.t).join('; ') })));

@@ -60,7 +60,7 @@ const { chromium } = require(process.env.PW_MODULE || 'playwright'); const path 
   let F = await calc(); ok(F.sauce === 0 && F.pep === 0 && F.zuc === 1556 && F.fil === 121966, 'фудкост: соус и перец не в расчёте, кабачок без 330 (1 556 ₽), филе полностью');
   // экран
   await p.evaluate(() => { const S = kbzhuC1.S; S.tab = 'base'; S.bsub = 'price'; S.pview = 'q5'; kbzhuC1.render(); });
-  await p.waitForSelector('#q5View');
+  await p.waitForSelector('#q5View'); await p.click('#q5View [data-act="q5Rows"]');      /* v107: построчная таблица — по «Показать все строки» */
   let t = await T('#q5View .q5t');
   ok(/В карантине\s*15 436 ₽\s*11 строк · 8 поз\. · не в расчёте/.test(t) && /Подтверждено\s*0 ₽/.test(t) && /Отклонено/.test(t), 'счётчики: в карантине 11 строк, 8 позиций, 15 436 ₽; подтверждено, отклонено, исправлено');
   t = await T('#q5View .q5cfg');

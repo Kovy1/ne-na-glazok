@@ -60,7 +60,7 @@ const SHOTS = process.env.Q5S_SHOTS || '';
   const st = (p, id) => p.evaluate(id => { const x = kbzhuQ5.find(id); return x ? { s: x.s.s, by: x.s.e ? x.s.e.by : '', dev: x.s.e ? x.s.e.dev || '' : '', pend: !!x.s.pend, cf: x.s.s === 'cf' ? x.s.e.cf.map(a => a.by + '|' + a.v.s + '|' + a.id) : null } : null; }, id);
   const eff = (p, ing) => p.evaluate(ing => { const o = kbzhuQ5.info(ing); return o ? o.eff : 'raw'; }, ing);
   const T = (p, s) => p.evaluate(s => { const e = document.querySelector(s); return e ? e.textContent.replace(/[   ]/g, ' ').replace(/\s+/g, ' ').trim() : ''; }, s);
-  const view = async (p, v) => { await p.evaluate(v => kbzhuQ5.view(v), v); await p.waitForSelector(v === 'jr' ? '#q5Jr' : '#q5View'); await sleep(150); };
+  const view = async (p, v) => { await p.evaluate(v => kbzhuQ5.view(v), v); await p.waitForSelector(v === 'jr' ? '#q5Jr' : '#q5View'); if (v === 'q5' && await p.$('#q5View [data-act="q5Rows"]')) await p.click('#q5View [data-act="q5Rows"]'); await sleep(150); };      /* v107: построчная таблица — по «Показать все строки» */
   const shot = async (p, f, sel) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true });
     await p.setViewportSize({ width: 2000, height: 1100 });
     await p.evaluate(sel => { const e = document.querySelector(sel); if (e) { e.style.width = '1950px'; e.querySelectorAll('.scroll').forEach(s => s.style.overflow = 'visible'); }
