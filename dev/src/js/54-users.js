@@ -50,7 +50,7 @@ function usAdd(){
 }
 function usCopyText(){
   var m=S.sy.us.made,i=S.sy.info||{},link=Number(i.pga)>0?appLink():(S.sy.cfg.ptr||'');
-  return'Вход в калькулятор «Не на глазок»'+(link?'\nСсылка: '+link:'')+'\nЛогин (ФИО): '+m.name+'\nКод: '+m.code+(m.own?'\nПри первом входе калькулятор предложит придумать свой код.':'');
+  return'Вход в калькулятор «Efficio»'+(link?'\nСсылка: '+link:'')+'\nЛогин (ФИО): '+m.name+'\nКод: '+m.code+(m.own?'\nПри первом входе калькулятор предложит придумать свой код.':'');
 }
 /* ---------- регионы пользователей и общих кодов (версия 26) ---------- */
 function usRgSaved(k){

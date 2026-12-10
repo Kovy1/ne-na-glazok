@@ -89,7 +89,7 @@ function dqCsv(){
     var r=x.id&&S.recipes[x.id];
     L.push([t[1],x.ing?x.cur:x.name,r?ttkVal(r,'num'):'',r?dqRegName(r):'',x.field,x.cur,x.prop,x.why].map(q).join(';'));
   });});
-  exportFile('﻿'+L.join('\r\n'),'Не на глазок — отчёт по данным'+(dqAll()?' (все регионы)':'')+' '+new Date().toISOString().slice(0,10)+'.csv');
+  exportFile('﻿'+L.join('\r\n'),'Efficio — отчёт по данным'+(dqAll()?' (все регионы)':'')+' '+new Date().toISOString().slice(0,10)+'.csv');
 }
 function dqClick(act,b){
   switch(act){

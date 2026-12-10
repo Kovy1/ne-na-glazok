@@ -162,7 +162,7 @@ function q5Push(k){
       var D=q5sDb(),why=q5Why(e);
       D.perr={code:e&&e.code||'',err:e&&e.err||'',msg:why,rid:e&&e.rid||'',at:Date.now(),n:chunks[j].length};
       D.plog=(D.plog||[]).concat([{at:Date.now(),rid:D.perr.rid,ok:0,msg:why,ms:Date.now()-t0}]).slice(-10);q5sSave();
-      try{console.warn('Не на глазок: запись решений не подтверждена — запрос '+D.perr.rid+': '+why);}catch(x){}
+      try{console.warn('Efficio: запись решений не подтверждена — запрос '+D.perr.rid+': '+why);}catch(x){}
       throw e;
     });
   };

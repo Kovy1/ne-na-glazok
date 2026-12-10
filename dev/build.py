@@ -72,6 +72,6 @@ boot=(TEST_PRE+'window.KBZHU_TEST_PROD='+json.dumps(testprod)+';' if test else '
 outf='out/Не_на_глазок_ТЕСТ.html' if test else 'out/КБЖУ_калькулятор_автономный.html'
 html2=html.replace('<script>','<script>'+boot+'</script>\n<script>',1)
 if test:
-    html2=html2.replace('<title>Не на глазок</title>','<title>ТЕСТ · Не на глазок</title>',1)
+    html2=html2.replace('<title>Efficio</title>','<title>ТЕСТ · Efficio</title>',1)
 open(outf,'w',encoding='utf-8').write(html2)
 print(len(ings),len(recs),'ptr' if ptr else '','url' if url else '','prices-stripped' if ((ptr or url) and not keep) else '')

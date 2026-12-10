@@ -66,13 +66,13 @@ function wpBackupObj(){
   return d;
 }
 function wpBackup(){
-  exportFile(JSON.stringify(wpBackupObj()),'Не на глазок — копия перед очисткой '+new Date().toISOString().slice(0,10)+'.json');
+  exportFile(JSON.stringify(wpBackupObj()),'Efficio — копия перед очисткой '+new Date().toISOString().slice(0,10)+'.json');
 }
 /* 2.4: проверка копии — файл читается, числа совпадают с текущими */
 function wpVerifyText(t){
   var d,n=wpCounts(),bad=[],w=wpS();
   try{d=JSON.parse(t);}catch(e){return{ok:false,t:'Файл не читается: это не копия .json'};}
-  if(!d||d.kind!=='ne-na-glazok-backup'||!d.recipes||!d.ings)return{ok:false,t:'Это не копия данных «Не на глазок»'};
+  if(!d||d.kind!=='ne-na-glazok-backup'||!d.recipes||!d.ings)return{ok:false,t:'Это не копия данных «Efficio»'};
   function cmp(nm,a,b){if(a!==b)bad.push(nm+': в копии '+a+', сейчас '+b);}
   cmp('карт',Object.keys(d.recipes).length,n.rec);
   cmp('позиций сырья',Object.keys(d.ings).length,n.ing);

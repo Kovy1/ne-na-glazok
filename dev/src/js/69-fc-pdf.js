@@ -137,7 +137,7 @@ function fcPdfBuild(m){
   });
   objs[0]='<< /Type /Catalog /Pages 2 0 R >>';
   objs[1]='<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+kids.length+' >>';
-  var info=add('<< /Title <'+utf16hex(m.title+': '+m.obj+', '+m.period+', версия '+m.ver)+'> /Subject <'+utf16hex(m.modeName+', состояние на '+m.stDate)+'> /Producer <'+utf16hex('Не на глазок')+'> >>');
+  var info=add('<< /Title <'+utf16hex(m.title+': '+m.obj+', '+m.period+', версия '+m.ver)+'> /Subject <'+utf16hex(m.modeName+', состояние на '+m.stDate)+'> /Producer <'+utf16hex('Efficio')+'> >>');
   function push(u8){chunks.push(u8);off+=u8.length;}
   push(new Uint8Array([37,80,68,70,45,49,46,52,10,37,226,227,207,211,10]));        /* %PDF-1.4 и метка двоичного файла */
   for(i=0;i<objs.length;i++){

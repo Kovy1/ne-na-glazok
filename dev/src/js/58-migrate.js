@@ -175,7 +175,7 @@ function migTotalHtml(S0){
 }
 function migCsvText(S0){
   function c(v){v=String(v==null?'':v);return/[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
-  var L=['Итог миграции «Не на глазок»;'+c(new Date(S0.at).toLocaleString('ru-RU')),'Показатель;Значение'];
+  var L=['Итог миграции «Efficio»;'+c(new Date(S0.at).toLocaleString('ru-RU')),'Показатель;Значение'];
   migRows(S0).forEach(function(r){L.push(c(r[0])+';'+c(r[1]));});
   migLists(S0).forEach(function(l){L.push('');L.push(c(l[0])+' ('+l[1].length+')');l[1].forEach(function(t){L.push(';'+c(t));});});
   return'﻿'+L.join('\r\n');

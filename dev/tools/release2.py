@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Проверка релизной сборки против текущего main: seed и URL/PTR совпадают, есть KBZHU_RELEASE=1, в boot-скрипте нет тестовой обвязки,
-doctype и title «Не на глазок». Копирует сборку в <выход> и печатает 'build <KBZHU_BUILD> <sha1[:10]>'. Запуск: release2.py <mainprev> <сборка> <выход>"""
+doctype и title «Efficio». Копирует сборку в <выход> и печатает 'build <KBZHU_BUILD> <sha1[:10]>'. Запуск: release2.py <mainprev> <сборка> <выход>"""
 import json, sys, hashlib, re, shutil
 prev, built, out = sys.argv[1:4]
 a = open(prev, encoding='utf-8').read(); b = open(built, encoding='utf-8').read()
@@ -17,7 +17,7 @@ assert 'KBZHU_TEST' not in boot and '__realLS' not in boot, 'тестовая о
 assert 'KBZHU_TEST=1' not in b and 'window.__realLS=real' not in b, 'тестовая обвязка в файле'
 assert b.lstrip().lower().startswith('<!doctype html'), 'нет doctype'
 t = re.search(r'<title>(.*?)</title>', b).group(1)
-assert t == 'Не на глазок', 'title: ' + t
+assert t == 'Efficio', 'title: ' + t
 bn = re.search(r'window\.KBZHU_BUILD=(\d+);', b).group(1)
 shutil.copy(built, out)
 print('build', bn, hashlib.sha1(open(out, 'rb').read()).hexdigest()[:10])

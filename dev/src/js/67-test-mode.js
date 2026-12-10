@@ -10,7 +10,7 @@ function testLoadFile(file){
     var r,plan,bad;
     if(err){flash('Не удалось прочитать файл');return;}
     r=bkCheck(text);
-    if(!r.ok){flash('Это не файл с данными «Не на глазок»: '+String(r.msg||'').replace(/Копия на Диске /,'')); return;}
+    if(!r.ok){flash('Это не файл с данными «Efficio»: '+String(r.msg||'').replace(/Копия на Диске /,'')); return;}
     var nc=bkCounts(r.snap);
     if(!window.confirm('Заменить тестовые данные данными из файла (сырьё: '+nc.ings+', ТТК: '+nc.recipes+')? Тестовые данные будут заменены, рабочие не затрагиваются, прежние тестовые можно вернуть кнопкой «Вернуть прежние данные браузера».'))return;
     delete r.snap.sync;       /* связи с общей базой и подключение в тест не переносятся */
