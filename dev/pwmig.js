@@ -43,7 +43,7 @@ const SRC = process.argv[2] || 'kbzhu.html', errs = [], sleep = ms => new Promis
   const [dl] = await Promise.all([T.waitForEvent('download'), T.click('[data-act="migCsv"]')]); const csv = fs.readFileSync(await dl.path(), 'utf8').replace(/^﻿/, '').split('\r\n');
   scr.forEach(([k, v], i) => assert.strictEqual(csv[2 + i], k + ';' + v));
   assert.ok(csv.includes('Без ТТК (2)') && csv.includes('Без номера ТТК (1)'), csv.join('|'));
-  fs.copyFileSync(await dl.path(), '/tmp/shots4/Итог миграции.csv');
+  fs.mkdirSync('/tmp/shots4', { recursive: true }); fs.copyFileSync(await dl.path(), '/tmp/shots4/Итог миграции.csv');      /* каталог создаёт сам тест */
   console.log('4 OK: отчёт CSV: ' + scr.length + ' строк совпадают с экраном, списки проблемных позиций на месте');
   const log0 = gs.gas.rows('Журнал').filter(r => r[2] === 'миграция завершена').length; assert.strictEqual(log0, 0);
   await T.click('[data-act="migLog"]'); await T.waitForSelector('#migDone', { timeout: 30000 }).catch(async e => { console.log('MSG', await T.evaluate(() => [document.querySelector('#migMsg') && document.querySelector('#migMsg').textContent, JSON.stringify(kbzhuSpec.S.sy.info)])); throw e; });
