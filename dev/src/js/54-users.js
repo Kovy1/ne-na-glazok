@@ -2,9 +2,9 @@
 function usRoleOpts(sel){return['editor','finance','viewer','admin'].map(function(r){return'<option value="'+r+'"'+(sel===r?' selected':'')+'>'+esc(syRoleName(r))+'</option>';}).join('');}
 function usReload(){
   var u=S.sy.us;
-  if(u.busy)return Promise.resolve();
-  u.busy=true;u.err='';
-  return syGet({a:'users'}).then(function(d){u.list=d.users||[];u.shared=d.shared||null;u.regions=d.regions||[];u.rg={};},function(e){u.err=syErrText(e);}).then(function(){u.busy=false;scheduleRender();});
+  if(u.busy)return u.pr||Promise.resolve();
+  u.busy=true;      /* v108: обновление списка не стирает ошибку операции («Такой пользователь уже есть» и т. п.) — только свою прежнюю */
+  return u.pr=syGet({a:'users'}).then(function(d){u.list=d.users||[];u.shared=d.shared||null;u.regions=d.regions||[];u.rg={};if(u.errR){u.err='';u.errR=0;}},function(e){u.err=syErrText(e);u.errR=1;}).then(function(){u.busy=false;u.pr=null;scheduleRender();});
 }
 function usStTxt(x){return x.st==='новый'?'ждёт первого входа':(x.st==='отключён'?'отключён':'активен');}
 function syUsrHtml(){
@@ -36,9 +36,11 @@ function syUsrHtml(){
 }
 function usOp(op,extra,okMsg){
   var u=S.sy.us;
-  if(u.busy)return Promise.resolve();
-  u.busy=true;u.err='';scheduleRender();
-  return syPost(op,extra).then(function(r){u.busy=false;if(okMsg)flash(okMsg);return r;},function(e){u.busy=false;u.err=syErrText(e);scheduleRender();return null;}).then(function(r){return usReload().then(function(){return r;});});
+  /* v108: пока идёт другая операция или обновление списка (его запускают и другие экраны, кнопка при этом выглядит доступной),
+     действие не теряется молча, а выполняется после неё */
+  if(u.busy)return(u.pr||Promise.resolve()).then(function(){return usOp(op,extra,okMsg);});
+  u.busy=true;u.err='';u.errR=0;scheduleRender();
+  return u.pr=syPost(op,extra).then(function(r){u.busy=false;if(okMsg)flash(okMsg);return r;},function(e){u.busy=false;u.err=syErrText(e);scheduleRender();return null;}).then(function(r){return usReload().then(function(){return r;});});
 }
 function usAdd(){
   var u=S.sy.us,f=u.f,el=$('#us-name');
