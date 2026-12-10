@@ -7,7 +7,14 @@ var BULK_PAR=4;                       /* файлов читается одно�
 function bulkShow(){return S.mode==='local'&&syAdmin()&&syFilesOn()&&syFReady();}
 function bulkOn(){return bulkShow()&&syV23();}
 function bulkBusy(){var B=S.sy.bulk;return!!B&&(B.st==='scan'||B.st==='apply');}
-function bulkFiles(){return syFiles().filter(function(f){return f.kind==='main'&&/\.docx$/i.test(f.name);});}
+function bulkFiles(){var sc=S.sy.bulkSc;return syFiles().filter(function(f){return f.kind==='main'&&/\.docx$/i.test(f.name)&&(!sc||((f.reg||'')===sc.reg&&(f.dir||'root')===sc.dir));});}
+/* открытая папка «ТТК в облаке» для проверки только её: регион и папка (или 'root' — файлы прямо в папке региона); иначе null */
+function bulkDirNow(){
+  var reg=syFReg(),c=syFCur();
+  if(reg==='pend'||reg==='arch'||c==='all'||syFLevel()!=='cards')return null;
+  return{reg:reg,dir:c};
+}
+function bulkScLabel(sc){return sc?(syRegScript()?syFRegName(sc.reg)+' › ':'')+(sc.dir==='root'?'без папки':(syDirName(sc.dir)||'папка')):'';}
 function bulkReg(f){return(f&&f.reg&&regKnown(f.reg)&&regionList().length>1)?f.reg:'';}
 function bulkMsg(st,t){syMsg('imp',st,t);}
 function bulkPaint(){
@@ -46,8 +53,9 @@ function bulkTxtDiff(rid,t,f){
 }
 function bulkWhy(e){var m=String((e&&(e.msg||e.message))||e||'');return(!m||/^(zip|xml|nodoc)$/i.test(m))?'файл повреждён или это не документ Word':m.slice(0,160);}
 /* 1. проверка: файлы читаются, ничего не создаётся */
-function bulkScan(){
+function bulkScan(sc){
   if(!bulkOn()||bulkBusy()||S.sy.bulkPre||S.sy.busy.send||S.sy.busy.fup)return;
+  S.sy.bulkSc=sc||null;      /* только одна папка или вся библиотека */
   /* файлы в облаке могли заменить с прошлого просмотра: список берётся заново, а не из памяти */
   S.sy.bulkPre=1;bulkMsg('busy','Обновляю список файлов…');bulkPaint();
   syFilesLoad(true,true).then(function(){S.sy.bulkPre=0;bulkScan2();},function(){S.sy.bulkPre=0;bulkScan2();});
@@ -56,9 +64,9 @@ function bulkScan2(){
   if(!bulkOn()||bulkBusy()||S.sy.busy.send||S.sy.busy.fup)return;
   if(typeof DecompressionStream==='undefined'){flash('Этот браузер не открывает .docx. Нужен современный Chrome, Edge, Firefox или Safari.');return;}
   var files=bulkFiles(),B,i=0,run=0;
-  if(!files.length){S.sy.bulk=null;bulkMsg('warn','В «ТТК в облаке» нет файлов .docx.');scheduleRender();return;}
+  if(!files.length){S.sy.bulk=null;bulkMsg('warn',S.sy.bulkSc?'В папке «'+bulkScLabel(S.sy.bulkSc)+'» нет файлов .docx.':'В «ТТК в облаке» нет файлов .docx.');scheduleRender();return;}
   files.sort(function(a,b){return(b.at||0)-(a.at||0);});     /* свежие раньше: из двух одинаковых карт берётся новая */
-  B=S.sy.bulk={st:'scan',total:files.length,done:0,got:[],stop:false,plan:null,res:null,exU:{}};
+  B=S.sy.bulk={st:'scan',total:files.length,done:0,got:[],stop:false,plan:null,res:null,exU:{},sc:S.sy.bulkSc||null};
   bulkMsg('busy','Сверяю с общей базой…');bulkPaint();scheduleRender();
   syPull(true).then(function(){
     bulkMsg('busy','Читаю файлы…');bulkPaint();
@@ -352,7 +360,7 @@ function bulkInnerHtml(){
   h+='<summary>Загрузить все карты из облака в общую базу</summary>';
   if(!B){
     return h+'<p class="hint" style="margin-top:0">Для первого наполнения и для обновления текстов: программа прочитает файлы .docx из «ТТК в облаке» и покажет, что получится: какие карты создадутся и в каких изменится технология, подача или срок хранения. Сначала только проверка, ничего не создаётся. Карты, которые уже есть в базе, не трогаются; файлы в облаке остаются как есть.</p>'
-      +'<div class="btns"><button class="btn primary" data-act="bulkScan">Проверить библиотеку</button></div>'+syMsgHtml('imp');
+      +'<div class="btns">'+(bulkDirNow()?'<button class="btn primary" data-act="bulkScanDir">Проверить только папку «'+esc(bulkScLabel(bulkDirNow()))+'»</button><button class="btn" data-act="bulkScan">Проверить всю библиотеку</button>':'<button class="btn primary" data-act="bulkScan">Проверить библиотеку</button>')+'</div>'+syMsgHtml('imp');
   }
   if(B.st==='scan')return h+'<p class="hint" style="margin-top:0">Читаю файлы: '+B.done+' из '+B.total+'. Это займёт несколько минут; страницу можно не закрывать.</p>'
     +'<div class="btns"><button class="btn" data-act="bulkStop">Остановить</button></div>'+syMsgHtml('imp');
@@ -360,6 +368,7 @@ function bulkInnerHtml(){
   if(B.st==='ready'&&P){
     var ti=bulkInto(P),fr=bulkFree(P);
     fr.forEach(function(c){var n=c.reg?regionName(c.reg):'Без региона';reg[n]=(reg[n]||0)+1;});
+    h+=(B.sc?'<p class="hint" style="margin-top:0">Проверена только папка «'+esc(bulkScLabel(B.sc))+'»: файлов '+(P.files||0)+'.</p>':'');
     h+='<div class="sylist"><div class="syrow"><div class="syn"><b>К созданию: '+fr.length+' '+plural(fr.length,['карта','карты','карт'])+'</b>'
       +'<span class="sysub"> '+Object.keys(reg).map(function(n){return esc(n)+': '+reg[n];}).join(' · ')+'</span></div></div>'
       +(ti.length?'<div class="syrow"><div class="syn"><b>Привязать к блюдам без ТТК: '+ti.length+'</b><span class="sysub"> (карта обновится из файла, цены и папка сохранятся, вторая карта не появится)</span></div></div>':'')
@@ -403,6 +412,7 @@ function bulkBoxHtml(){
 function bulkClick(act,b){
   switch(act){
     case'bulkScan':bulkScan();return true;
+    case'bulkScanDir':bulkScan(bulkDirNow());return true;
     case'bulkStop':bulkStop();return true;
     case'bulkGo':bulkApply();return true;
     case'bulkTie':bulkApply(true);return true;
