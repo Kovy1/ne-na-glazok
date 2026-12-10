@@ -333,6 +333,29 @@ function doDownloadTtk(r,over){
   bytes=buildTtkDocx(m);
   exportFile(bytes,safeName('ТТК №'+m.num+' '+m.dish)+'.docx');
 }
+/* печать карты в формате ТТК: тот же лист, что в предпросмотре и .docx; юрлицо — из выбранной шапки (over) или как записано в карте */
+function ttkPrintDoc(r,over){
+  var m=ttkModel(r),xml,doc,body,f,d;
+  if(over){m.org=over.org;m.head=over.head;m.headName=over.headName;}
+  try{
+    xml=ttkDocXml(m);
+    doc=new DOMParser().parseFromString(xml,'application/xml');
+    if(doc.getElementsByTagName('parsererror').length)throw new Error('xml');
+    body=doc.getElementsByTagNameNS(PV_W,'body')[0];
+  }catch(e){flash('Не удалось собрать печатную форму ТТК');return;}
+  f=document.createElement('iframe');
+  f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  document.body.appendChild(f);
+  d=f.contentWindow.document;d.open();
+  d.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc('ТТК №'+m.num+' '+m.dish)+'</title><style>'
+    +'@page{size:A4;margin:16mm}body{margin:0;font-family:"Times New Roman",Times,"Liberation Serif",serif;font-size:14.667px;line-height:1.15;color:#000}'
+    +'p{margin:0;min-height:1.15em;white-space:pre-wrap;overflow-wrap:anywhere}'
+    +'table{border-collapse:collapse;table-layout:fixed;margin:0;border:0;width:auto}'
+    +'td{border:1px solid #000;padding:0 7px;vertical-align:middle;overflow-wrap:anywhere;color:#000;font:inherit;text-align:left}'
+    +'</style></head><body>'+pvBlocks(body)+'</body></html>');
+  d.close();
+  setTimeout(function(){try{f.contentWindow.focus();f.contentWindow.print();}catch(e){flash('Не удалось открыть печать');}setTimeout(function(){if(f.parentNode)f.parentNode.removeChild(f);},2000);},150);
+}
 
 /* ---- предпросмотр карты: тот самый документ, который скачивается, показанный на листе ---- */
 var PV_W='http://schemas.openxmlformats.org/wordprocessingml/2006/main',pvState=null;

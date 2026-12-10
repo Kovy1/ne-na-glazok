@@ -84,7 +84,7 @@ function drGenHtml(){
       +'<div class="btns"><button type="button" class="btn primary" data-act="dgMkSave"'+(mk.busy?' disabled':'')+'>Создать и выбрать</button><button type="button" class="btn" data-act="dgMkNo">Отмена</button></div></div>'
       :'<div class="btns"><button type="button" class="btn" data-act="dgMkOpen">Создать юридическое лицо</button></div>'):'')
     +drDlPreview({org:h.org,head:h.head,headName:h.headName,date:''})
-    +'<div class="btns"><button type="button" class="btn primary" data-act="dgGo">Скачать</button><button type="button" class="btn" data-act="dgNo">Отмена</button></div></form>';
+    +'<div class="btns"><button type="button" class="btn primary" data-act="dgGo">'+(d.kind==='ttkprint'?'Печатать':'Скачать')+'</button><button type="button" class="btn" data-act="dgNo">Отмена</button></div></form>';
 }
 function drGenPaint(){
   var el=document.getElementById('dgDlg'),fo,a;
@@ -122,7 +122,7 @@ function drGenShow(){
         if(d.mk&&d.mk.busy)return;
         over=drGenOver();if(d.le)drLeMemSet(d.pt,d.le);if(d.pt)drSetCurPt(d.pt);
         var r=d.r,k=d.kind;drGenClose();
-        try{if(k==='op1')doDownloadOp1(r,over||false);else doDownloadTtk(r,over||false);}catch(er){flash('Не удалось собрать документ');}
+        try{if(k==='op1')doDownloadOp1(r,over||false);else if(k==='ttkprint')ttkPrintDoc(r,over||false);else doDownloadTtk(r,over||false);}catch(er){flash('Не удалось собрать документ');}
       }
     });
     el.addEventListener('input',function(e){

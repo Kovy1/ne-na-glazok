@@ -51,13 +51,11 @@ function tvPrintHtml(r,n){
   var css='body{font:13px/1.45 Arial,sans-serif;color:#111;margin:18px}h1{font-size:18px;margin:0 0 4px}h3{font-size:14px;margin:14px 0 4px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #888;padding:3px 6px;text-align:left}.num{text-align:right}.tvh td{font-weight:bold;background:#eee}.tvs td{font-weight:bold}.hint,.muted{color:#555}';
   return'<!doctype html><html><head><meta charset="utf-8"><title>'+esc(recBase(r))+'</title><style>'+css+'</style></head><body><h1>'+esc(recBase(r))+'</h1><p>'+tvSubText(r)+(TV.rec?'':' · '+TTK_ST[ttkState(TV.id,r)][1])+'</p><p>Выход порции: <b>'+(r.output>0?dnum(r.output,2)+' г':'не указан')+'</b>'+(r.output>0&&n!==1?' · На '+n+' порц.: <b>'+tvQty(r.output,n)+'</b>':'')+'</p>'+tvBodyHtml(r,n)+'</body></html>';
 }
+/* печать из карточки ТТК — в формате документа ТТК (как .docx), с выбором юридического лица, как при скачивании */
 function tvPrint(){
   var r=TV.rec||S.recipes[TV.id];if(!r)return;
-  var f=document.createElement('iframe');
-  f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';
-  document.body.appendChild(f);
-  var d=f.contentWindow.document;d.open();d.write(tvPrintHtml(r,TV.n));d.close();
-  setTimeout(function(){try{f.contentWindow.focus();f.contentWindow.print();}catch(e){flash('Не удалось открыть печать');}setTimeout(function(){if(f.parentNode)f.parentNode.removeChild(f);},2000);},150);
+  if(drGenGate(r,'ttkprint'))return;     /* сначала спрашиваем юридическое лицо; дальше печатает drGenGo */
+  ttkPrintDoc(r,false);
 }
 function tvRender(){
   var box=document.getElementById('ttkViewBox'),r=TV.rec||S.recipes[TV.id];
