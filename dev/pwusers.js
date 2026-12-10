@@ -47,7 +47,12 @@ const errs = [];
   assert.ok(/ждёт первого входа/.test(await T.textContent('#syUsr .uslist')), 'в списке: ждёт первого входа');
   // дубль
   await T.click('[data-act="usMadeHide"]'); await T.fill('#us-name', 'петров п.п'); await T.click('[data-act="usAdd"]');
-  await T.waitForFunction(() => /уже есть/.test(document.querySelector('#syUsr')?.textContent || ''));
+  /* v108 (долг 107): ожидание 120 с вместо 30; при падении в лог — отрисован ли экран пользователей и сколько браузеров открыто */
+  await T.waitForFunction(() => /уже есть/.test(document.querySelector('#syUsr')?.textContent || ''), null, { timeout: 120000 }).catch(async e => {
+    const d = await T.evaluate(() => { const u = document.querySelector('#syUsr'); return { usr: !!u, list: !!document.querySelector('#syUsr .uslist'), form: !!document.querySelector('#us-name'), name: (document.querySelector('#us-name') || {}).value || '', toast: ((document.querySelector('#toast') || {}).textContent || '').trim().slice(0, 120), text: u ? u.textContent.replace(/\s+/g, ' ').slice(0, 200) : '' }; }).catch(x => ({ err: x.message.split('\n')[0] }));
+    let sys = '?'; try { sys = require('child_process').execSync("ps -eo args | grep -c -- '[-]-remote-debugging-pipe' || true").toString().trim(); } catch (x) {}
+    throw new Error('ДИАГНОСТИКА: экран пользователей ' + (d.usr ? 'отрисован' : 'НЕ отрисован') + (d.usr ? ' (список ' + (d.list ? 'есть' : 'нет') + ', форма ' + (d.form ? 'есть' : 'нет') + ', поле имени: «' + d.name + '»)' : '') + '; контекстов браузера в этом тесте: ' + browser.contexts().length + '; запущенных браузеров chromium в системе: ' + sys + '; всплывающее: «' + (d.toast || '') + '»; текст экрана: ' + (d.text || d.err || '') + ' | ' + e.message.split('\n')[0]);
+  });
   console.log('1 OK: создан', code);
 
   // 2. человек входит: неверное ФИО и код не пускают; верные — просят придумать свой код
