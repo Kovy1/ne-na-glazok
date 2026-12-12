@@ -1,6 +1,6 @@
 /* Efficio: кеш приложения. Страница берётся из сети, без связи или при медленной сети (дольше 3,5 с) — из кеша. Новая версия включается сама, страница перезагружается сама. */
 'use strict';
-var BUILD='202612121110-a5f9aae103',CACHE='nng-'+BUILD,FONTS='nng-fonts';
+var BUILD='202612121326-159f047e11',CACHE='nng-'+BUILD,FONTS='nng-fonts';
 var FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){
