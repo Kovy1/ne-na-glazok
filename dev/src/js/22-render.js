@@ -18,6 +18,7 @@ function restoreFocus(k){
 }
 function renderTabs(){
   $$('.tab').forEach(function(b){var t=b.getAttribute('data-tab'),bs=b.getAttribute('data-bsub'),on=(t===S.tab||(t==='calc'&&S.tab==='cloud'));if(on&&t==='base'&&bs&&!NOPRICE&&!syMgr())on=(S.bsub===bs);b.setAttribute('aria-selected',on?'true':'false');});
+  var tdl=$('#tabDlv');if(tdl)tdl.hidden=NOPRICE||guestOn()||!tabOk('dlv');      /* v111.3: доставка в буфеты — отдельный раздел */
   var tpx=$('#tabPx');if(tpx)tpx.hidden=NOPRICE||syMgr()||syViewer()||!tabOk('base');
   setTimeout(navCapsFix,0);
   $('#tabBase').innerHTML='Сырьё и КБЖУ'+(S.loaded.ingredients?'<span class="tdot"> · </span><span class="tcnt">'+Object.keys(S.ings).length+'</span>':'');
@@ -194,7 +195,7 @@ function renderAll(){
   try{phRelinkAuto();}catch(e){}
   applyPriceMode();
   if(S.tab==='op1'){S.tab='calc';S.cardTab='calc';S.ttkHome=false;}   /* калькуляция ОП-1 — вкладка карты, отдельного раздела нет */
-  if(NOPRICE){if(S.tab==='abc'||S.tab==='op1')S.tab='menu';if(S.bsub==='price')S.bsub='kbzhu';}
+  if(NOPRICE){if(S.tab==='abc'||S.tab==='op1'||S.tab==='dlv')S.tab='menu';if(S.bsub==='price')S.bsub='kbzhu';}
   if(!tabOk(S.tab))S.tab='menu';
   if(syMgr())S.bsub='price';
   if(syViewer()&&S.bsub==='price')S.bsub='kbzhu';      /* v103: «Цены и динамика» (история, карантин) шефу не открывается */
@@ -223,6 +224,8 @@ function renderAll(){
   }else if(S.tab==='menu'){
     if(guestOn()){v.innerHTML=viewGuest();gmLoad(false);}
     else v.innerHTML=localNotice()+viewMenu();
+  }else if(S.tab==='dlv'){
+    v.innerHTML=localNotice()+viewDlv();dlvPerm();
   }else if(S.tab==='abc'){
     v.innerHTML=localNotice()+viewAbc();
     abDrawChart();

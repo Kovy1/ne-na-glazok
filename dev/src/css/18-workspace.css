@@ -319,6 +319,15 @@ dialog.dg .btns{margin-top:16px}
 .dlvpos{color:#18803c}
 .dlvwarn{color:#c22;font-weight:600;font-size:13px}
 .dlvwhy{margin-top:4px}
+.dlvset table{display:block;overflow-x:auto;max-width:100%}
+.dlvper tr.sel td{background:var(--hl,rgba(120,160,255,.12))}
+.dlvperopen[aria-current]{font-weight:700}
+.dlvpaste textarea{width:100%;box-sizing:border-box;font-family:var(--font-num);font-size:13px}
+.dlvprev{margin:6px 0;padding:6px 8px;border:1px solid var(--line,#ddd);border-radius:8px}
+.dlvbad{margin:2px 0 6px 18px;padding:0;font-size:12px}
+.dlvperbox{margin:10px 0;padding-top:4px;border-top:1px solid var(--line,#ddd)}
+.dlvdays td{white-space:nowrap}
+.dlvdayadd,.dlvnewper{align-items:flex-end}
 .dlvexcl{margin:8px 0}
 .dlvexcl ul{margin:4px 0 0 18px;padding:0}
 .dlvexcl li{margin:2px 0}

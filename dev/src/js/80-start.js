@@ -40,7 +40,7 @@ $('#view').addEventListener('toggle',function(e){
   else if(id==='syMineList')S.sy.mineOpen=e.target.open;
   else if(id==='syHistBox'){S.sy.histOpen=e.target.open;if(e.target.open)syHistLoad(false);}
   else if(id==='tbBox')tb().open=e.target.open;
-  else if(id==='dlvBox'||id==='dlvSet'||id==='dlvExcl')dlvToggle(e.target);      /* v111: доставка в объект */
+  else if(id==='dlvSet'||id==='dlvExcl')dlvToggle(e.target);      /* v111: доставка в буфеты */
   else if(id==='mgBox'){mg().open=e.target.open;mgPaint();}
   else if(id==='mxBox'){mx().open=e.target.open;mxPaint();}
   else if(id==='sySvc')S.sy.svcOpen=e.target.open;
@@ -157,7 +157,7 @@ function init(){
   S.region=lsGet('kbzhu:region')||MAIN;
   try{S.mclosed=JSON.parse(lsGet('kbzhu:mclosed')||'{}')||{};}catch(e0){S.mclosed={};}
   S.bsub=lsGet('kbzhu:bsub')==='price'?'price':'kbzhu';S.pview=({an:'an',obj:'obj',nm:'nm',q5:'q5',jr:'jr'})[lsGet('kbzhu:pview')]||'tbl';
-  var st=lsGet('kbzhu:tab');if(st==='ttk')st='calc';S.tab=(st&&['home','menu','abc','calc','cloud','op1','base','sync','fc'].indexOf(st)>-1)?st:'home';
+  var st=lsGet('kbzhu:tab');if(st==='ttk')st='calc';S.tab=(st&&['home','menu','abc','calc','cloud','op1','base','sync','fc','dlv'].indexOf(st)>-1)?st:'home';
   renderStatus();
   var c=window.claude;
   if(!c||!c.use){startLocal();return;}
