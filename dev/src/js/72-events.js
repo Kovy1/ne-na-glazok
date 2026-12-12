@@ -673,6 +673,7 @@ function onChange(e){
     case'recsRem':
       var ri2=Number(t.closest('.trow').getAttribute('data-i'));if(S.recs&&S.recs.items[ri2])S.recs.items[ri2].remember=t.checked;break;
     case'mFltS':S.mflt=t.value;renderAll();mListTop();break;
+    case'mQm':S.mqm=t.value==='ing'?'ing':'name';renderAll();mListTop();break;      /* v110: искать по названию / по сырью */
     case'mSort':S.msort=t.value;S.focusFk='msort';renderAll();break;
     case'aMetric':
       var abp=abPrefs();

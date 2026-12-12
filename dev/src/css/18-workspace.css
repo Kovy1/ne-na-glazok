@@ -294,3 +294,9 @@ dialog.dg .btns{margin-top:16px}
 .tpcmp .migtab td{text-align:left}
 .tpcmp .migtab td.num,.tpcmp .migtab th{text-align:right}
 .tpcmp .migtab th:first-child{text-align:left}
+/* v110: поиск по сырью */
+.mtools .mqmsel{flex:0 0 auto;min-width:190px}
+.mn .mhits{display:block;color:var(--muted);margin-top:2px}
+.mn .mhits b{color:var(--ink,inherit);font-weight:600;font-family:inherit;font-size:inherit;letter-spacing:normal}
+@media (max-width:640px){.mstick .mtools{flex-wrap:wrap}.mtools .mqmsel{flex:1 1 100%}}
+.mstick #mQm{width:100%;min-width:0;min-height:40px;box-sizing:border-box}
