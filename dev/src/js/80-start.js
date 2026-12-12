@@ -40,6 +40,7 @@ $('#view').addEventListener('toggle',function(e){
   else if(id==='syMineList')S.sy.mineOpen=e.target.open;
   else if(id==='syHistBox'){S.sy.histOpen=e.target.open;if(e.target.open)syHistLoad(false);}
   else if(id==='tbBox')tb().open=e.target.open;
+  else if(id==='dlvBox'||id==='dlvSet')dlvToggle(e.target);      /* v111: доставка в объект */
   else if(id==='mgBox'){mg().open=e.target.open;mgPaint();}
   else if(id==='mxBox'){mx().open=e.target.open;mxPaint();}
   else if(id==='sySvc')S.sy.svcOpen=e.target.open;

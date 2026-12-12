@@ -204,6 +204,7 @@ function loadLocal(){
       if(d.cfg&&d.cfg.finance)S.cfg.finance=normFinance(d.cfg.finance);
       if(d.cfg&&d.cfg.abc)S.cfg.abc=normAbc(d.cfg.abc);
       if(d.cfg&&d.cfg.menu)S.cfg.menu=normMenu(d.cfg.menu);
+      if(d.cfg&&d.cfg.dlv)S.cfg.dlv=normDlv(d.cfg.dlv);      /* v111: доставка в объект */
       if(d.cfg)Object.keys(d.cfg).forEach(function(k){if(isPhId(k))S.cfg[k]=normPh(d.cfg[k]);});
     }
   }catch(e){}

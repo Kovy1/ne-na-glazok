@@ -948,6 +948,7 @@ function viewMenu(){
   h+=mStickHtml(menuChipsHtml(items))
     +'<div class="chips" id="mChips" style="margin-bottom:12px">'+menuChipsHtml(items)+'</div>'
     +'<details class="mextra" id="mExtra"'+(S.mExtra?' open':'')+'><summary>Дополнительные действия</summary><div class="mxbody">'+ex+sortH+menuToneHtml()+mFoldersHtml()+dsPanelHtml()+tbHtml()+'</div></details>'
+    +dlvHtml()
     +'<div id="mList">'+mListHtml()+'</div>'
     +'<p class="hint">Себестоимость порции — только сырьё по брутто, без зарплаты и накладных расходов. Наценка = (цена − себестоимость) / себестоимость. Маржинальность = (цена − себестоимость) / цена. «Сырьё, %» — доля сырья в цене. Цена продажи и цены сырья должны быть на одной базе: обе с НДС или обе без. Меняя цену, наценку или маржинальность, вы меняете цену продажи: остальные показатели пересчитываются сами. Цена продажи подставляется в калькуляцию ОП-1 как наценка.</p>'
     ;

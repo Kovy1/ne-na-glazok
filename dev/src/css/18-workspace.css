@@ -300,3 +300,11 @@ dialog.dg .btns{margin-top:16px}
 .mn .mhits b{color:var(--ink,inherit);font-weight:600;font-family:inherit;font-size:inherit;letter-spacing:normal}
 @media (max-width:640px){.mstick .mtools{flex-wrap:wrap}.mtools .mqmsel{flex:1 1 100%}}
 .mstick #mQm{width:100%;min-width:0;min-height:40px;box-sizing:border-box}
+/* v111: доставка в объект */
+.dlvbox{margin:0 0 12px}
+.dlvtab .c1sub,.dlvtab small{display:block;font-weight:400}
+.dlvtab td.r,.dlvtab th.r{white-space:nowrap}
+.dlvtab input.dlvprice{width:92px;min-width:0;text-align:right}
+.dlvcost input[type=text]{width:100%;min-width:0;box-sizing:border-box}
+.dlvcost td.r input{width:130px;text-align:right}
+.dlvtab tr.dlvgrp td{padding-top:12px}

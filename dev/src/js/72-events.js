@@ -15,6 +15,7 @@ function onClick(e){
   if(fcClick(act,b))return;
   if(dsClick(act,b))return;
   if(tbClick(act,b))return;
+  if(dlvClick(act,b))return;
   if(aiClick(act,b))return;
   if(bkClick(act,b))return;
   if(usClick(act,b))return;
@@ -564,6 +565,7 @@ function onChange(e){
   if(fcChange(act,t))return;
   if(dsChange(act,t))return;
   if(tbChange(act,t))return;
+  if(dlvChange(act,t))return;
   if(bulkChange(act,t))return;
   if(aiChange(act,t))return;
   if(drChange(act,t))return;
