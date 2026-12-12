@@ -302,7 +302,7 @@ dialog.dg .btns{margin-top:16px}
 .mstick #mQm{width:100%;min-width:0;min-height:40px;box-sizing:border-box}
 /* v111: доставка в объект */
 .dlvbox{margin:0 0 12px}
-.dlvh{font-family:inherit;font-size:15px;font-weight:600;margin:14px 0 6px}
+.dlvh{font-size:15px;font-weight:600;margin:14px 0 6px}
 .dlvrate{margin:4px 0 10px}
 .dlvcost input[type=text]{width:100%;min-width:0;box-sizing:border-box}
 .dlvcost td.r input{width:130px;text-align:right}
@@ -319,6 +319,10 @@ dialog.dg .btns{margin-top:16px}
 .dlvpos{color:#18803c}
 .dlvwarn{color:#c22;font-weight:600;font-size:13px}
 .dlvwhy{margin-top:4px}
+.dlvexcl{margin:8px 0}
+.dlvexcl ul{margin:4px 0 0 18px;padding:0}
+.dlvexcl li{margin:2px 0}
+.dlvnods{font-weight:600}
 .dlvcomp{margin-top:4px;font-size:12px}
 .dlvtot{width:100%;table-layout:fixed}
 .dlvtot th,.dlvtot td{text-align:left;white-space:normal;overflow-wrap:anywhere;vertical-align:top}

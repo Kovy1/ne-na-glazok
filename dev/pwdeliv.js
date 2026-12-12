@@ -8,17 +8,18 @@ const { startGas } = require('./sync/gasserver');
 const SRC = process.argv[2] || 'kbzhu.html';
 const I = (name, price) => ({ name, p: 1, f: 1, c: 1, kind: 'table', source: '', price, priceUnit: 'kg', prices: { main: { price, unit: 'kg', packG: 1000 } } });
 const R = (name, out, ing, extra) => Object.assign({ name, output: out, rows: [{ ing, net: 100, share: 100, gross: 100 }], ref: { label: '', p: null, f: null, c: null, kcal: null }, ttk: {} }, extra || {});
-const DS_OK = { main: { g: 'ООО Кредо', n: 'ЕАЭС N RU Д-RU.1', v: '2030-12-31' } }, DS_OLD = { main: { g: 'ООО Кредо', n: 'ЕАЭС N RU Д-RU.2', v: '2025-01-01' } };
+const DS_OK = { main: { g: 'ООО Кредо', n: 'ЕАЭС N RU Д-RU.1', v: '2030-12-31' } }, dsOk = () => JSON.parse(JSON.stringify(DS_OK)), DS_OLD = { main: { g: 'ООО Кредо', n: 'ЕАЭС N RU Д-RU.2', v: '2025-01-01' } };
 const DATA = {
   ings: { i_b: I('Набор борщ постный', 139.9), i_t: I('Тыква', 485.7), i_bg: I('Набор бургер', 1056.7), i_o: I('Свинина отбивная', 709.9), i_s: I('Сосиска', 291.6), i_e: I('Яйцо', 188.8), i_g: I('Гречка', 59), i_v: I('Салат набор', 100) },
   recipes: {
-    r_b: R('Борщ постный 250 г', 250, 'i_b', { ttk: { num: '28' } }),
-    r_t: R('Тыква запечённая', 150, 'i_t'),
-    r_bg: R('Бургер', 300, 'i_bg'),
-    r_o: R('Отбивная №13', 100, 'i_o'),
-    r_s: R('Сосиска', 100, 'i_s'),
-    r_e: R('Яичница', 90, 'i_e'),
-    r_g: R('Гречка отварная 150 г', 150, 'i_g', { ds: DS_OK }),
+    r_b: R('Борщ постный 250 г', 250, 'i_b', { ttk: { num: '28' }, ds: dsOk() }),
+    r_t: R('Тыква запечённая', 150, 'i_t', { ds: dsOk() }),
+    r_bg: R('Бургер', 300, 'i_bg', { ds: dsOk() }),
+    r_o: R('Отбивная №13', 100, 'i_o', { ds: dsOk() }),
+    r_s: R('Сосиска', 100, 'i_s', { ds: dsOk() }),
+    r_e: R('Яичница', 90, 'i_e', { ds: dsOk() }),
+    r_n: R('Котлета без ДС', 100, 'i_g'),
+    r_g: R('Гречка отварная 150 г', 150, 'i_g', { ds: dsOk() }),
     r_v: R('Салат витаминный', 150, 'i_v', { ds: DS_OLD })
   }, cfg: {}
 };
@@ -31,7 +32,7 @@ const SETP = { r_b: '44,98', r_t: '107,49', r_bg: '135', r_o: '82,06', r_s: '38,
   await P.goto('file://' + path.resolve(SRC)); await P.evaluate(d => { localStorage.clear(); localStorage.setItem('kbzhu:v1', JSON.stringify(d)); localStorage.setItem('kbzhu:tab', 'menu'); localStorage.setItem('kbzhu:whatsnew', '999'); }, DATA);
   await P.reload(); await P.waitForSelector('#dlvBox');
   const T = s => P.evaluate(s => { const e = document.querySelector(s); return e ? e.innerText.replace(/\s+/g, ' ').trim() : ''; }, s);
-  const set = async (sel, v) => { await P.fill(sel, String(v)); await P.dispatchEvent(sel, 'change'); await P.waitForTimeout(70); };
+  const set = async (sel, v) => { if (await P.$eval(sel, e => e.tagName) === 'SELECT') await P.selectOption(sel, String(v)); else await P.fill(sel, String(v)); await P.dispatchEvent(sel, 'change'); await P.waitForTimeout(70); };
   const click = async sel => { await P.click(sel); await P.waitForTimeout(70); };
   const rowT = id => P.evaluate(id => { const r = document.querySelector('#dlvBox .dlvr[data-rid="' + id + '"]'); if (!r) return null; const c = r.cloneNode(true); c.querySelectorAll('input').forEach((x, i) => { x.replaceWith('[' + r.querySelectorAll('input')[i].value + ']'); }); c.querySelectorAll('button').forEach(b => b.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); }, id);
   const repaint = () => P.evaluate(() => { const d = document.querySelector('#dlvBox'); d.open = false; }).then(() => P.evaluate(() => { document.querySelector('#dlvBox').open = true; })).then(() => P.waitForTimeout(120));
@@ -43,6 +44,7 @@ const SETP = { r_b: '44,98', r_t: '107,49', r_bg: '135', r_o: '82,06', r_s: '38,
   await set('#dlvBox input[data-k="name"]', 'ВОКБ'); await P.waitForSelector('#dlvBox input[data-k="rate"]');
   await set('#dlvBox input[data-k="sp"]', 'буфет главного корпуса, буфет поликлиники');
   ok(/Ставка не задана/.test(await T('#dlvBox .dlvrate')), 'ставка не задана — так и написано');
+  ok(await P.$eval('#dlvBox select[data-act="dlvMode"]', e => e.value) === 'ds', 'ДС 1. новая кухня — по умолчанию «Только с ДС»');
   for (const q of ['Борщ постный 250 г · ТТК №28', 'Тыква запечённая', 'Бургер', 'Отбивная №13', 'Сосиска', 'Яичница']) await set('#dlvBox input[data-act="dlvAddQ"]', q);
   ok(/несырьевые не считаются: не задана ставка/.test(await rowT('r_b')) && /установленная \[\]/.test(await rowT('r_b')), 'без ставки: в строке «не задана ставка», установленная пустая');
   // 7. ставка с датой
@@ -99,12 +101,51 @@ const SETP = { r_b: '44,98', r_t: '107,49', r_bg: '135', r_o: '82,06', r_s: '38,
   ok(/Ставка 129,86 ₽\/кг поставлена/.test(await T('#dlvBox .dlvrate')) && /совпадает/.test(await T('#dlvBox .dlvchk')), 'кнопка «Поставить 129,86» — ставка принята, теперь совпадает');
   await set('#dlvBox input[data-k="rate"]', '111,2');
   // 9. «только с ДС»: без отметки и с истёкшей — нет
-  ok(/Добавить задекларированные \(1\)/.test(await T('#dlvBox [data-act="dlvAddDs"]')), 'к добавлению по ДС — 1 блюдо (истёкшая декларация и блюда без ДС не считаются)');
+  ok(/Добавить по ДС \(1\)/.test(await T('#dlvBox [data-act="dlvAddDs"]')), 'кнопка «Добавить по ДС (1)»: истёкшая декларация и блюда без ДС не считаются');
   await click('#dlvBox [data-act="dlvAddDs"]');
-  ok(!!(await rowT('r_g')) && !(await rowT('r_v')) && /· ДС/.test(await rowT('r_g')) && !/· ДС/.test(await rowT('r_bg')), 'добавлена только «Гречка отварная 150 г» с пометкой ДС');
+  ok(!!(await rowT('r_g')) && !(await rowT('r_v')) && /· ДС/.test(await rowT('r_g')), 'добавлена только «Гречка отварная 150 г» с пометкой ДС');
   // «Из чего сс»
   await click('#dlvBox .dlvr[data-rid="r_b"] [data-act="dlvWhy"]');
   ok(/Набор борщ постный 100 139,90 13,99 Итого сырьё 13,99/.test(await T('#dlvBox .dlvr[data-rid="r_b"] .dlvcomp')), '«Из чего сс»: строки сырья карты — 100 г × 139,90 = 13,99 — '+await T('#dlvBox .dlvr[data-rid="r_b"] .dlvcomp'));
+
+  // --- 111.2: режим ДС ---
+  const tot2 = () => T('#dlvBox .dlvtot'), excl = () => T('#dlvBox .dlvexcl summary');
+  const exp = async (id, v) => { await P.evaluate(([id, v]) => { kbzhuSpec.S.recipes[id].ds.main.v = v; }, [id, v]); await repaint(); };
+  // 2. блюдо без отметки ДС — не в списке и не в итогах
+  await set('#dlvBox input[data-act="dlvAddQ"]', 'Котлета без ДС');
+  await P.evaluate(() => { document.querySelector('#dlvExcl').open = true; }); await P.waitForTimeout(60);
+  ok(!(await rowT('r_n')) && /^Блюд в отчёте 7/.test(await tot2()) && /Полная себестоимость, сумма по порции 419,93 ₽ \(7 блюд\)/.test(await tot2()) && (await excl()) === 'Исключены по ДС: 1' && /Котлета без ДС — нет отметки ДС/.test(await T('#dlvBox .dlvexcl')), 'ДС 2. «Только с ДС»: «Котлета без ДС» не в списке и не в итогах (7 блюд, 419,93), строка «Исключены по ДС: 1 — нет отметки ДС»');
+  await click('#dlvBox .dlvexcl li[data-rid="r_n"] [data-act="dlvDel"]');
+  ok(!(await P.$('#dlvBox .dlvexcl')), 'исключённое блюдо убрано из списка кнопкой ×, строки «Исключены» нет');
+  // 3. декларация истекла → при открытии блюдо исчезло, итоги пересчитаны
+  await exp('r_o', '2026-11-30');
+  let t3 = await tot2();
+  ok(!(await rowT('r_o')) && (await excl()) === 'Исключены по ДС: 1' && /Отбивная №13 — ДС действовала до 30\.11\.2026/.test(await T('#dlvBox .dlvexcl')), 'ДС 3. срок ДС «Отбивная №13» в прошлом: при открытии исключена, «Исключены по ДС: 1 — ДС действовала до 30.11.2026»');
+  ok(/^Блюд в отчёте 6/.test(t3) && /сумма по порции 337,82 ₽ \(6 блюд\)/.test(t3) && /установленным ценам, сумма по порции 367,01 ₽ \(5 блюд\)/.test(t3) && /Ниже полной себестоимости 1 блюдо, недобор −4,03 ₽/.test(t3) && !/Без действующей ДС/.test(t3), 'ДС 8. итоги без неё: 6 блюд, полная 337,82, выручка 367,01 (5 с установленной), недобор 1 блюдо −4,03 — ' + t3);
+  // 4. вернули дату
+  await exp('r_o', '2030-12-31');
+  ok(!!(await rowT('r_o')) && !(await P.$('#dlvBox .dlvexcl')) && /^Блюд в отчёте 7/.test(await tot2()) && /2 блюда, недобор −4,08 ₽/.test(await tot2()), 'ДС 4. дату вернули: блюдо вернулось, строки «Исключены» нет, итоги снова 7 блюд, недобор −4,08');
+  // 5. «Все блюда»: истёкшая видна с пометкой
+  await exp('r_o', '2026-11-30');
+  await set('#dlvBox select[data-act="dlvMode"]', 'all');
+  const o5 = await rowT('r_o'); t3 = await tot2();
+  ok(/^Отбивная №13 · ДС истекла 30\.11\.2026/.test(o5) && await P.$eval('#dlvBox .dlvr[data-rid="r_o"] .dlvnods', e => getComputedStyle(e).color === 'rgb(204, 34, 34)') && !(await P.$('#dlvBox .dlvexcl')) && /Без действующей ДС 1 из 7/.test(t3), 'ДС 5. «Все блюда»: «Отбивная №13 · ДС истекла 30.11.2026» красным, в итогах «Без действующей ДС: 1 из 7»');
+  ok(/^Блюд в отчёте 7/.test(t3) && /сумма по порции 419,93 ₽ \(7 блюд\)/.test(t3) && /449,07 ₽ \(6 блюд\)/.test(t3) && /2 блюда, недобор −4,08 ₽/.test(t3), 'ДС 8. итоги после смены режима: 7 блюд, полная 419,93, выручка 449,07, недобор −4,08');
+  ok(/Добавить все \(2\)/.test(await T('#dlvBox [data-act="dlvAddDs"]')), '«Все блюда»: кнопка «Добавить все (2)» без фильтра по ДС — Котлета без ДС и Салат с истёкшей ДС — ' + await T('#dlvBox [data-act="dlvAddDs"]') + ')');
+  await P.evaluate(() => { kbzhuSpec.S.recipes.r_bg.ds = null; }); await repaint();
+  ok(/^Бургер · без ДС/.test(await rowT('r_bg')) && /Без действующей ДС 2 из 7/.test(await tot2()), '«Все блюда»: блюдо без отметки — «без ДС», в итогах 2 из 7');
+  await P.evaluate(() => { kbzhuSpec.S.recipes.r_bg.ds = { main: { g: 'ООО Кредо', n: 'ЕАЭС N RU Д-RU.1', v: '2030-12-31' } }; }); await repaint();
+  // 6. обратно «Только с ДС»
+  await set('#dlvBox select[data-act="dlvMode"]', 'ds');
+  ok(!(await rowT('r_o')) && (await excl()) === 'Исключены по ДС: 1' && /^Блюд в отчёте 6/.test(await tot2()), 'ДС 6. снова «Только с ДС»: «Отбивная №13» исключена');
+  // 9. печать: режим в шапке, исключённых нет
+  let ph = await P.evaluate(() => kbzhuDlv.printHtml());
+  ok(/Режим: только с ДС/.test(ph) && !/Отбивная №13/.test(ph) && /Борщ постный 250 г/.test(ph), 'ДС 9. печать: «Режим: только с ДС» в шапке, «Отбивная №13» в печати нет');
+  await set('#dlvBox select[data-act="dlvMode"]', 'all'); ph = await P.evaluate(() => kbzhuDlv.printHtml());
+  ok(/Режим: все блюда/.test(ph) && /Отбивная №13<\/b> · <span[^>]*>ДС истекла 30\.11\.2026/.test(ph) && /Без действующей ДС/.test(ph), 'печать в режиме «Все блюда»: «Режим: все блюда», пометка «ДС истекла», строка в итогах');
+  await set('#dlvBox select[data-act="dlvMode"]', 'ds'); await exp('r_o', '2030-12-31');
+  // 10. контроль расчёта
+  ok(/полная 41,79 → предлагаемая 48,06/.test(await rowT('r_b')) && /запас \+3,19/.test(await rowT('r_b')) && /запас −4,03/.test(await rowT('r_bg')), 'ДС 10. контроль: Борщ 41,79 / 48,06 / +3,19, Бургер −4,03 — расчёт не изменился');
   // группировка и сохранение после перезагрузки
   await P.waitForTimeout(1200); await P.reload(); await P.waitForSelector('#dlvBox');
   await P.evaluate(() => { document.querySelector('#dlvBox').open = true; }); await P.waitForSelector('#dlvBox .dlvr');
@@ -151,7 +192,7 @@ const SETP = { r_b: '44,98', r_t: '107,49', r_bg: '135', r_o: '82,06', r_s: '38,
   ok(JSON.stringify(opts.sort()) === JSON.stringify(['ВОКБ', 'МедАк']) && !(await L.$('#dlvBox input[data-k="name"]')) && /Кухня \(точка изготовления\)/.test(await L.evaluate(() => document.querySelector('#dlvBox').innerText)), 'общая база: кухня — объект из справочника (ВОКБ, МедАк), нового справочника нет');
   await L.selectOption('#dlvBox select[data-act="dlvObj"]', pt['ВОКБ']); await L.waitForTimeout(80);
   if (await L.$('#dlvBox [data-act="dlvNew"]')) { await L.click('#dlvBox [data-act="dlvNew"]'); await L.waitForTimeout(80); }
-  const lset = async (sel, v) => { await L.fill(sel, v); await L.dispatchEvent(sel, 'change'); await L.waitForTimeout(80); };
+  const lset = async (sel, v) => { if (await L.$eval(sel, e => e.tagName) === 'SELECT') await L.selectOption(sel, v); else await L.fill(sel, v); await L.dispatchEvent(sel, 'change'); await L.waitForTimeout(80); };
   await lset('#dlvBox input[data-act="dlvAddQ"]', 'Борщ постный 250 г · ТТК №28');
   await lset('#dlvBox .dlvr[data-rid="r_b"] input[data-act="dlvRet"]', '75'); await lset('#dlvBox .dlvr[data-rid="r_b"] input[data-act="dlvSet"]', '44,98');
   const sell = await L.evaluate(id => (kbzhuSpec.S.recipes.r_b.sell || {})['main:' + id], pt['ВОКБ']);
@@ -161,8 +202,15 @@ const SETP = { r_b: '44,98', r_t: '107,49', r_bg: '135', r_o: '82,06', r_s: '38,
   await L.evaluate(() => { const d = document.querySelector('#dlvBox'); d.open = false; }); await L.evaluate(() => { document.querySelector('#dlvBox').open = true; }); await L.waitForTimeout(150);
   const bv = await L.evaluate(() => document.querySelector('#dlvBox .dlvr[data-rid="r_b"]').innerText.replace(/\s+/g, ' '));
   ok(/считается по карте кухни/.test(bv) && /сс 15,99 /.test(bv) && /установленная/.test(bv) && await L.evaluate(() => kbzhuDlv.pt(false).setp.r_b === 44.98), 'появилась карта объекта ВОКБ — себестоимость по ней (15,99), пометка «считается по карте кухни», установленная не потерялась — ' + bv);
+  await lset('#dlvBox select[data-act="dlvMode"]', 'all');
   await L.selectOption('#dlvBox select[data-act="dlvObj"]', pt['МедАк']); await L.waitForTimeout(100);
   ok(/Для этой кухни доставка ещё не настроена/.test(await L.evaluate(() => document.querySelector('#dlvBox').textContent)), 'у кухни МедАк своя настройка: пока не настроена');
+  await L.click('#dlvBox [data-act="dlvNew"]'); await L.waitForTimeout(100);
+  const mMed = await L.$eval('#dlvBox select[data-act="dlvMode"]', e => e.value);
+  await L.selectOption('#dlvBox select[data-act="dlvObj"]', pt['ВОКБ']); await L.waitForTimeout(100);
+  const mV = await L.$eval('#dlvBox select[data-act="dlvMode"]', e => e.value);
+  ok(mMed === 'ds' && mV === 'all' && await L.evaluate(([a, b]) => { const d = kbzhuDlv.db().pts; return d['main|' + a].ds === 'all' && d['main|' + b].ds === 'ds'; }, [pt['ВОКБ'], pt['МедАк']]), 'ДС 7. режим по кухне: у ВОКБ «Все блюда», у МедАка «Только с ДС»');
+  await L.selectOption('#dlvBox select[data-act="dlvObj"]', pt['МедАк']); await L.waitForTimeout(100);
   await L.evaluate(id => { const S = kbzhuSpec.S; S.dr.pts = S.dr.pts.filter(p => p.id !== id); S.dlvSel = {}; }, pt['ВОКБ']);
   await L.evaluate(() => { const d = document.querySelector('#dlvBox'); d.open = false; }); await L.evaluate(() => { document.querySelector('#dlvBox').open = true; }); await L.waitForTimeout(150);
   const opts2 = await L.$$eval('#dlvBox select[data-act="dlvObj"] option', o => o.map(x => x.textContent));
