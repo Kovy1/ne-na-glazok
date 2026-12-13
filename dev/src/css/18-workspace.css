@@ -309,8 +309,8 @@ dialog.dg .btns{margin-top:16px}
 .dlvchk{margin:8px 0}
 .dlvrows{display:flex;flex-direction:column;gap:6px}
 .dlvgrp{margin:10px 0 2px;font-size:14px}
-.dlvr{border:1px solid var(--line,#ddd);border-radius:8px;padding:6px 8px;line-height:1.55;overflow-wrap:anywhere}
-.dlvr.neg{border-color:#d33}
+.dlvr:not(.mrow){border:1px solid var(--line,#ddd);border-radius:8px;padding:6px 8px;line-height:1.55;overflow-wrap:anywhere}
+.dlvr.neg:not(.mrow){border-color:#d33}
 .dlvl1{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .dlvl1 .dlvx{margin-left:auto}
 .dlvl2{font-size:13px}
@@ -357,3 +357,36 @@ dialog.dg .btns{margin-top:16px}
 #dlvPrintRoot .dlvtot{width:100%;border-collapse:collapse}
 #dlvPrintRoot .dlvtot th,#dlvPrintRoot .dlvtot td{border:1px solid #000;padding:3px 5px;font-size:11px;vertical-align:top}
 #dlvPrintRoot .dlvp-note{font-size:10px;margin-top:8px}
+/* v111.4: список доставки — строки меню (.mrow) со своей сеткой колонок; остальное наследуется от меню */
+.dlvtable{container:dlvlist / inline-size}
+.mrow.dlvrow{grid-template-columns:minmax(0,1.6fr) 58px 72px 60px 86px 78px 68px 78px 76px 26px;gap:4px;padding:6px 10px;position:relative}
+.mrow.dlvrow input.num{padding-left:6px;padding-right:6px}
+.mrow.dlvrow.mcols>span{hyphens:manual}
+.mrow.dlvrow.dlvlost{grid-template-columns:minmax(0,1fr) 34px}
+.mrow.dlvrow .mn small{display:block}
+.mrow.dlvrow .dlvsub{display:block;font:400 11px/1.3 var(--font-ui,inherit);color:var(--ink-3)}
+.mrow.dlvrow .dlvoffer{white-space:nowrap}
+.mrow.dlvrow .dlvoffer .btn{min-height:24px;height:24px;width:24px;min-width:24px;padding:0;margin-left:2px;vertical-align:middle}
+.mrow.dlvrow .dlvwhy,:root:root .mrow.dlvrow .dlvwhy{min-height:0;height:auto;padding:0;margin:0;border:0;background:none;box-shadow:none;font:inherit;color:var(--ink-2);text-decoration:underline dotted;text-underline-offset:2px;cursor:pointer}
+.mrow.dlvrow .dlvx{justify-self:end}
+.mrow.dlvrow .dlvx .btn{width:26px;min-width:26px;padding:0}
+.mrow.dlvrow .dlvcompw{grid-column:1 / -1;overflow-x:auto}
+.mrow.dlvrow span.num.dlvneg{color:var(--bad,#c22);font-weight:600}
+.dlvrows .dlvgrp{margin:10px 0 4px}
+.dlvrows .dlvfold .dlvfold{margin:5px 0 0 16px}
+@container dlvlist (max-width:559.98px){.dlvrows .dlvfold .dlvfold{margin-left:8px}}
+:root .mrow.dlvrow.mcols,:root:root .dlvtable .mrow.dlvrow.mcols{position:sticky;top:calc(var(--dlvTop,0px) + 4px);z-index:5}
+.mrow.dlvrow.mcols{background:var(--surface)}
+@container dlvlist (max-width:739.98px){
+  .dlvtable .mrow.dlvrow.mcols{display:none}
+  .dlvtable .mrow.dlvrow:not(.dlvlost){grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 10px;align-items:start;padding:8px 10px}
+  .dlvtable .mrow.dlvrow>.mn{grid-column:1 / -1;padding-right:40px}
+  .dlvtable .mrow.dlvrow>.dlvx{position:absolute;top:6px;right:8px}
+  .dlvtable .mrow.dlvrow>.cell,.dlvtable .mrow.dlvrow>.num{display:block;align-self:start}
+  .dlvtable .mrow.dlvrow input.num{padding-left:10px;padding-right:10px}
+  .dlvtable .mrow.dlvrow span.num{text-align:left;white-space:normal;overflow-wrap:anywhere}
+  .dlvtable .mrow.dlvrow .cell::before,.dlvtable .mrow.dlvrow span.num::before{display:block;content:attr(data-label);font:400 11px/1.3 var(--font-ui,inherit);color:var(--ink-2);margin:0 0 3px;text-align:left;white-space:normal;letter-spacing:0;text-transform:none}
+}
+@container dlvlist (max-width:559.98px){
+  .dlvtable .mrow.dlvrow:not(.dlvlost){grid-template-columns:repeat(2,minmax(0,1fr))}
+}

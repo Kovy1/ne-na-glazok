@@ -14,6 +14,8 @@
    Ставка периода = все несырьевые периода ÷ весь вес его дней (сумма на сумму, не среднее дневных ставок).
    День без своей суммы несёт равную долю статей периода: несырьевые = Σ своих сумм + (статьи ÷ дней) × дней без своей суммы;
    без своих сумм это ровно статьи периода. Действующую ставку ставит человек («Поставить ставку по периоду»); отчёт считает по ней.
+   v111.4: список на экране — плотные строки как в меню (.mrow, шапка-полка .mhead.mcols, .num, .mfld, тона .t-g/.t-r);
+   печать — прежняя (dlvDishesHtml с pr=true), не менялась.
    Хранение: S.cfg.dlv — на этом устройстве и в резервной копии; в общую базу не уходит, Code.gs не менялся. */
 var DLV_COSTS=['Труд (ФОТ поваров, фасовщиков + взносы)','Логистика/доставка (топливо, транспорт)','Аренда и коммунальные платежи','Амортизация оборудования','Расходники сверх техкарты (перчатки, плёнка, стикеры)','Административные накладные (доля)','Прочее'];
 var DLV_STALE=45;      /* дней без изменения ставки — напоминание */
@@ -201,7 +203,7 @@ function dlvHtml(){
   h+=dlvRateHtml(p)+dlvAddHtml(p);
   var V=dlvView(p),rows=V.rows;
   if(!V.n)return h+'<p class="muted">В отчёте пока нет блюд. Добавьте их по одному или кнопкой «'+(dlvDsAll(p)?'Добавить все':'Добавить по ДС')+'».</p>'+E;
-  return h+'<h3 class="dlvh">Блюда — откуда цена</h3>'+(rows.length?dlvDishesHtml(p,rows,false):'<p class="muted">Все блюда списка исключены: нет действующей ДС.</p>')+dlvExclHtml(V)
+  return h+'<h3 class="dlvh">Блюда — откуда цена</h3>'+(rows.length?dlvListHtml(p,rows):'<p class="muted">Все блюда списка исключены: нет действующей ДС.</p>')+dlvExclHtml(V)
     +'<h3 class="dlvh">Итоги</h3>'+dlvTotHtml(dlvTotals(rows),dlvDsAll(p)?V:null)+E;
 }
 /* блок 1: ставка — действующая (по ней считается отчёт) и откуда она: периоды по дням */
@@ -311,6 +313,57 @@ function dlvDishHtml(p,x,pr){
   if(!pr)det='<button class="btn mini dlvwhy" data-act="dlvWhy" aria-expanded="'+open+'">'+(open?'Скрыть состав':'Из чего сс')+'</button>'+(open?dlvCostRows(x.r):'');
   return'<div class="dlvr'+(neg?' neg':'')+'" data-rid="'+esc(x.id)+'"><div class="dlvl1">'+l1+'</div><div class="dlvl2">'+l2+'</div><div class="dlvl2">'+l3+'</div>'+l4+det+'</div>';
 }
+/* ---------- список на экране: строка-таблица как в меню ---------- */
+function dlvTtkTxt(r){      /* номер не повторяем, если в названии уже есть «№N» (проверка именно по «№», не по цифрам) */
+  var num=ttkVal(r,'num');if(!num)return'';
+  var re=new RegExp('№\\s*'+String(num).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?!\\d)');
+  return re.test(r.name||'')?'':'ТТК '+num;
+}
+function dlvColsHtml(p){
+  return'<div class="mrow mhead mcols dlvrow" aria-hidden="true"><span>Блюдо</span><span class="r">Сс, ₽</span><span class="r">Несырь&shy;евые</span><span class="r">Полная</span><span class="r">Предла&shy;гаемая +'+dnum(p.mk,2)+' %</span><span class="r">Установ&shy;ленная</span><span class="r">Запас</span><span class="r">Розница</span><span class="r">Маржа буфета</span><span></span></div>';
+}
+function dlvListHtml(p,rows){      /* папки — как на странице меню: папки верхнего уровня по порядку, внутри блюда папки, за ними подпапки; «Без папки» — в конце */
+  var by={},none=[],lost=[],h='',cats=menuCats();
+  function nmSort(a,b){return String(a.r.name).localeCompare(String(b.r.name),'ru');}
+  rows.forEach(function(x){if(x.lost){lost.push(x);return;}var c=catOf(x.r);if(c&&cats.length)(by[c.id]||(by[c.id]=[])).push(x);else none.push(x);});
+  function rowsOf(a){return a.slice().sort(nmSort).map(function(x){return dlvRowHtml(p,x);}).join('');}
+  function fold(key,title,own,subs){
+    var n=own.length+(subs||[]).reduce(function(s,x){return s+x.arr.length;},0);
+    return'<details class="mfold dlvfold" id="dlvf-'+esc(key)+'"'+((S.dlvClosed||{})[key]?'':' open')+'><summary><span class="mfh"><span class="mft">'+esc(title)+'</span><span class="sysub">'+n+' '+plural(n,['блюдо','блюда','блюд'])+'</span></span></summary>'
+      +rowsOf(own)+(subs||[]).map(function(x){return fold(x.c.id,catShort(x.c),x.arr);}).join('')+'</details>';
+  }
+  if(!cats.length)h=rowsOf(none);
+  else{
+    catTops().forEach(function(c){
+      var own=by[c.id]||[],subs=catKids(c.id).map(function(k){return{c:k,arr:by[k.id]||[]};}).filter(function(x){return x.arr.length;});
+      if(own.length||subs.length)h+=fold(c.id,c.name,own,subs);
+    });
+    if(none.length)h+=fold('_none','Без папки',none);
+  }
+  lost.forEach(function(x){h+='<div class="mrow dlvrow dlvr dlvlost" data-rid="'+esc(x.id)+'"><span class="mn"><b>'+esc(x.name||'Блюдо')+'</b><small><span class="dlvneg">карта не найдена</span> — удалена или недоступна; оставлена в списке, чтобы не пропасть молча</small></span><span class="dlvx"><button class="btn mini ico" data-act="dlvDel" data-price title="Убрать из отчёта" aria-label="Убрать из отчёта">×</button></span></div>';});
+  return'<div class="dlvtable"><div class="dlvrows">'+dlvColsHtml(p)+h+'</div></div>';
+}
+function dlvRowHtml(p,x){
+  var r=x.r,nm=String(r.name||'Без названия'),neg=x.res!==null&&x.res<0,fk=esc(x.id),sub=[];
+  var tt=dlvTtkTxt(r);if(tt)sub.push(esc(tt));
+  if(x.dss&&!x.dss.ok)sub.push('<span class="dlvneg dlvnods">'+x.dss.t+'</span>');else if(dsValid(dsOf(r,curRegion())))sub.push('ДС');
+  if(x.eid!==x.id)sub.push('считается по карте кухни');
+  if(r.arch)sub.push('<span class="warnt">в архиве</span>');
+  var open=!!(S.dlvCost||{})[x.id];
+  var mn='<span class="mn"><b>'+esc(nm)+'</b><small>'+sub.join(' · ')+(sub.length?' · ':'')+'<button type="button" class="btn mini dlvwhy" data-act="dlvWhy" aria-expanded="'+open+'">'+(open?'Скрыть состав':'Из чего сс')+'</button></small></span>';
+  var inc=x.cost!==null&&!x.complete;
+  var c='<span class="num" data-c="сс" data-out="cost" data-label="Сс, ₽">'+(x.cost!==null?money(x.cost)+(inc?'<span class="inc-mark" title="Не у всего сырья есть цена: себестоимость неполная, занижена">⚠</span>':''):'<small class="warnt">нет цен сырья</small>')+'</span>';
+  var nr='<span class="num" data-c="несырьевые" data-label="Несырьевые, ₽">'+(x.nr!==null?money(x.nr)+'<small class="dlvsub">'+money(x.rate)+' × '+dnum(x.mass,3)+'</small>':'<small class="warnt">не считаются: не задана ставка</small>')+'</span>';
+  var full='<span class="num" data-c="полная" data-label="Полная, ₽">'+(x.full!==null?'<b>'+money(x.full)+'</b>':'—')+'</span>';
+  var offer='<span class="num dlvoffer" data-c="предлагаемая" data-label="Предлагаемая, ₽">'+(x.offer!==null?money(x.offer)+' <button type="button" class="btn mini ico" data-act="dlvSetOffer" data-price title="Взять в установленную: '+money(x.offer)+'" aria-label="Взять предлагаемую в установленную">←</button>':'—')+'</span>';
+  var set='<label class="cell" data-c="установленная" data-label="Установленная, ₽"><span class="mfld"><input class="num" inputmode="decimal" autocomplete="off" aria-label="Установленная цена, ₽: '+esc(nm)+'" data-act="dlvSet" data-fk="dlvs:'+fk+'" data-price value="'+(x.set!==null?dnum(x.set,2):'')+'" placeholder="—"></span></label>';
+  var res='<span class="num'+(x.res===null?'':neg?' t-r':' t-g')+'" data-c="запас" data-label="Запас, ₽"'+(x.res===null?'':' title="'+(neg?'Отдаём ниже полной себестоимости на '+money(-x.res)+' ₽':'Установленная выше полной себестоимости на '+money(x.res)+' ₽')+'"')+'>'+(x.res!==null?dlvSign(x.res):'—')+'</span>';
+  var ret='<label class="cell" data-c="розница" data-label="Розница, ₽"><span class="mfld"><input class="num" inputmode="decimal" autocomplete="off" aria-label="Розница, ₽: '+esc(nm)+'" data-act="dlvRet" data-fk="dlvr:'+fk+'" data-price value="'+(x.ret?dnum(x.ret,2):'')+'" placeholder="—"></span></label>';
+  var bmt=x.bmk!==null?'наценка буфета '+dlvPct(x.bmk,2):'';
+  var bm='<span class="num'+(x.bmg!==null&&x.bmg<0?' dlvneg':'')+'" data-c="маржа буфета" data-label="Маржа буфета"'+(bmt?' data-t="'+bmt+'" title="Маржа буфета '+dlvSign(x.bmg)+' ₽ ('+dlvPct(x.bmgp)+' от розницы), '+bmt+'"':'')+'>'+(x.bmg!==null?dlvSign(x.bmg)+'<small class="dlvsub">'+dlvPct(x.bmgp)+'</small>':'—')+'</span>';
+  var del='<span class="dlvx"><button type="button" class="btn mini ico" data-act="dlvDel" data-price title="Убрать из отчёта" aria-label="Убрать из отчёта: '+esc(nm)+'">×</button></span>';
+  return'<div class="mrow dlvrow dlvr'+(inc?' inc':'')+(neg?' neg':'')+'" data-rid="'+fk+'">'+mn+c+nr+full+offer+set+res+ret+bm+del+(open?'<div class="dlvcompw">'+dlvCostRows(r)+'</div>':'')+'</div>';
+}
 function dlvExclHtml(V){
   if(!V.excl.length)return'';
   return'<details class="dlvexcl" id="dlvExcl"'+(S.dlvExclOpen?' open':'')+'><summary>Исключены по ДС: '+V.excl.length+'</summary><ul>'
@@ -367,6 +420,7 @@ function dlvPaint(){      /* перерисовка после текущего 
   },0);
 }
 function dlvPerm(){
+  try{document.documentElement.style.setProperty('--dlvTop',(typeof mStickTop==='function'?mStickTop():0)+'px');}catch(e){}      /* шапка-полка липнет под верхней панелью, как в меню */
   if(!dlvCanRate())$$('#dlvBox [data-rate]').forEach(function(x){x.disabled=true;});
   if(!dlvCanPrice())$$('#dlvBox [data-price]').forEach(function(x){x.disabled=true;});
 }
@@ -374,6 +428,7 @@ function viewDlv(){return dlvHtml();}
 function dlvToggle(d){
   if(d.id==='dlvSet')S.dlvSetOpen=d.open;
   else if(d.id==='dlvExcl')S.dlvExclOpen=d.open;
+  else if(d.id.indexOf('dlvf-')===0){(S.dlvClosed||(S.dlvClosed={}))[d.id.slice(5)]=!d.open;}
 }
 function dlvClick(act,b){
   if(act.slice(0,3)!=='dlv')return false;
