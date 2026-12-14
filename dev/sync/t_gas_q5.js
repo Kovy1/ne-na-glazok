@@ -11,7 +11,7 @@ const P = (u, ev) => post({ op: 'q5put', code: u.code, by: u.name, ev });
 const G = (u, since) => get(u.code, u.name, { a: 'q5pull', since: since || 0 });
 const E = (id, k, t, extra) => Object.assign({ id, k, t, reg: 'main', dev: 'Тест · Chrome', at: 1000, v: { s: 'ok' }, m: { type: 'ok', why: 'проверено' }, prev: [] }, extra || {});
 
-assert.strictEqual(get(A, 'Технолог', { a: 'ping' }).v, 33);
+assert.strictEqual(get(A, 'Технолог', { a: 'ping' }).v, 34);
 assert.strictEqual(get('zzz', 'x', { a: 'q5pull' }).err, 'code', 'без кода не читается');
 let r = G({ code: A, name: 'Технолог' });
 assert.strictEqual(r.ok, true); assert.strictEqual(r.ev.length, 0); assert.strictEqual(r.seq, 0);

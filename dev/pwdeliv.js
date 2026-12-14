@@ -116,8 +116,10 @@ const SETP = { r_b: '44,98', r_t: '107,49', r_bg: '135', r_o: '82,06', r_s: '38,
   const cv = i => '#dlvBox .dlvperbox input[data-act="dlvC"][data-i="' + i + '"][data-k="v"]', per = pid => P.evaluate(pid => { const p = kbzhuDlv.pt(false); return kbzhuDlv.perCalc(p.per[pid], pid); }, pid);
   const openPer = async pid => { await click('#dlvBox tr[data-pid="' + pid + '"] [data-act="dlvPerOpen"]'); };
   ok(await P.$eval('#dlvBox .dlvperbox', e => e.getAttribute('data-pid')) === '2026-12', 'после вставки открыт последний период — декабрь');
-  await set(cv(0), '315000');
-  await openPer('2026-11');
+  const basis = v => set('#dlvBox select[data-act="dlvBasis"]', v);
+  ok(await P.$eval('#dlvBox select[data-act="dlvBasis"]', e => e.value) === 'day', '111.6: статьи периода по умолчанию — в день');
+  await basis('month'); await set(cv(0), '315000');
+  await openPer('2026-11'); await basis('month');
   for (const [i, v] of [[0, '220000'], [1, '50000'], [2, '20000'], [3, '10000'], [4, '8000'], [5, '6600']]) await set(cv(i), v);
   const res = () => T('#dlvBox .dlvperres');
   ok(/Ставка периода: 314 600 ₽ ÷ 2 829,2 кг = 111,20 ₽\/кг/.test(await res()), 'П4. ноябрь: 314 600 ÷ 2 829,2 = 111,20 — ' + await res());
@@ -149,9 +151,18 @@ const SETP = { r_b: '44,98', r_t: '107,49', r_bg: '135', r_o: '82,06', r_s: '38,
   await click('#dlvBox [data-act="dlvPerDel"]'); await click('#dlvBox [data-act="dlvPerDel"]');
   ok(await P.evaluate(() => !kbzhuDlv.pt(false).per['2027-01']), 'период январь 2027 удалён (подтверждение вторым нажатием)');
   // П9. неполный период
-  await openPer('2026-10'); await set(cv(0), '100000'); await click('#dlvBox [data-act="dlvPerSet"]');
+  await openPer('2026-10'); await basis('month'); await set(cv(0), '100000'); await click('#dlvBox [data-act="dlvPerSet"]');
   ok(/период неполный: 8 дней из 22 рабочих/.test(await T('#dlvBox .dlvrate')) && /по факту 8 дней октября 2026: 100 000 ₽ ÷ 960,0 кг/.test(await T('#dlvBox .dlvrate')), 'П9. октябрь, 8 дней из 22 рабочих → «период неполный: 8 дней из 22 рабочих» — ' + await T('#dlvBox .dlvrateinfo'));
   await openPer('2026-11'); await click('#dlvBox [data-act="dlvPerSet"]');
+  // 111.6: статьи в день — ставка = статьи ÷ средний вес дня (как в листе: 14 300 ÷ 128,6)
+  const L24 = []; for (let d = 1; d <= 23; d++) L24.push('2027-02-' + ('0' + d).slice(-2) + ';72,8'); L24.push('2027-02-24;72,6');
+  await P.fill(pasteT, L24.join('\n')); await click('#dlvBox [data-act="dlvParse"]'); await click('#dlvBox [data-act="dlvPasteGo"]');
+  ok(await P.$eval('#dlvBox .dlvperbox', e => e.getAttribute('data-pid')) === '2027-02' && await P.$eval('#dlvBox select[data-act="dlvBasis"]', e => e.value) === 'day', 'новый период февраль 2027 — статьи в день');
+  await set(cv(0), '4000');
+  ok(/Ставка периода: 4 000 ₽ в день ÷ средний вес дня 72,8 кг = 54,95 ₽\/кг \(за 24 дня: 96 000 ₽ ÷ 1 747,0 кг\)/.test(await res()) && /дней 24 · вес от 72,6 до 72,8 кг · средний 72,8 кг/.test(await T('#dlvBox .dlvdaysum')), 'Д-ставка: 24 дня, 1 747 кг, статьи 4 000 ₽ в день → 4 000 ÷ 72,8 = 54,95 ₽/кг (а не 4 000 ÷ 1 747 = 2,29) — ' + await res());
+  await basis('month');
+  ok(/Ставка периода: 4 000 ₽ ÷ 1 747,0 кг = 2,29 ₽\/кг/.test(await res()), 'переключили «за весь месяц» — 4 000 ÷ 1 747 = 2,29');
+  await click('#dlvBox [data-act="dlvPerDel"]'); await click('#dlvBox [data-act="dlvPerDel"]'); await openPer('2026-11');
   // П10. перенос из 111.1
   const m11 = await P.evaluate(() => { const q = kbzhuDlv.norm({ pts: { 'main|own': { name: 'ВОКБ', rate: 111.2, rateAt: Date.now() - 864e5, rateBy: 'Технолог', mk: 15, chk: { costs: [{ n: 'Труд', v: 10300 }, { n: 'Логистика', v: 4000 }], kg: 128.6 }, items: [], setp: {}, pp: {} } } }).pts['main|own']; const ids = Object.keys(q.per); return { rate: q.rate, ratePer: q.ratePer, ids, days: ids.length ? q.per[ids[0]].days : [], cost: ids.length ? kbzhuDlv.perCalc(q.per[ids[0]], ids[0]) : null, cur: new Date().toISOString().slice(0, 7) }; });
   ok(m11.rate === 111.2 && m11.ids.length === 1 && m11.ids[0] === m11.cur && m11.ratePer === m11.cur && m11.days.length === 1 && m11.days[0].w === 128.6 && m11.cost.cost === 14300, 'П10. перенос из 111.1: проверка (14 300 ₽, 128,6 кг) стала одним днём текущего периода ' + m11.cur + ', ставка 111,20 сохранена и привязана к нему');
@@ -297,8 +308,26 @@ const SETP = { r_b: '44,98', r_t: '107,49', r_bg: '135', r_o: '82,06', r_s: '38,
   if (process.env.DLV_PDFDUMP) fs.copyFileSync(pdfPath, process.env.DLV_PDFDUMP); try { fs.unlinkSync(pdfPath); } catch (e) {}
   await P.evaluate(() => { window.dispatchEvent(new Event('afterprint')); });
   ok(!(await P.evaluate(() => document.body.classList.contains('dlv-printing'))), 'после печати экран возвращается');
+  // --- 111.6: загрузка цен из файла (на устройстве, без подключения) ---
+  const pickPrc = async f => { const [fc] = await Promise.all([P.waitForEvent('filechooser'), P.click('#dlvBox [data-act="dlvPrcPick"]')]); await fc.setFiles([FX(f)]); await P.waitForFunction(() => kbzhuSpec.S.dlvPrc && !kbzhuSpec.S.dlvPrc.busy, null, { timeout: 15000 }); await P.waitForTimeout(150); };
+  await P.evaluate(d => { kbzhuSpec.S.recipes.r_s = JSON.parse(JSON.stringify(d.recipes.r_s)); const p = kbzhuDlv.pt(false); delete p.pp.r_g; p.items = p.items.filter(x => x !== 'r_g'); }, DATA); await repaint();      /* карту «Сосиска» удаляли выше — вернуть */
+  await pickPrc('pr_buffet.xlsx');
+  let pv = await T('#dlvBox .dlvprc');
+  ok(await P.$eval('#dlvBox select[data-act="dlvPrcTo"]', e => e.value) === 'pp' && /Строк с ценой 7: сопоставлено 5 \(по № ТТК 0, по названию 5\), не найдено 2/.test(pv), 'Ц1. прейскурант буфета: 7 строк, сопоставлено 5 по названию (вес и «г» не мешают), не найдено 2; по умолчанию — в «Розницу» — ' + pv.slice(0, 160));
+  ok(/Сосиска отварная 100г 60,00\s*название похоже не полностью/.test(pv) && /Компот 200мл 40,00/.test(pv) && /добавится в список/.test(await P.$eval('#dlvBox .dlvprc', e => e.textContent)) && /Добавить в список доставки блюда, которых в нём нет \(1\)/.test(pv), 'Ц2. «Сосиска отварная» — спросить (похоже не полностью), «Компот» — нет карты; «Гречка» добавится в список — ' + JSON.stringify(pv));
+  await P.fill('#dlvBox .dlvprc tr.dlvmiss input[data-act="dlvPrcSel"]', 'Сосиска'); await P.dispatchEvent('#dlvBox .dlvprc tr.dlvmiss input[data-act="dlvPrcSel"]', 'change'); await P.waitForTimeout(120);
+  ok(/сопоставлено 6 \(по № ТТК 0, по названию 6\), не найдено 1/.test(await T('#dlvBox .dlvprc')), 'Ц3. «Сосиска» выбрана вручную — сопоставлено 6 — ' + (await T('#dlvBox .dlvprc')).slice(0, 300));
+  await click('#dlvBox [data-act="dlvPrcGo"]');
+  const pp6 = await P.evaluate(() => { const p = kbzhuDlv.pt(false); return { b: p.pp.r_b, t: p.pp.r_t, bg: p.pp.r_bg, s: p.pp.r_s, e: p.pp.r_e, g: p.pp.r_g, inG: p.items.indexOf('r_g') > -1 }; });
+  ok(pp6.b === 75 && pp6.t === 85 && pp6.bg === 160 && pp6.s === 60 && pp6.e === 55 && pp6.g === 50 && pp6.inG && !(await P.$('#dlvBox .dlvprc')), 'Ц4. розница проставлена: Борщ 75, Тыква 85, Бургер 160, Сосиска 60, Яичница 55, Гречка 50 (Гречка добавлена в список)');
+  await pickPrc('pr_1c.xlsx'); pv = await T('#dlvBox .dlvprc');
+  ok(await P.$eval('#dlvBox select[data-act="dlvPrcTo"]', e => e.value) === 'setp' && /Строк с ценой 4: сопоставлено 3 \(по № ТТК 1, по названию 2\), не найдено 1/.test(pv) && /карты с № 99 нет, но название совпало/.test(pv), 'Ц5. цены из 1С («СО … ТТК № N»): по умолчанию в «Установленную», Борщ по № 28, Бургер и Тыква по названию; «Отбивная … ТТК №99» — спросить: карты с № 99 нет — ' + pv.slice(0, 160));
+  await P.selectOption('#dlvBox select[data-act="dlvPrcTo"]', 'pp'); await P.dispatchEvent('#dlvBox select[data-act="dlvPrcTo"]', 'change'); await P.waitForTimeout(80);
+  ok(/сейчас/i.test(await T('#dlvBox .dlvprc')) && await P.$eval('#dlvBox select[data-act="dlvPrcTo"]', e => e.value) === 'pp', 'куда записать — можно сменить');
+  await click('#dlvBox [data-act="dlvPrcX"]');
+  ok(!(await P.$('#dlvBox .dlvprc')) && await P.evaluate(() => kbzhuDlv.pt(false).setp.r_b === 44.98 && kbzhuDlv.pt(false).pp.r_b === 75), '«Отмена» — ничего не записано');
   // подключение к общей базе: точки — существующие объекты; розница — цена продажи блюда для объекта; удалённый объект — с пометкой
-  const gs = await startGas(); vm.runInContext('setup()', gs.gas.ctx);
+  const gs = await startGas({ rs: { editor: ['main'], finance: ['main'], viewer: ['main'], audit: [] } }); vm.runInContext('setup()', gs.gas.ctx);
   const post = b => JSON.parse(gs.gas.post(Object.assign({ rid: 'rid-' + Math.random().toString(36).slice(2) + '-abcdef', by: 'Технолог' }, b)).text);
   const pt = {}; for (const n of ['ВОКБ', 'МедАк']) { const r = post({ op: 'dirput', code: 'adm-5678', kind: 'pt', j: { name: n, region: 'main', active: true } }); pt[n] = r.item.id; }
   const L = await (await br.newContext({ viewport: { width: 1400, height: 1000 } })).newPage(); L.on('pageerror', e => errs.push('L: ' + e.message)); await L.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
@@ -310,11 +339,44 @@ const SETP = { r_b: '44,98', r_t: '107,49', r_bg: '135', r_o: '82,06', r_s: '38,
   await L.waitForSelector('#dlvBox select[data-act="dlvObj"]', { timeout: 20000 });
   const opts = await L.$$eval('#dlvBox select[data-act="dlvObj"] option', o => o.map(x => x.textContent));
   ok(JSON.stringify(opts.sort()) === JSON.stringify(['ВОКБ', 'МедАк']) && !(await L.$('#dlvBox input[data-k="name"]')) && /Кухня \(точка изготовления\)/.test(await L.evaluate(() => document.querySelector('#dlvBox').innerText)), 'общая база: кухня — объект из справочника (ВОКБ, МедАк), нового справочника нет');
-  await L.selectOption('#dlvBox select[data-act="dlvObj"]', pt['ВОКБ']); await L.waitForTimeout(80);
+  const lwait = pg => pg.waitForFunction(() => { const x = kbzhuDlv.srv(); return x.ld && !x.push && !x.busy && !kbzhuDlv.dirty().length; }, null, { timeout: 30000 }).then(() => pg.waitForTimeout(100));
+  const srvRows = code => gs.gas.parseOut(gs.gas.get({ a: 'dlv', code, who: 'Тест' })).data;
+  ok(await L.evaluate(() => kbzhuDlv.shared()) && /Расчёт хранится в общей базе/.test(await L.evaluate(() => document.querySelector('#dlvBox').innerText)), '111.6-1. подключено к скрипту версии 34 — доставка хранится в общей базе');
+  await L.evaluate(() => { const S = kbzhuSpec.S; S.cfg.dlv = kbzhuDlv.norm({ pts: { 'main|own': { name: 'ВОКБ', rate: 111.2, rateAt: Date.now(), rateBy: 'Технолог', mk: 15, ds: 'ds', items: ['r_b'], setp: { r_b: 44.98 }, pp: { r_b: 75 }, nm: { r_b: 'Борщ постный 250 г' }, per: { '2026-11': { costs: [{ n: 'ФОТ', v: 314600 }], days: [{ d: '2026-11-02', w: 2829.2 }], plan: 22 } } } } }); });
+  await L.selectOption('#dlvBox select[data-act="dlvObj"]', pt['ВОКБ']); await L.waitForTimeout(150);
+  ok(/На этом устройстве есть «Доставка» для этой кухни: 1 блюдо, 1 период, ставка 111,20 ₽\/кг\. В общей базе её пока нет\./.test(await L.evaluate(() => document.querySelector('#dlvBox').innerText)), '111.6-2. на устройстве есть доставка, в общей базе нет — предложено перенести');
+  await L.click('#dlvBox [data-act="dlvMig"]'); await lwait(L);
+  let sr = srvRows('adm-5678').rows.filter(x => x.k === 'main|' + pt['ВОКБ']);
+  ok(sr.map(x => x.s).sort().join() === 'cfg,per:2026-11,pr' && sr.find(x => x.s === 'cfg').j.rate === 111.2 && sr.find(x => x.s === 'pr').j.setp.r_b === 44.98 && sr.find(x => x.s === 'per:2026-11').j.days[0].w === 2829.2 && !(await L.$('#dlvBox .dlvmig')), '111.6-3. «Перенести в общую базу»: в листе «Доставка» строки cfg, pr, per:2026-11 — ставка 111,20, установленная 44,98, день 2 829,2 кг');
   if (await L.$('#dlvBox [data-act="dlvNew"]')) { await L.click('#dlvBox [data-act="dlvNew"]'); await L.waitForTimeout(80); }
   const lset = async (sel, v) => { if (await L.$eval(sel, e => e.tagName) === 'SELECT') await L.selectOption(sel, v); else await L.fill(sel, v); await L.dispatchEvent(sel, 'change'); await L.waitForTimeout(80); };
   await lset('#dlvBox input[data-act="dlvAddQ"]', 'Борщ постный 250 г · ТТК №28');
   await lset('#dlvBox .dlvr[data-rid="r_b"] input[data-act="dlvRet"]', '75'); await lset('#dlvBox .dlvr[data-rid="r_b"] input[data-act="dlvSet"]', '44,98');
+  await lwait(L);
+  // второй пользователь — редактор: видит те же цены, меняет розницу; ставку — нет
+  const mkUser = async (code, name) => { const X = await (await br.newContext({ viewport: { width: 1400, height: 1000 } })).newPage(); X.on('pageerror', e => errs.push(name + ': ' + e.message)); await X.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+    await X.goto('file://' + path.resolve(SRC)); await X.evaluate(() => { localStorage.clear(); localStorage.setItem('kbzhu:tab', 'sync'); localStorage.setItem('kbzhu:whatsnew', '999'); }); await X.reload(); await X.waitForSelector('#syConn');
+    await X.fill('#sy-url', gs.url); await X.fill('#sy-name', name); await X.fill('#sy-code', code); await X.click('[data-act="syConnect"]');
+    await X.waitForFunction(() => { const e = document.querySelector('#sym-conn'); return e && !e.hidden && /Подключено/.test(e.textContent); }, null, { timeout: 30000 });
+    await X.evaluate(d => { const S = kbzhuSpec.S; Object.assign(S.ings, { i_b: d.ings.i_b }); S.recipes.r_b = Object.assign({}, d.recipes.r_b, { rows: d.recipes.r_b.rows.map(x => Object.assign({ rid: 'x1' }, x)) }); }, DATA);
+    await X.evaluate(() => document.querySelector('#tabDlv').click()); await X.waitForSelector('#dlvBox .dlvr[data-rid="r_b"]', { timeout: 30000 }); return X; };
+  const E2 = await mkUser('ed-1234', 'Редактор');
+  ok(/установленная \[44,98\] · запас/.test(await ROWT(E2, 'r_b')) && /розница \[75\]/.test(await ROWT(E2, 'r_b')) && await E2.$eval('#dlvBox input[data-k="rate"]', e => e.disabled) && !(await E2.$eval('#dlvBox .dlvr[data-rid="r_b"] input[data-act="dlvRet"]', e => e.disabled)), '111.6-4. редактор на другом устройстве видит те же цены (44,98 / 75); ставка для него закрыта, цены — открыты');
+  await E2.fill('#dlvBox .dlvr[data-rid="r_b"] input[data-act="dlvRet"]', '80'); await E2.dispatchEvent('#dlvBox .dlvr[data-rid="r_b"] input[data-act="dlvRet"]', 'change'); await lwait(E2);
+  ok(srvRows('adm-5678').rows.find(x => x.k === 'main|' + pt['ВОКБ'] && x.s === 'pr').j.pp.r_b === 80, '111.6-5. розница 80 от редактора записана в общую базу');
+  ok(post({ op: 'dlvput', code: 'ed-1234', by: 'Редактор', k: 'main|' + pt['ВОКБ'], s: 'cfg', base: 1, j: { rate: 1 } }).err === 'admin', 'ставку редактор не изменит и в обход приложения');
+  // технолог правит поверх устаревшей копии — конфликт, показывается свежее
+  await lset('#dlvBox .dlvr[data-rid="r_b"] input[data-act="dlvSet"]', '45'); await lwait(L);
+  ok(/розница \[80\]/.test(await ROWT(L, 'r_b')) && /установленная \[44,98\]/.test(await ROWT(L, 'r_b')) && await L.evaluate(() => kbzhuDlv.srv().ver['main|' + Object.keys(kbzhuDlv.srv().db.pts)[0].split('|')[1] + '\tpr'] >= 2), '111.6-6. технолог правил устаревшую копию — правка не затёрла розницу редактора, показана свежая версия (розница 80)');
+  // шеф-повар: видит, но не меняет
+  const V2 = await mkUser('view-3456', 'Шеф');
+  ok(/розница \[80\]/.test(await ROWT(V2, 'r_b')) && await V2.$eval('#dlvBox .dlvr[data-rid="r_b"] input[data-act="dlvRet"]', e => e.disabled) && await V2.$eval('#dlvBox input[data-k="rate"]', e => e.disabled), '111.6-7. шеф-повар видит раздел «Доставка» и цены, поля закрыты');
+  await E2.context().close(); await V2.context().close();
+  // старый скрипт — доставка остаётся на устройстве с предупреждением
+  await L.evaluate(() => { kbzhuSpec.S.sy.info.v = 33; kbzhuDlv.paint(); }); await L.waitForTimeout(150);
+  ok(!(await L.evaluate(() => kbzhuDlv.shared())) && /Общая «Доставка» включится после обновления скрипта общей базы до версии 34 \(сейчас 33\)/.test(await L.evaluate(() => document.querySelector('#dlvBox').innerText)), '111.6-8. скрипт старее 34 — предупреждение, расчёт на устройстве');
+  await L.evaluate(() => { kbzhuSpec.S.sy.info.v = 34; kbzhuDlv.paint(); }); await L.waitForTimeout(150); await lwait(L);
+  await lset('#dlvBox .dlvr[data-rid="r_b"] input[data-act="dlvRet"]', '75'); await lwait(L);
   const sell = await L.evaluate(id => (kbzhuSpec.S.recipes.r_b.sell || {})['main:' + id], pt['ВОКБ']);
   ok(sell === undefined && await L.evaluate(id => kbzhuDlv.key() === 'main|' + id && kbzhuDlv.pt(false).setp.r_b === 44.98 && kbzhuDlv.pt(false).pp.r_b === 75, pt['ВОКБ']), 'розница 75 и установленная 44,98 — в настройке доставки кухни ВОКБ; цена продажи столовой в меню не тронута');
   ok(/сс 13,99 /.test(await ROWT(L, 'r_b')), 'у ВОКБ своей карты нет — себестоимость по общей карте 13,99 — ' + await ROWT(L, 'r_b'));

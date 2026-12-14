@@ -18,7 +18,16 @@
    печать — прежняя (dlvDishesHtml с pr=true), не менялась.
    v111.5: дни можно загрузить документами — заказы на цех «Сборка для изготовления» (.xls/.xlsx): дата, кухня, рейс, «Итого» по «Кол-во в кг».
    Рейсы одного дня складываются (day.src = {рейс: кг}, вес дня = сумма); тот же рейс, загруженный ещё раз, заменяется, а не удваивается.
-   Хранение: S.cfg.dlv — на этом устройстве и в резервной копии; в общую базу не уходит, Code.gs не менялся. */
+   v111.6: при подключении к общей базе (скрипт версии 34+) доставка хранится там, а не на устройстве: строка на кухню и раздел —
+   cfg (ставка, наценка, режим ДС), pr (буфеты, блюда, установленная и розница), per:ГГГГ-ММ (период). Правка уходит только по
+   изменённым разделам, с версией строки; чужая правка поверх не затирается — показывается свежая. Данные этого устройства
+   технолог переносит в общую базу одной кнопкой. Без подключения (или со старым скриптом) — как раньше, на устройстве.
+   «Загрузить цены»: файл с названиями и ценами (прейскурант буфета или цены отгрузки из 1С) → «Розница» или «Установленная».
+   Сопоставление: по № ТТК в строке (если есть), иначе по названию без веса и «СО»; при нескольких одинаковых — по выходу.
+   Перед записью предпросмотр: что совпало, что нет (можно выбрать блюдо вручную), было → станет.
+   111.6: статьи периода по умолчанию — расходы В ДЕНЬ (как в листе «Доставка»: 14 300 ₽ ÷ 128,6 кг среднего дня);
+   ставка = статьи в день ÷ средний вес дня = (статьи × дней) ÷ весь вес. Для статей за весь месяц — переключатель per.basis='month'.
+   Хранение на устройстве: S.cfg.dlv — на этом устройстве и в резервной копии; в общую базу не уходит, Code.gs не менялся. */
 var DLV_COSTS=['Труд (ФОТ поваров, фасовщиков + взносы)','Логистика/доставка (топливо, транспорт)','Аренда и коммунальные платежи','Амортизация оборудования','Расходники сверх техкарты (перчатки, плёнка, стикеры)','Административные накладные (доля)','Прочее'];
 var DLV_STALE=45;      /* дней без изменения ставки — напоминание */
 function dlvMap(o){var r={};Object.keys(o||{}).forEach(function(k){var v=num(o[k]);if(v>0)r[String(k).slice(0,80)]=v;});return r;}
@@ -44,7 +53,7 @@ var DLV_MONG=['января','февраля','марта','апреля','ма�
 function dlvIsoOk(d){if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return false;var t=new Date(d+'T00:00:00Z');return!isNaN(t)&&t.toISOString().slice(0,10)===d;}
 function dlvPerName(pid,gen){return(gen?DLV_MONG:DLV_MON)[+pid.slice(5,7)-1]+' '+pid.slice(0,4);}
 function dlvPlanDef(pid){var y=+pid.slice(0,4),m=+pid.slice(5,7)-1,n=0,t=new Date(Date.UTC(y,m,1));while(t.getUTCMonth()===m){var w=t.getUTCDay();if(w>0&&w<6)n++;t.setUTCDate(t.getUTCDate()+1);}return n;}      /* будни пн–пт; праздников приложение не знает — число правится */
-function dlvNewPer(){return{costs:DLV_COSTS.map(function(n){return{n:n,v:0};}),days:[],plan:0,setAt:0,setBy:''};}
+function dlvNewPer(){return{costs:DLV_COSTS.map(function(n){return{n:n,v:0};}),days:[],plan:0,setAt:0,setBy:'',basis:'day'};}
 function dlvNormPer(x){
   x=x||{};var by={};
   (Array.isArray(x.days)?x.days:[]).slice(0,62).forEach(function(y){y=y||{};if(!dlvIsoOk(y.d)||!(num(y.w)>0))return;var o={d:y.d,w:num(y.w),c:num(y.c)>0?num(y.c):0},src={},ks=Object.keys(y.src||{}).slice(0,9);
@@ -52,7 +61,7 @@ function dlvNormPer(x){
     if(Object.keys(src).length){o.src=src;o.w=dlvSrcSum(src);}
     by[y.d]=o;});
   var costs=(Array.isArray(x.costs)?x.costs:[]).slice(0,30).map(function(c){c=c||{};return{n:String(c.n||'').slice(0,120),v:num(c.v)};});
-  return{costs:costs.length?costs:dlvNewPer().costs,days:Object.keys(by).sort().map(function(k){return by[k];}),plan:Math.max(0,Math.round(num(x.plan))),setAt:num(x.setAt),setBy:String(x.setBy||'').slice(0,80)};
+  return{costs:costs.length?costs:dlvNewPer().costs,days:Object.keys(by).sort().map(function(k){return by[k];}),plan:Math.max(0,Math.round(num(x.plan))),setAt:num(x.setAt),setBy:String(x.setBy||'').slice(0,80),basis:x.basis==='month'?'month':'day'};
 }
 function dlvMigrate(q,ch){      /* проверка из 111.1 (семь статей + один вес) → один день текущего периода; ставка сохраняется */
   ch=ch||{};
@@ -69,8 +78,8 @@ function dlvMigrate(q,ch){      /* проверка из 111.1 (семь ста�
 function dlvPerCalc(per,pid){
   var A=per.costs.reduce(function(a,c){return a+(c.v||0);},0),N=per.days.length,W=0,C=0,ov=0,mn=null,mx=null;
   per.days.forEach(function(x){W+=x.w;if(x.c>0){C+=x.c;ov++;}if(mn===null||x.w<mn)mn=x.w;if(mx===null||x.w>mx)mx=x.w;});
-  var cost=N?C+(N-ov)*(A/N):0;
-  return{A:A,N:N,W:W,cost:cost,ov:ov,rate:N&&W>0&&cost>0?cost/W:null,min:mn,max:mx,avg:N?W/N:null,plan:per.plan||dlvPlanDef(pid)};
+  var mon=per.basis==='month',cost=N?C+(N-ov)*(mon?A/N:A):0;      /* день без своей суммы: статьи в день — или равная доля статей месяца */
+  return{A:A,N:N,W:W,cost:cost,mon:mon,ov:ov,rate:N&&W>0&&cost>0?cost/W:null,min:mn,max:mx,avg:N?W/N:null,plan:per.plan||dlvPlanDef(pid)};
 }
 function dlvPids(p){return Object.keys(p.per||{}).sort().reverse();}
 function dlvSelPer(p){var s=(S.dlvPer||{})[dlvKey()],ids=dlvPids(p);if(s&&p.per[s])return s;if(p.ratePer&&p.per[p.ratePer])return p.ratePer;return ids[0]||'';}
@@ -182,10 +191,196 @@ function dlvDocFiles(files){
     });
   })();
 }
+/* ---------- загрузка цен из файла ---------- */
+function dlvPrcNum(s){var m=/(?:^|\s|\()Т?ТК\s*№?\s*([0-9][0-9\/.\-]*)/i.exec(String(s||''));return m?m[1].replace(/[.\-]+$/,''):'';}
+function dlvPrcW(s){var t=String(s||'').replace(/\(?\s*Т?ТК\s*№?\s*[0-9][0-9\/.\-]*\s*\)?/gi,' '),m=/(\d+)(?:\s*\/\s*\d+)*\s*(?:гр|г|мл)(?![а-яё])/i.exec(t)||/(\d{2,4})\s*$/.exec(t.trim());return m?+m[1]:0;}
+function dlvPrcParse(rows){
+  function tx(v){return String(v==null?'':v).replace(/[\s ]+/g,' ').trim();}
+  var nc=-1,pc=-1,hdr=-1,out=[];
+  (rows||[]).forEach(function(row,i){
+    var c=(row||[]).map(tx),j;
+    if(hdr<0){var a=-1,b=-1;for(j=0;j<c.length;j++){var t=c[j].toLowerCase();if(a<0&&/наименован|блюд|номенклатур|товар/.test(t))a=j;else if(b<0&&/цена|стоимост/.test(t))b=j;}
+      if(a>-1&&b>-1){nc=a;pc=b;hdr=i;}return;}
+    var nm=c[nc]||'',v=dlvDocNum(row[pc]);
+    if(nm&&/[А-Яа-яЁё]/.test(nm)&&v!==null&&v>0)out.push({ln:i+1,name:nm,price:Math.round(v*100)/100});
+  });
+  if(hdr<0)(rows||[]).forEach(function(row,i){      /* без шапки: название — самая длинная ячейка с буквами, цена — последнее число */
+    var c=(row||[]).map(tx),nm='',v=null;
+    c.forEach(function(x){if(/[А-Яа-яЁё]/.test(x)&&x.length>nm.length)nm=x;});
+    (row||[]).forEach(function(x){var n=dlvDocNum(x);if(n!==null&&n>0)v=n;});
+    if(nm&&v!==null)out.push({ln:i+1,name:nm,price:Math.round(v*100)/100});
+  });
+  return{rows:out,head:hdr>-1};
+}
+function dlvPrcIndex(){
+  return dlvCand().map(function(id){
+    var r=S.recipes[id],keys={},st=[];
+    [recBase(r),ttkVal(r,'dish')].concat(r.aliases||[]).forEach(function(n){var k=dsKey(n);if(k&&!keys[k]){keys[k]=1;st.push(dsStems(n));}});
+    return{id:id,keys:keys,stems:st,num:dsNumOf(r),out:+r.output||0};
+  });
+}
+function dlvPrcMatch(it,ix){      /* → {id, how: num|exact|close|none|ask, cands} */
+  var num=dlvPrcNum(it.name),k=dsKey(it.name),st=dsStems(it.name),w=dlvPrcW(it.name),hits=[];
+  ix.forEach(function(e){
+    var sc=0;
+    if(e.keys[k])sc=1;else e.stems.forEach(function(x){var d=dsSameSet(st,x)?0.99:dsDice(st,x);if(d>sc)sc=d;});
+    var byNum=!!(num&&e.num&&e.num===num);
+    if(byNum||sc>=0.5)hits.push({id:e.id,sc:sc+(byNum?1:0),num:byNum,name:sc,w:e.out===w});
+  });
+  hits.sort(function(a,b){return b.sc-a.sc||(b.w?1:0)-(a.w?1:0);});
+  if(!hits.length)return{id:'',how:'none',cands:[]};
+  var top=hits.filter(function(h){return h.sc>=hits[0].sc-0.001;}),best=hits[0];
+  if(top.length>1){var ww=top.filter(function(h){return h.w;});if(ww.length===1)best=ww[0];else return{id:'',how:'ask',cands:hits.slice(0,5),why:'несколько блюд подходят одинаково'};}
+  if(best.num)return best.name>=0.3?{id:best.id,how:'num',cands:hits.slice(0,5)}:{id:'',how:'ask',cands:hits.slice(0,5),why:'№ ТТК совпал, а название — нет'};
+  if(num&&best.sc<2)return{id:'',how:'ask',cands:hits.slice(0,5),why:'карты с № '+num+' нет'+(best.name>=0.99?', но название совпало':'')};
+  if(best.sc>=0.99)return{id:best.id,how:best.sc>=1?'exact':'close',cands:hits.slice(0,5)};
+  return{id:'',how:'ask',cands:hits.slice(0,5),why:'название похоже не полностью'};
+}
+function dlvPrcFile(file){
+  S.dlvPrc={busy:true,file:file.name};dlvPaint();
+  fcReadFile(file,function(rows,msg){
+    if(!rows){S.dlvPrc={file:file.name,err:msg||'не удалось прочитать файл'};dlvPaint();return;}
+    var P=dlvPrcParse(rows),ix=dlvPrcIndex(),tk=0;
+    var L=P.rows.map(function(r){var m=dlvPrcMatch(r,ix);if(dlvPrcNum(r.name)||/^СО\s/.test(r.name))tk++;return{ln:r.ln,name:r.name,price:r.price,m:m,pick:m.id,on:!!m.id};});
+    S.dlvPrc={file:file.name,rows:L,head:P.head,to:tk*2>=L.length&&L.length?'setp':'pp',add:true};
+    dlvPaint();
+  });
+}
+function dlvPrcHtml(p){
+  var D=S.dlvPrc;if(!D)return'';
+  var h='<div class="dlvprev dlvprc"><p><b>Цены из файла «'+esc(D.file)+'»</b></p>';
+  if(D.busy)return h+'<p class="muted">Читаю файл…</p></div>';
+  if(D.err)return h+'<p class="warnt">'+esc(D.err)+'</p><div class="btns"><button type="button" class="btn mini" data-act="dlvPrcX">Закрыть</button></div></div>';
+  if(!D.rows.length)return h+'<p class="warnt">В файле не нашлось строк «название — цена»'+(D.head?'':' (не найдена шапка с колонками «Наименование» и «Цена»/«Стоимость»)')+'.</p><div class="btns"><button type="button" class="btn mini" data-act="dlvPrcX">Закрыть</button></div></div>';
+  var on=D.rows.filter(function(r){return r.on&&r.pick;}),miss=D.rows.filter(function(r){return!r.pick;}),cnt={},dup=0,have={};
+  p.items.forEach(function(id){have[id]=1;});
+  on.forEach(function(r){cnt[r.pick]=(cnt[r.pick]||0)+1;});Object.keys(cnt).forEach(function(k){if(cnt[k]>1)dup++;});
+  var add=on.filter(function(r){return!have[r.pick];}).length,byNum=on.filter(function(r){return r.m.how==='num'&&r.pick===r.m.id;}).length;
+  h+='<div class="fgrid"><label class="field"><span class="lbl">Куда записать цены</span><select data-act="dlvPrcTo" data-price><option value="pp"'+(D.to==='pp'?' selected':'')+'>Розница (цена в буфете)</option><option value="setp"'+(D.to==='setp'?' selected':'')+'>Установленная (цена отгрузки с кухни)</option></select></label></div>';
+  h+='<p>Строк с ценой '+D.rows.length+': сопоставлено '+on.length+' (по № ТТК '+byNum+', по названию '+(on.length-byNum)+'), не найдено '+miss.length+(dup?' · на одно блюдо приходится несколько строк: '+dup+' (возьмётся последняя)':'')+'.</p>';
+  function row(r,i){
+    var x=r.pick&&S.recipes[r.pick],cur=r.pick?(D.to==='pp'?p.pp[r.pick]:p.setp[r.pick]):0;
+    return'<tr data-i="'+i+'"'+(r.pick?'':' class="dlvmiss"')+'><td><input type="checkbox" data-act="dlvPrcOn" data-price'+(r.on&&r.pick?' checked':'')+(r.pick?'':' disabled')+' aria-label="Записать цену"></td><td>'+esc(r.name)+'</td><td class="r">'+money(r.price)+'</td>'
+      +'<td><input type="text" list="dlvDl2" data-act="dlvPrcSel" data-price data-fk="dlvps:'+i+'" value="'+esc(x?dlvOptName(r.pick):'')+'" placeholder="выберите блюдо">'+(r.m.why&&!r.pick?'<small class="c1sub">'+esc(r.m.why)+'</small>':'')+(x&&!have[r.pick]?'<small class="c1sub">добавится в список</small>':'')+'</td>'
+      +'<td class="r">'+(cur?money(cur):'—')+'</td></tr>';
+  }
+  var head='<thead><tr><th></th><th>Строка файла</th><th class="r">Цена</th><th>Блюдо в приложении</th><th class="r">Сейчас</th></tr></thead>';
+  var mi=[],ok=[];D.rows.forEach(function(r,i){(r.pick?ok:mi).push(row(r,i));});
+  h+='<datalist id="dlvDl2">'+dlvCand().slice(0,900).map(function(id){return'<option value="'+esc(dlvOptName(id))+'">';}).join('')+'</datalist>';
+  if(mi.length)h+='<p>Не найдено — выберите блюдо или оставьте пустым:</p><table class="fctab dlvprctab">'+head+'<tbody>'+mi.join('')+'</tbody></table>';
+  if(ok.length)h+='<details class="dlvprcok"'+(mi.length?'':' open')+'><summary>Сопоставлено: '+ok.length+'</summary><table class="fctab dlvprctab">'+head+'<tbody>'+ok.join('')+'</tbody></table></details>';
+  h+='<label class="chk"><input type="checkbox" data-act="dlvPrcAdd" data-price'+(D.add?' checked':'')+'> Добавить в список доставки блюда, которых в нём нет ('+add+')</label>';
+  h+='<div class="btns">'+(on.length?'<button type="button" class="btn mini primary" data-act="dlvPrcGo" data-price>Проставить цены ('+on.length+')</button>':'')+'<button type="button" class="btn mini" data-act="dlvPrcX">Отмена</button></div>';
+  return h+'</div>';
+}
+function dlvPrcApply(p){
+  var D=S.dlvPrc,n=0,nw=0,have={};p.items.forEach(function(id){have[id]=1;});
+  D.rows.forEach(function(r){
+    if(!r.on||!r.pick||!S.recipes[r.pick])return;
+    if(!have[r.pick]){if(!D.add)return;p.items.push(r.pick);p.nm[r.pick]=S.recipes[r.pick].name||'';have[r.pick]=1;nw++;}
+    p[D.to][r.pick]=r.price;n++;
+  });
+  return{n:n,nw:nw};
+}
 function dlvRub(v){return money(v).replace(/,00$/,'');}
 function dlvKg(v){var s=(Math.round(v*10)/10).toFixed(1).split('.');return s[0].replace(/\B(?=(\d{3})+(?!\d))/g,' ')+','+s[1];}
-function dlvDb(){if(!S.cfg.dlv)S.cfg.dlv={pts:{}};return S.cfg.dlv;}
-function dlvSave(){queueSave('settings','dlv');}
+function dlvLocalDb(){if(!S.cfg.dlv)S.cfg.dlv={pts:{}};return S.cfg.dlv;}
+/* ---------- общая база (скрипт версии 34+) ---------- */
+var DLV_SRV=34;
+S.dlvSrv={ld:false,busy:false,err:'',werr:'',old:false,at:0,db:{pts:{}},ver:{},snap:{},push:false,again:false};
+function dlvSrvV(){var i=S.sy&&S.sy.info;return i?Number(i.v)||0:0;}
+function dlvShared(){return S.mode==='local'&&syLinked()&&!NOPRICE&&!S.dlvSrv.old&&dlvSrvV()>=DLV_SRV;}
+function dlvOldSrv(){return S.mode==='local'&&syLinked()&&!NOPRICE&&(S.dlvSrv.old||(dlvSrvV()>0&&dlvSrvV()<DLV_SRV));}
+function dlvDb(){return dlvShared()?S.dlvSrv.db:dlvLocalDb();}
+function dlvSecs(p){      /* разделы в том же виде и порядке полей, что хранит скрипт: так сравнение со снимком не ловит лишних отличий */
+  var o={cfg:{name:p.name||'',rate:p.rate||0,rateAt:p.rateAt||0,rateBy:p.rateBy||'',ratePer:p.ratePer||'',mk:p.mk,ds:p.ds==='all'?'all':'ds'},
+    pr:{sp:p.sp||'',items:p.items.slice(),setp:p.setp,pp:p.pp,nm:p.nm}};
+  Object.keys(p.per||{}).forEach(function(pid){var x=p.per[pid];o['per:'+pid]={costs:x.costs.map(function(c){return{n:c.n,v:c.v||0};}),days:x.days.map(function(y){var z={d:y.d,w:y.w,c:y.c||0};if(y.src)z.src=y.src;return z;}),plan:x.plan||0,setAt:x.setAt||0,setBy:x.setBy||'',basis:x.basis==='month'?'month':'day'};});
+  return o;
+}
+function dlvApplyRow(row){      /* строка общей базы → кухня в S.dlvSrv.db (объекты кухни меняются на месте) */
+  var d=S.dlvSrv,k=row.k,s=row.s,j=row.j||{},key=k+'\t'+s,p=d.db.pts[k];
+  d.ver[key]=row.ver;
+  if(!p)p=d.db.pts[k]=normDlv({pts:{x:{per:{}}}}).pts.x;
+  if(s==='cfg'){var c=normDlv({pts:{x:{name:j.name,rate:j.rate,rateAt:j.rateAt,rateBy:j.rateBy,ratePer:j.ratePer,mk:j.mk,ds:j.ds,per:{}}}}).pts.x;['name','rate','rateAt','rateBy','ratePer','mk','ds'].forEach(function(f){p[f]=c[f];});}
+  else if(s==='pr'){var q=normDlv({pts:{x:{sp:j.sp,items:j.items,setp:j.setp,pp:j.pp,nm:j.nm,per:{}}}}).pts.x;['sp','items','setp','pp','nm'].forEach(function(f){p[f]=q[f];});}
+  else{var pid=s.slice(4);if(j.gone)delete p.per[pid];else p.per[pid]=dlvNormPer(j);}
+  var sec=dlvSecs(p)[s];d.snap[key]=sec?JSON.stringify(sec):'';
+}
+function dlvSrvLoad(){
+  var d=S.dlvSrv;
+  if(!dlvShared()||d.busy)return Promise.resolve();
+  d.busy=true;
+  return syGet({a:'dlv'}).then(function(r){
+    d.db={pts:{}};d.ver={};d.snap={};
+    (r.rows||[]).forEach(dlvApplyRow);
+    d.ld=true;d.err='';d.at=Date.now();
+  },function(e){if(e&&e.code==='gas'&&(e.err==='a'||e.err==='op'))d.old=true;else d.err=syErrText(e);}).then(function(){d.busy=false;if(S.tab==='dlv')dlvPaint();});
+}
+function dlvDirty(){      /* разделы, отличающиеся от снимка общей базы */
+  var d=S.dlvSrv,out=[];
+  Object.keys(d.db.pts).forEach(function(k){
+    var secs=dlvSecs(d.db.pts[k]);
+    Object.keys(secs).forEach(function(s){var t=JSON.stringify(secs[s]);if(d.snap[k+'\t'+s]!==t)out.push({k:k,s:s,j:secs[s]});});
+    Object.keys(d.snap).forEach(function(key){var a=key.split('\t');if(a[0]===k&&/^per:/.test(a[1])&&!secs[a[1]]&&d.snap[key])out.push({k:k,s:a[1],j:{gone:true}});});
+  });
+  return out;
+}
+function dlvPush(){
+  var d=S.dlvSrv;
+  if(d.push){d.again=true;return;}
+  var list=dlvDirty();if(!list.length)return;
+  d.push=true;d.werr='';
+  var chain=Promise.resolve(),conf='';
+  list.forEach(function(x){
+    chain=chain.then(function(){
+      var key=x.k+'\t'+x.s,p=d.db.pts[x.k],nm=(p&&p.name)||dlvPtName(x.k);
+      return syPost('dlvput',{k:x.k,s:x.s,base:d.ver[key]||0,j:x.j,name:nm}).then(function(r){
+        if(r&&r.ok){dlvApplyRow(r.row);if(x.j.gone)d.snap[key]='';}
+      },function(e){
+        var res=e&&e.res;
+        if(res&&res.err==='conflict'){conf=res.msg;if(res.cur)dlvApplyRow(res.cur);else{delete d.ver[key];d.snap[key]='';}return;}
+        throw e;
+      });
+    });
+  });
+  chain.then(function(){if(conf)flash(conf);},function(e){d.werr=syErrText(e);}).then(function(){
+    d.push=false;
+    if(d.again&&!d.werr){d.again=false;dlvPush();}
+    if(S.tab==='dlv')dlvPaint();
+  });
+}
+var DLV_PT=0;
+function dlvSave(){
+  if(!dlvShared()){queueSave('settings','dlv');return;}
+  clearTimeout(DLV_PT);DLV_PT=setTimeout(dlvPush,250);
+}
+function dlvPtName(k){var id=k.slice(k.indexOf('|')+1),o=(S.dr&&S.dr.pts||[]).filter(function(x){return x.id===id;})[0];return o?o.name:id;}
+function dlvSrvHtml(){      /* состояние общей базы над расчётом */
+  var d=S.dlvSrv,h='';
+  if(dlvOldSrv())return'<p class="warnt">Общая «Доставка» включится после обновления скрипта общей базы до версии '+DLV_SRV+' (сейчас '+(dlvSrvV()||'старее')+'). Пока расчёт хранится на этом устройстве.</p>';
+  if(!dlvShared())return'';
+  if(d.werr)h+='<p class="warnt" role="alert">Не сохранилось в общую базу: '+esc(d.werr)+' <button type="button" class="btn mini" data-act="dlvRetry">Повторить</button></p>';
+  else if(d.push)h+='<p class="hint" role="status">Сохраняю в общую базу…</p>';
+  return h;
+}
+function dlvMigHtml(k){      /* на этом устройстве есть доставка этой кухни, а в общей базе её нет */
+  if(!dlvShared()||!S.dlvSrv.ld||S.dlvSrv.db.pts[k])return'';
+  var L=S.cfg.dlv&&S.cfg.dlv.pts||{},src=L[k]?k:(L[k.split('|')[0]+'|own']?k.split('|')[0]+'|own':''),moved=(S.cfg.dlv&&S.cfg.dlv.moved)||{};
+  if(!src||moved[src])return'';
+  var x=L[src],np=Object.keys(x.per||{}).length;
+  if(!x.items.length&&!np&&!x.rate)return'';
+  var t='На этом устройстве есть «Доставка» для этой кухни: '+x.items.length+' '+plural(x.items.length,['блюдо','блюда','блюд'])+', '+np+' '+plural(np,['период','периода','периодов'])+(x.rate?', ставка '+money(x.rate)+' ₽/кг':'')+'. В общей базе её пока нет.';
+  return'<div class="dlvprev dlvmig"><p>'+t+'</p>'+(syAdmin()&&!uiRO()?'<div class="btns"><button type="button" class="btn mini primary" data-act="dlvMig" data-src="'+esc(src)+'" data-rate>Перенести в общую базу</button></div>':'<p class="hint">Перенести её в общую базу может технолог.</p>')+'</div>';
+}
+function dlvMigrateLocal(src){
+  var k=dlvKey(),L=S.cfg.dlv&&S.cfg.dlv.pts||{},x=L[src];if(!x)return;
+  var c=normDlv({pts:{x:JSON.parse(JSON.stringify(x))}}).pts.x;
+  if(dlvObjId()!=='own')c.name=dlvObjName()||c.name;
+  S.dlvSrv.db.pts[k]=c;
+  if(!S.cfg.dlv.moved)S.cfg.dlv.moved={};S.cfg.dlv.moved[src]=Date.now();queueSave('settings','dlv');      /* копия на устройстве остаётся, кнопка больше не показывается */
+  dlvPush();flash('Переношу доставку в общую базу…');
+}
 function dlvWho(){return(S.sy&&S.sy.cfg&&S.sy.cfg.name)||'это устройство';}
 function dlvLinked(){return typeof drOk==='function'&&drOk();}
 function dlvObjs(){      /* объекты региона из справочника + объекты с настройкой, которых в справочнике уже нет */
@@ -264,7 +459,7 @@ function dlvTotals(rows){
 function dlvSign(v){return(v>0?'+':v<0?'−':'')+money(Math.abs(v));}
 function dlvPct(v,d){return(v<0?'−':'')+(Math.abs(v)*100).toFixed(d===undefined?1:d).replace('.',',')+' %';}
 function dlvCanRate(){return!uiRO()&&!NOPRICE&&(!syLinked()||syAdmin());}      /* ставка, статьи, наценка — технолог */
-function dlvCanPrice(){return!uiRO()&&!NOPRICE;}                                  /* установленная и розница — технолог и редактор */
+function dlvCanPrice(){return!uiRO()&&!NOPRICE&&(!syLinked()||['admin','editor','finance'].indexOf(S.sy.cfg.role)>-1);}                                  /* установленная и розница — технолог и редактор */
 function dlvAge(p){return p.rateAt?Math.floor((Date.now()-p.rateAt)/864e5):null;}
 function dlvRuDate(ts){return ts?fcIsoRu(new Date(ts).toISOString().slice(0,10)):'';}
 
@@ -273,19 +468,28 @@ function dlvHtml(){
   if(NOPRICE)return'';
   var g=curRegion(),objs=dlvObjs(),p=dlvPt(false),k=dlvKey(),E='</div>';
   var h='<div class="card dlvbox" id="dlvBox"><h2>Доставка в буфеты</h2>';
+  var who=dlvShared()?String(S.sy.cfg.url)+'|'+String(S.sy.cfg.code)+'|'+String(S.sy.cfg.name||''):'';
+  if(S.dlvSrv.who!==who){S.dlvSrv={ld:false,busy:false,err:'',werr:'',old:false,at:0,db:{pts:{}},ver:{},snap:{},push:false,again:false,who:who};}      /* другой адрес или код — данные прежнего подключения не показываем */
+  if(dlvShared()&&!S.dlvSrv.ld){
+    if(S.dlvSrv.err)return h+'<p class="warnt">Доставка из общей базы не загрузилась: '+esc(S.dlvSrv.err)+' <button type="button" class="btn mini" data-act="dlvReload">Повторить</button></p>'+E;
+    dlvSrvLoad();
+    return h+'<p class="muted">Загружаю доставку из общей базы…</p>'+E;
+  }
+  if(dlvShared()&&!S.dlvSrv.busy&&!S.dlvSrv.push&&Date.now()-S.dlvSrv.at>60000&&!dlvDirty().length)dlvSrvLoad();      /* свежие данные других пользователей при открытии раздела */
   if(dlvLinked()&&S.dr&&!S.dr.ld){
     if(S.dr.err)return h+'<p class="warnt">Справочник объектов не загрузился: '+esc(S.dr.err)+'</p>'+E;
     drLoad().then(function(){if(S.dr.ld||S.dr.err)dlvPaint();});
     return h+'<p class="muted">Загружаю справочник объектов…</p>'+E;
   }
-  h+='<p class="hint" style="margin:8px 0">Кухня готовит, буфеты продают. Себестоимость в меню — только сырьё; здесь к ней добавляются несырьевые затраты (труд, логистика, расходники), чтобы видеть, покрывает ли установленная цена полную себестоимость. Себестоимость — по картам выбранной кухни; установленная и розничная цены — одни для всех её буфетов. Расчёт хранится на этом устройстве и в резервной копии; в общую базу не уходит.</p>';
+  h+='<p class="hint" style="margin:8px 0">Кухня готовит, буфеты продают. Себестоимость в меню — только сырьё; здесь к ней добавляются несырьевые затраты (труд, логистика, расходники), чтобы видеть, покрывает ли установленная цена полную себестоимость. Себестоимость — по картам выбранной кухни; установленная и розничная цены — одни для всех её буфетов. '+(dlvShared()?'Расчёт хранится в общей базе: его видят все, у кого открыты цены; ставку и периоды меняет технолог, цены — технолог, редактор и тер. управляющий.':'Расчёт хранится на этом устройстве и в резервной копии'+(syLinked()?'':' (без подключения к общей базе)')+'.')+'</p>';
   h+='<div class="fgrid">';
   if(objs.length)h+='<label class="field grow"><span class="lbl">Кухня (точка изготовления)</span><select data-act="dlvObj" data-fk="dlvobj">'+objs.map(function(o){return'<option value="'+esc(o.id)+'"'+(k===g+'|'+o.id?' selected':'')+'>'+esc(o.name)+'</option>';}).join('')+'</select></label>';
   else h+='<label class="field grow"><span class="lbl">Кухня (точка изготовления)</span><input type="text" data-act="dlvF" data-k="name" data-fk="dlvname" data-rate maxlength="120" value="'+esc(p?p.name:'')+'" placeholder="Например, столовая при ВОКБ"></label>';
   h+='</div>';
+  h+=dlvSrvHtml()+dlvMigHtml(k);
   if(p)h+='<div class="fgrid"><label class="field"><span class="lbl">Блюда в отчёте</span><select data-act="dlvMode" data-fk="dlvmode" data-rate><option value="ds"'+(dlvDsAll(p)?'':' selected')+'>Только с ДС</option><option value="all"'+(dlvDsAll(p)?' selected':'')+'>Все блюда</option></select></label><label class="field grow"><span class="lbl">Буфеты (точки реализации) — для шапки отчёта</span><input type="text" data-act="dlvF" data-k="sp" data-fk="dlvsp" data-price maxlength="300" value="'+esc(p.sp)+'" placeholder="Например, буфет главного корпуса, буфет поликлиники"></label></div>';
   if(!p)return h+'<p class="muted">Для этой кухни доставка ещё не настроена.</p><div class="btns"><button class="btn primary" data-act="dlvNew" data-rate>Настроить доставку</button></div>'+E;
-  h+=dlvRateHtml(p)+dlvAddHtml(p);
+  h+=dlvRateHtml(p)+dlvAddHtml(p)+dlvPrcHtml(p);
   var V=dlvView(p),rows=V.rows;
   if(!V.n)return h+'<p class="muted">В отчёте пока нет блюд. Добавьте их по одному или кнопкой «'+(dlvDsAll(p)?'Добавить все':'Добавить по ДС')+'».</p>'+E;
   return h+'<h3 class="dlvh">Блюда — откуда цена</h3>'+(rows.length?dlvListHtml(p,rows):'<p class="muted">Все блюда списка исключены: нет действующей ДС.</p>')+dlvExclHtml(V)
@@ -299,7 +503,7 @@ function dlvRateText(p,html){      /* подпись действующей ст
   var per=p.ratePer&&p.per[p.ratePer];
   if(per){
     var c=dlvPerCalc(per,p.ratePer);
-    L.push('Ставка '+money(p.rate)+' ₽/кг — по факту '+c.N+' '+plural(c.N,['дня','дней','дней'])+' '+dlvPerName(p.ratePer,true)+': '+dlvRub(c.cost)+' ₽ ÷ '+dlvKg(c.W)+' кг.'+who);
+    L.push('Ставка '+money(p.rate)+' ₽/кг — по факту '+c.N+' '+plural(c.N,['дня','дней','дней'])+' '+dlvPerName(p.ratePer,true)+': '+dlvRub(c.cost)+' ₽ ÷ '+dlvKg(c.W)+' кг'+(c.mon?'':' (статьи '+dlvRub(c.A)+' ₽ в день ÷ средний день '+dlvKg(c.avg)+' кг)')+'.'+who);
     if(c.rate!==null&&money(c.rate)!==money(p.rate))L.push('По текущим данным периода выходит '+money(c.rate)+' ₽/кг — если дни и статьи верны, поставьте ставку по периоду заново.');
     if(c.N<c.plan/2)L.push('период неполный: '+c.N+' '+plural(c.N,['день','дня','дней'])+' из '+c.plan+' рабочих');
   }else if(p.ratePer)L.push('Ставка '+money(p.rate)+' ₽/кг — поставлена по периоду «'+dlvPerName(p.ratePer)+'», период удалён.'+who);
@@ -342,11 +546,12 @@ function dlvPerTabHtml(p){
 function dlvPerHtml(p,pid){
   var per=p.per[pid],c=dlvPerCalc(per,pid);
   var h='<div class="dlvperbox" data-pid="'+pid+'"><h4 class="dlvgrp">'+dlvPerName(pid)+'</h4>'
-    +'<table class="fctab dlvcost"><thead><tr><th>Статья несырьевых расходов за период</th><th class="r">₽</th><th></th></tr></thead><tbody>'
+    +'<table class="fctab dlvcost"><thead><tr><th>Статья несырьевых расходов, '+(per.basis==='month'?'за весь месяц':'в день')+'</th><th class="r">₽</th><th></th></tr></thead><tbody>'
     +per.costs.map(function(x,i){return'<tr><td><input type="text" data-act="dlvC" data-i="'+i+'" data-k="n" data-fk="dlvc:'+pid+':'+i+':n" data-rate maxlength="120" value="'+esc(x.n)+'"></td><td class="r"><input type="text" inputmode="decimal" class="num" data-act="dlvC" data-i="'+i+'" data-k="v" data-fk="dlvc:'+pid+':'+i+':v" data-rate value="'+(x.v?dnum(x.v,2):'')+'"></td><td><button class="btn mini" data-act="dlvCDel" data-i="'+i+'" data-rate title="Убрать статью">×</button></td></tr>';}).join('')
-    +'<tr class="dlvsum"><td><b>Статьи периода, итого</b></td><td class="r"><b>'+dlvRub(c.A)+' ₽</b></td><td></td></tr></tbody></table>'
+    +'<tr class="dlvsum"><td><b>Итого'+(per.basis==='month'?' за месяц':' в день')+'</b></td><td class="r"><b>'+dlvRub(c.A)+' ₽</b></td><td></td></tr></tbody></table>'
     +'<div class="btns"><button class="btn mini" data-act="dlvCAdd" data-rate>+ статья</button></div>'
-    +'<div class="fgrid"><label class="field"><span class="lbl">Рабочих дней в месяце</span><input type="text" inputmode="numeric" data-act="dlvPlan" data-fk="dlvplan:'+pid+'" data-rate value="'+c.plan+'"></label></div>';
+    +'<div class="fgrid"><label class="field"><span class="lbl">Статьи указаны</span><select data-act="dlvBasis" data-fk="dlvbasis:'+pid+'" data-rate><option value="day"'+(per.basis==='month'?'':' selected')+'>в день (на средний день)</option><option value="month"'+(per.basis==='month'?' selected':'')+'>за весь месяц</option></select></label>'
+    +'<label class="field"><span class="lbl">Рабочих дней в месяце</span><input type="text" inputmode="numeric" data-act="dlvPlan" data-fk="dlvplan:'+pid+'" data-rate value="'+c.plan+'"></label></div>';
   h+='<table class="fctab dlvdays"><thead><tr><th>Дата</th><th class="r">Вес, кг</th><th class="r">Несырьевые за день, ₽</th><th></th></tr></thead><tbody>'
     +(per.days.length?per.days.map(function(x){return'<tr data-day="'+x.d+'"><td>'+dsIsoRu(x.d)+(x.src?'<small class="c1sub dlvsrc">по документам: '+dlvTripTxt(x.src)+'</small>':'')+'</td><td class="r"><input type="text" inputmode="decimal" class="num dlvin" data-act="dlvDayW" data-fk="dlvdw:'+x.d+'" data-rate value="'+dnum(x.w,3)+'"></td><td class="r"><input type="text" inputmode="decimal" class="num dlvin" data-act="dlvDayC" data-fk="dlvdc:'+x.d+'" data-rate value="'+(x.c?dnum(x.c,2):'')+'" placeholder="как в статьях"></td><td><button class="btn mini" data-act="dlvDayDel" data-rate title="Удалить день">×</button></td></tr>';}).join(''):'<tr><td colspan="4" class="muted">Дней пока нет.</td></tr>')
     +'</tbody></table>';
@@ -355,7 +560,7 @@ function dlvPerHtml(p,pid){
     +'<label class="field"><span class="lbl">Вес, кг</span><input type="text" inputmode="decimal" data-act="dlvDayNw" data-fk="dlvnw" data-rate value="'+esc((S.dlvNd||{}).w||'')+'"></label>'
     +'<label class="field"><span class="lbl">Несырьевые за день, ₽ (необязательно)</span><input type="text" inputmode="decimal" data-act="dlvDayNc" data-fk="dlvnc" data-rate value="'+esc((S.dlvNd||{}).c||'')+'"></label>'
     +'<div class="btns"><button class="btn mini" data-act="dlvDayAdd" data-rate>Добавить день</button></div></div>';
-  h+='<p class="dlvperres">'+(c.rate!==null?'Ставка периода: '+dlvRub(c.cost)+' ₽ ÷ '+dlvKg(c.W)+' кг = <b>'+money(c.rate)+' ₽/кг</b>'+(c.ov?' (своя сумма у '+c.ov+' '+plural(c.ov,['дня','дней','дней'])+', остальные — равная доля статей)':''):'<span class="hint">Ставка периода не считается: '+(!c.N?'нет дней':c.cost>0?'нет веса':'нет несырьевых')+'.</span>')+'</p>'
+  h+='<p class="dlvperres">'+(c.rate!==null?(c.mon||c.ov?'Ставка периода: '+dlvRub(c.cost)+' ₽ ÷ '+dlvKg(c.W)+' кг = <b>'+money(c.rate)+' ₽/кг</b>'+(c.ov?' (своя сумма у '+c.ov+' '+plural(c.ov,['дня','дней','дней'])+', остальные — '+(c.mon?'равная доля статей':'статьи в день')+')':''):'Ставка периода: '+dlvRub(c.A)+' ₽ в день ÷ средний вес дня '+dlvKg(c.avg)+' кг = <b>'+money(c.rate)+' ₽/кг</b> <span class="hint">(за '+c.N+' '+plural(c.N,['день','дня','дней'])+': '+dlvRub(c.cost)+' ₽ ÷ '+dlvKg(c.W)+' кг)</span>'):'<span class="hint">Ставка периода не считается: '+(!c.N?'нет дней':c.cost>0?'нет веса':'нет несырьевых')+'.</span>')+'</p>'
     +'<div class="btns">'+(c.rate!==null?'<button class="btn mini primary" data-act="dlvPerSet" data-rate>Поставить ставку по периоду ('+money(c.rate)+' ₽/кг)</button>':'')+'<button class="btn mini" data-act="dlvPerDel" data-rate>Удалить период</button></div>';
   return h+'</div>';
 }
@@ -365,7 +570,7 @@ function dlvAddHtml(p){
   var all=dlvDsAll(p),dsN=all?cand.length:cand.filter(function(id){return dsValid(dsOf(S.recipes[id],g));}).length;
   return'<div class="fgrid dlvadd"><label class="field grow"><span class="lbl">Добавить блюдо</span><input type="text" list="dlvDl" data-act="dlvAddQ" data-fk="dlvaddq" data-price autocomplete="off" placeholder="Начните вводить название блюда"></label>'
     +'<datalist id="dlvDl">'+cand.slice(0,800).map(function(id){return'<option value="'+esc(dlvOptName(id))+'">';}).join('')+'</datalist></div>'
-    +'<div class="btns"><button class="btn mini" data-act="dlvAddDs" data-price'+(dsN?'':' disabled')+'>'+(all?'Добавить все':'Добавить по ДС')+' ('+dsN+')</button>'
+    +'<div class="btns"><button class="btn mini" data-act="dlvPrcPick" data-price>Загрузить цены</button><button class="btn mini" data-act="dlvAddDs" data-price'+(dsN?'':' disabled')+'>'+(all?'Добавить все':'Добавить по ДС')+' ('+dsN+')</button>'
     +(p.items.length?'<button class="btn mini" data-act="dlvFillSet" data-price>Заполнить пустые установленные из предлагаемых</button><button class="btn mini" data-act="dlvPrint">Печать отчёта</button><button class="btn mini" data-act="dlvClr" data-price>Очистить список</button>':'')+'</div>';
 }
 function dlvOptName(id){var r=S.recipes[id],num=ttkVal(r,'num');return(r.name||'Без названия')+(num?' · ТТК №'+num:'');}
@@ -522,6 +727,9 @@ function dlvClick(act,b){
   if(act==='dlvPrint'){dlvPrint();return true;}
   if(act==='dlvPasteX'){S.dlvPaste=null;dlvPaint();return true;}
   if(act==='dlvDocX'){S.dlvDocs=null;dlvPaint();return true;}
+  if(act==='dlvPrcX'){S.dlvPrc=null;dlvPaint();return true;}
+  if(act==='dlvRetry'){S.dlvSrv.werr='';dlvPush();dlvPaint();return true;}
+  if(act==='dlvReload'){S.dlvSrv.err='';S.dlvSrv.ld=false;dlvSrvLoad();dlvPaint();return true;}
   if(act==='dlvPerOpen'){var tr=b.closest('[data-pid]');(S.dlvPer||(S.dlvPer={}))[dlvKey()]=tr.getAttribute('data-pid');S.dlvSetOpen=true;dlvPaint();return true;}
   if(b.hasAttribute('data-rate')&&!dlvCanRate()){flash(uiRO()?'Только просмотр':'Ставку, статьи и наценку меняет технолог');return true;}
   if(b.hasAttribute('data-price')&&!dlvCanPrice()){roFlash();return true;}
@@ -531,6 +739,13 @@ function dlvClick(act,b){
     case'dlvCAdd':var pa=dlvSelPer(p);if(pa){p.per[pa].costs.push({n:'',v:0});dlvSave();}S.dlvSetOpen=true;dlvPaint();return true;
     case'dlvCDel':var pb=dlvSelPer(p);if(pb){p.per[pb].costs.splice(i,1);dlvSave();}S.dlvSetOpen=true;dlvPaint();return true;
     case'dlvParse':var ta=$('#dlvBox textarea[data-act="dlvPasteT"]'),tx=ta?ta.value:'';S.dlvPaste={text:tx,res:dlvParseDays(tx)};S.dlvSetOpen=true;dlvPaint();return true;
+    case'dlvPrcPick':
+      var fi=document.createElement('input');fi.type='file';fi.accept='.xlsx,.xls,.xlsm,.ods,.csv';
+      fi.addEventListener('change',function(){if(fi.files&&fi.files[0])dlvPrcFile(fi.files[0]);});fi.click();return true;
+    case'dlvPrcGo':
+      if(S.dlvPrc&&S.dlvPrc.rows){var to=S.dlvPrc.to,ra=dlvPrcApply(p);S.dlvPrc=null;dlvSave();flash((to==='pp'?'Розница':'Установленная цена')+' проставлена: '+ra.n+(ra.nw?', добавлено в список: '+ra.nw:''));}
+      dlvPaint();return true;
+    case'dlvMig':dlvMigrateLocal(b.getAttribute('data-src'));dlvPaint();return true;
     case'dlvDocPick':
       var inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.accept='.xls,.xlsx,.xlsm,.ods,.csv';
       inp.addEventListener('change',function(){dlvDocFiles(inp.files);});inp.click();return true;
@@ -574,10 +789,22 @@ function dlvChange(act,t){
   if(act.slice(0,3)!=='dlv')return false;
   if(act==='dlvObj'){(S.dlvSel||(S.dlvSel={}))[curRegion()]=t.value;dlvPaint();return true;}
   if(act==='dlvMode'){if(!dlvCanRate()){flash(uiRO()?'Только просмотр':'Режим ДС меняет технолог');dlvPaint();return true;}var pm=dlvPt(true);pm.ds=t.value==='all'?'all':'ds';dlvSave();dlvPaint();return true;}
+  if(act==='dlvPrcTo'||act==='dlvPrcAdd'||act==='dlvPrcOn'||act==='dlvPrcSel'){
+    var D=S.dlvPrc;if(!D||!D.rows)return true;
+    if(!dlvCanPrice()){roFlash();return true;}
+    if(act==='dlvPrcTo')D.to=t.value==='setp'?'setp':'pp';
+    else if(act==='dlvPrcAdd')D.add=!!t.checked;
+    else{var ri=D.rows[+t.closest('[data-i]').getAttribute('data-i')];if(!ri)return true;
+      if(act==='dlvPrcOn')ri.on=!!t.checked;
+      else{var q=String(t.value).trim(),c=dlvCand(),id=c.filter(function(x){return dlvOptName(x)===q;})[0]||c.filter(function(x){return String(S.recipes[x].name).toLowerCase()===q.toLowerCase();})[0]||'';
+        if(q&&!id){flash('Блюдо не найдено: выберите его из подсказки');return true;}
+        ri.pick=id;ri.on=!!id;}}
+    dlvPaint();return true;
+  }
   if(act==='dlvPasteT'){(S.dlvPaste||(S.dlvPaste={})).text=t.value;return true;}
   if(act==='dlvPerNewM'){S.dlvNewM=t.value;return true;}
   if(act==='dlvDayD'||act==='dlvDayNw'||act==='dlvDayNc'){var nd=S.dlvNd||(S.dlvNd={});nd[act==='dlvDayD'?'d':act==='dlvDayNw'?'w':'c']=t.value;return true;}
-  var rateAct=(act==='dlvF'&&t.getAttribute('data-k')!=='sp')||act==='dlvC'||act==='dlvPlan'||act==='dlvDayW'||act==='dlvDayC';
+  var rateAct=(act==='dlvF'&&t.getAttribute('data-k')!=='sp')||act==='dlvC'||act==='dlvPlan'||act==='dlvDayW'||act==='dlvDayC'||act==='dlvBasis';
   if(rateAct&&!dlvCanRate()){flash(uiRO()?'Только просмотр':'Ставку, статьи и наценку меняет технолог');dlvPaint();return true;}
   if(!rateAct&&!dlvCanPrice()){roFlash();dlvPaint();return true;}
   var p=dlvPt(true),k=t.getAttribute('data-k'),v;
@@ -589,6 +816,7 @@ function dlvChange(act,t){
     else if(k==='mk')p.mk=v.empty?15:v.v;
     dlvSave();dlvPaint();return true;
   }
+  if(act==='dlvBasis'){var pb2=dlvSelPer(p);if(pb2){p.per[pb2].basis=t.value==='month'?'month':'day';dlvSave();}S.dlvSetOpen=true;dlvPaint();return true;}
   if(act==='dlvPlan'||act==='dlvDayW'||act==='dlvDayC'){
     var pp=dlvSelPer(p);if(!pp)return true;var per=p.per[pp];v=parseNum(t.value);if(!v.ok){t.classList.add('invalid');flash('Нужно число');return true;}
     if(act==='dlvPlan')per.plan=v.empty?0:Math.max(0,Math.round(v.v));
@@ -615,4 +843,4 @@ function dlvChange(act,t){
   }
   return false;
 }
-try{window.kbzhuDlv={docParse:dlvDocParse,docFiles:dlvDocFiles,db:dlvDb,row:dlvRow,rows:dlvRows,view:dlvView,tot:dlvTotals,pt:dlvPt,key:dlvKey,norm:normDlv,perCalc:dlvPerCalc,parse:dlvParseDays,paint:dlvPaint,printHtml:function(){var p=dlvPt(false);return p?dlvPrintHtml(p):'';}};}catch(e){}      /* для проверок */
+try{window.kbzhuDlv={srv:function(){return S.dlvSrv;},shared:dlvShared,load:dlvSrvLoad,dirty:dlvDirty,docParse:dlvDocParse,docFiles:dlvDocFiles,db:dlvDb,row:dlvRow,rows:dlvRows,view:dlvView,tot:dlvTotals,pt:dlvPt,key:dlvKey,norm:normDlv,perCalc:dlvPerCalc,parse:dlvParseDays,paint:dlvPaint,printHtml:function(){var p=dlvPt(false);return p?dlvPrintHtml(p):'';}};}catch(e){}      /* для проверок */

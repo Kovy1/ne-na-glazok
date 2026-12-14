@@ -18,7 +18,7 @@ const live = g => Object.values(g.drive.items).filter(x => x.kind === 'file' && 
 // ---------- версия и пустое состояние ----------
 {
   const { g, get } = mk();
-  assert.strictEqual(get(null, { a: 'ping' }).v, 33, 'версия скрипта 33');
+  assert.strictEqual(get(null, { a: 'ping' }).v, 34, 'версия скрипта 34');
   let r = get(null, { a: 'bkinfo', by: 'Технолог' });
   assert.strictEqual(r.err, 'code', 'без кода копию не показывают');
   r = get('плохой', { a: 'bkget', by: 'Технолог' }); assert.strictEqual(r.err, 'code');

@@ -106,6 +106,7 @@ sync/t_gas_users.js
 sync/t_gas_regs.js
 sync/t_gas_regs_files.js
 sync/t_gas_dir.js
+sync/t_gas_dlv.js
 sync/t_gas_rev.js
 pwregions
 pwrev

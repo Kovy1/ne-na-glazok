@@ -164,6 +164,8 @@ function navFit(){
   var phone=navPhone(),vis=[],over=0,selOver=false;
   $$('#tabs .tab[data-tab]').forEach(function(b){b.classList.remove('tab-over');if(!b.hidden)vis.push(b);});
   if(phone&&vis.length>NAV_MAIN+1){
+    /* v111.6: «Доставка» — второстепенный раздел, на телефоне всегда в «Ещё» и не вытесняет основные из панели */
+    var sec=vis.filter(function(b){return b.id==='tabDlv';});vis=vis.filter(function(b){return b.id!=='tabDlv';}).concat(sec);
     vis.slice(NAV_MAIN).forEach(function(b){b.classList.add('tab-over');over++;if(b.getAttribute('aria-selected')==='true')selOver=true;});
   }
   more.hidden=!over;

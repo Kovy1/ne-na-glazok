@@ -23,6 +23,11 @@
  *   код аудита (необязательный): то же, что у шеф-повара (смотрит и выгружает данные, ничего не меняет и не отправляет), но входит одним кодом, ФИО не нужно.
  * Данные общей базы отдаются только по коду (любой роли).
  *
+ * Версия 34 (выпуск приложения 111.6): «Доставка в буфеты» хранится в общей базе — лист «Доставка», чтение dlv, запись dlvput.
+ *   Строка на кухню и раздел: cfg (ставка, наценка, режим ДС) и per:ГГГГ-ММ (период: статьи и дни) меняет технолог;
+ *   Статьи периода — в день (basis=day, по умолчанию) или за весь месяц (basis=month).
+ *   pr (буфеты, список блюд, установленная цена, розница) — технолог, редактор и тер. управляющий; шеф-повар и аудит только читают.
+ *   Каждая запись с версией: правка поверх чужой не затирает её, а возвращает свежую. Остальное как в версии 33.
  * Версия 33, правка 3 (выпуск приложения 104): новое действие migdone — одна запись «миграция завершена» в журнале (итоговые числа,
  *   автор, устройство); только код технолога. Остальное как в правке 2.
  * Версия 33, правка 2 (выпуск приложения 103.6): при загрузке ТТК в облако прежним файлом считается только карта с тем же полным номером
@@ -138,7 +143,7 @@ var VIEW_CODE = 'ЗАМЕНИТЕ-код-шеф-повара';        // нео�
 
 /* ---------------------------------------------------------------------------------------------- */
 
-var VERSION = 33;
+var VERSION = 34;
 var PTR_NAME = 'ТехнолоGия — адрес подключения';
 var PRICE_KEYS = { ing: ['price', 'priceUnit', 'packG', 'priceSrc', 'px'], rec: [] };   // вырезаются у кода без права на цены (сейчас права на цены есть у всех кодов)
 var LOCK_KEYS = { ing: [], rec: ['sell'] };                                              // цена продажи: у кода без права на цены её тоже нельзя менять
@@ -153,6 +158,7 @@ var SHEETS = {
   cm: { name: 'Обсуждения', n: 14, head: ['№', 'Ид', 'Когда', 'Кем', 'Ид пользователя', 'Права', 'Устройство', 'Регион', 'Объект', 'Видимость', 'Тип', 'Ветка', 'Основано на', 'Данные'], dates: [3] },
   cmf: { name: 'Вложения обсуждений', n: 9, head: ['Ид', 'Обсуждение', 'Файл на Диске', 'Имя', 'Тип', 'Размер', 'Когда', 'Кем', 'Ид пользователя'], dates: [7] },
   q5: { name: 'Решения по ценам', n: 12, head: ['№', 'Ид', 'Когда', 'Кем', 'Ид пользователя', 'Права', 'Устройство', 'Регион', 'Ключ', 'Тип', 'Основано на', 'Данные'], dates: [3] },
+  dlv: { name: 'Доставка', n: 7, head: ['Кухня', 'Раздел', 'Название', 'Версия', 'Изменено', 'Кем', 'Данные'], dates: [5] },
   rev: { name: 'Ревизии', n: 14, head: ['Ид', 'Номер', 'Регион', 'Точка', 'Статус', 'Версия', 'Изменено', 'Кем', 'Дата ревизии', 'Сводка', 'Данные 1', 'Данные 2', 'Данные 3', 'Данные 4'], dates: [7] }
 };
 var WAIT = 'ждёт', OK = 'принято', NO = 'отклонено', REW = 'на доработке', REP = 'доработано', WD = 'снято';
@@ -175,7 +181,7 @@ function doGet(e) {
   if (!p.a && !p.callback) return servePage_();          // открыли адрес в браузере: отдаём страницу калькулятора (если технолог её загрузил)
   try {
     /* данные общей базы отдаются только по коду любой роли; открыты лишь проверка связи и итог своей записи */
-    if (p.a === 'pull' || p.a === 'pending' || p.a === 'log' || p.a === 'files' || p.a === 'file' || p.a === 'prices' || p.a === 'pprev' || p.a === 'parch' || p.a === 'pfile' || p.a === 'bkinfo' || p.a === 'bkget' || p.a === 'pageinfo' || p.a === 'inbox' || p.a === 'lay' || p.a === 'fcidx' || p.a === 'fcget' || p.a === 'fcusers' || p.a === 'fcmine' || p.a === 'phlist' || p.a === 'phget' || p.a === 'hist' || p.a === 'aiinfo' || p.a === 'aimodels' || p.a === 'users' || p.a === 'dir' || p.a === 'rvlist' || p.a === 'rvget' || p.a === 'q5pull' || p.a === 'cmpull' || p.a === 'cmatt' || p.a === 'q5diag') {
+    if (p.a === 'pull' || p.a === 'dlv' || p.a === 'pending' || p.a === 'log' || p.a === 'files' || p.a === 'file' || p.a === 'prices' || p.a === 'pprev' || p.a === 'parch' || p.a === 'pfile' || p.a === 'bkinfo' || p.a === 'bkget' || p.a === 'pageinfo' || p.a === 'inbox' || p.a === 'lay' || p.a === 'fcidx' || p.a === 'fcget' || p.a === 'fcusers' || p.a === 'fcmine' || p.a === 'phlist' || p.a === 'phget' || p.a === 'hist' || p.a === 'aiinfo' || p.a === 'aimodels' || p.a === 'users' || p.a === 'dir' || p.a === 'rvlist' || p.a === 'rvget' || p.a === 'q5pull' || p.a === 'cmpull' || p.a === 'cmatt' || p.a === 'q5diag') {
       role = ready_() ? role_(p.code, p.who) : '';
       if (!role) return reply_(fail_('code', 'Код не подходит'), String(p.callback || ''));
       if (AUTH_ && AUTH_.st === USR_NEW) return reply_(fail_('usrtemp', 'Сначала задайте свой код доступа'), String(p.callback || ''));
@@ -211,6 +217,7 @@ function doGet(e) {
       case 'cmatt': out = cmAtt_(String(p.id || ''), role); break;
       case 'q5diag': out = q5Diag_(role); break;
       case 'dir': out = dirView_(role); break;
+      case 'dlv': out = dlvView_(role); break;
       case 'rvlist': out = rvList_(role); break;
       case 'rvget': out = rvGet_(String(p.id || ''), role); break;
       case 'hist': out = role === 'admin' ? hist_(String(p.kind || ''), String(p.sid || '')) : fail_('admin', 'Это действие доступно по коду технолога'); break;
@@ -611,6 +618,7 @@ function handle_(req) {
     case 'fcdel': return fcDel_(req, role);
     case 'relget': case 'relput': return rel_(req, role);       // с версии 29: какой выпуск приложения человек уже прочитал («Что изменилось»); по общему коду не хранится
     case 'dirput': return dirPut_(req, role);
+    case 'dlvput': return dlvPut_(req, role);                 // с версии 34: «Доставка в буфеты» в общей базе
     case 'rvput': return rvPut_(req, role, false);
     case 'rvfinish': return rvPut_(req, role, true);
     case 'rvdel': return rvDel_(req, role);
@@ -856,7 +864,7 @@ function sheet_(key) {
   else if (key === 'usr') usrMigrate_(s);
   return s;
 }
-function isNum_(key, c) { return ((key === 'q5' || key === 'cm') && c === 1) || (key === 'pub' && c === 4) || ((key === 'pend' || key === 'parch') && c === 5) || (key === 'log' && c === 7) || (key === 'dir' && c === 4) || (key === 'rev' && c === 6); }
+function isNum_(key, c) { return ((key === 'q5' || key === 'cm') && c === 1) || (key === 'pub' && c === 4) || ((key === 'pend' || key === 'parch') && c === 5) || (key === 'log' && c === 7) || ((key === 'dir' || key === 'dlv') && c === 4) || (key === 'rev' && c === 6); }
 function readAll_(key) {
   var s = sheet_(key), n = SHEETS[key].n, last = s.getLastRow();
   return last < 2 ? [] : s.getRange(2, 1, last - 1, n).getValues();
@@ -3214,3 +3222,74 @@ function cmAtt_(aid, role) {
   try { var fl = DriveApp.getFileById(String(hit[2])); return { ok: true, aid: aid, name: String(hit[3]), type: String(hit[4]), data: Utilities.base64Encode(fl.getBlob().getBytes()) }; }
   catch (e) { throw err_('nofile', 'Файл вложения не найден на Диске'); }
 }
+
+/* ---------- доставка в буфеты (версия 34) ----------
+   Лист «Доставка»: строка на кухню и раздел. Кухня — «регион|точка»; разделы: cfg — ставка, наценка кухни, режим ДС;
+   per:ГГГГ-ММ — период (статьи несырьевых, рабочие дни, дни с весом и рейсами); pr — буфеты, список блюд, установленная цена
+   и розница. cfg и периоды меняет технолог; pr — технолог, редактор и тер. управляющий в своих регионах; шеф-повар и аудит
+   только читают. У строки версия: сохранение поверх чужой правки не затирает её, а возвращает свежую строку. */
+var DLV_MAXLEN = 45000, DLV_MAXROWS = 3000;
+function dlvNum_(v, max) { var x = Number(v); return isFinite(x) && x > 0 ? Math.min(x, max || 1e9) : 0; }
+function dlvMap_(o, n, max) { var r = {}, c = 0, k; o = o && typeof o === 'object' ? o : {}; for (k in o) { if (c >= n) break; var v = dlvNum_(o[k], max); if (v && /^[\w-]{1,80}$/.test(k)) { r[k] = v; c++; } } return r; }
+function dlvIso_(d) { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d || ''))) return false; var t = new Date(d + 'T00:00:00Z'); return !isNaN(t) && t.toISOString().slice(0, 10) === d; }
+function dlvClean_(sec, j0) {
+  var j = {}, o = j0 && typeof j0 === 'object' ? j0 : {};
+  if (sec === 'cfg') {
+    j.name = dirStr_(o.name, 120); j.rate = dlvNum_(o.rate, 1e6); j.rateAt = dlvNum_(o.rateAt, 1e15); j.rateBy = dirStr_(o.rateBy, 80);
+    j.ratePer = /^\d{4}-\d{2}$/.test(String(o.ratePer || '')) ? String(o.ratePer) : '';
+    j.mk = isFinite(Number(o.mk)) && Number(o.mk) >= 0 ? Math.min(Number(o.mk), 1000) : 15; j.ds = o.ds === 'all' ? 'all' : 'ds';
+  } else if (sec === 'pr') {
+    var seen = {};
+    j.sp = dirStr_(o.sp, 300);
+    j.items = (Array.isArray(o.items) ? o.items : []).map(String).filter(function (x) { if (!/^[\w-]{1,80}$/.test(x) || seen[x]) return false; seen[x] = 1; return true; }).slice(0, 800);
+    j.setp = dlvMap_(o.setp, 800, 1e6); j.pp = dlvMap_(o.pp, 800, 1e6); j.nm = {};
+    Object.keys(o.nm && typeof o.nm === 'object' ? o.nm : {}).slice(0, 800).forEach(function (k) { if (/^[\w-]{1,80}$/.test(k)) j.nm[k] = dirStr_(o.nm[k], 200); });
+  } else {
+    if (o.gone) return { gone: true };
+    var by = {};
+    j.costs = (Array.isArray(o.costs) ? o.costs : []).slice(0, 30).map(function (c) { c = c || {}; return { n: dirStr_(c.n, 120), v: dlvNum_(c.v, 1e9) }; });
+    (Array.isArray(o.days) ? o.days : []).slice(0, 62).forEach(function (y) {
+      y = y || {}; var w = dlvNum_(y.w, 1e6); if (!dlvIso_(y.d) || !w || String(y.d).slice(0, 7) !== sec.slice(4)) return;
+      var x = { d: String(y.d), w: w, c: dlvNum_(y.c, 1e9) }, src = dlvMap_(y.src, 9, 1e6);
+      if (Object.keys(src).length) x.src = src;
+      by[x.d] = x;
+    });
+    j.days = Object.keys(by).sort().map(function (k) { return by[k]; });
+    j.plan = Math.round(Math.min(dlvNum_(o.plan, 31), 31)); j.setAt = dlvNum_(o.setAt, 1e15); j.setBy = dirStr_(o.setBy, 80); j.basis = o.basis === 'month' ? 'month' : 'day';
+  }
+  return j;
+}
+function dlvRead_() {
+  var out = [];
+  readAll_('dlv').forEach(function (r, k) { if (r[0] && r[1]) out.push({ n: k + 2, k: String(r[0]), s: String(r[1]), name: String(r[2]), ver: Number(r[3]) || 0, at: ms_(r[4]), by: String(r[5]), j: parse_(r[6]) || {} }); });
+  return out;
+}
+function dlvPub_(x) { return { k: x.k, s: x.s, ver: x.ver, at: x.at, by: x.by, j: x.j }; }
+function dlvView_(role) {
+  if (!priceRole_(role)) return fail_('role', 'Доставка для вашего кода не открывается');
+  var sc = scope_(role), rows = [];
+  dlvRead_().forEach(function (x) { if (rgHas_(sc, x.k.split('|')[0])) rows.push(dlvPub_(x)); });
+  return { ok: true, rows: rows };
+}
+function dlvPut_(req, role) {
+  var k = String(req.k || ''), sec = String(req.s || ''), base = Number(req.base) || 0, sc = scope_(role), now = new Date(), by = by_(req);
+  var m = /^([a-z0-9_-]{1,40})\|([\w-]{1,40})$/i.exec(k);
+  if (!m) throw err_('key', 'Неверная кухня');
+  if (sec !== 'cfg' && sec !== 'pr' && !/^per:\d{4}-(0[1-9]|1[0-2])$/.test(sec)) throw err_('sec', 'Неизвестный раздел доставки');
+  if (ro_(role)) return roFail_(role, 'менять доставку');
+  if (role !== 'admin' && (sec !== 'pr' || (role !== 'editor' && role !== 'finance'))) throw err_('admin', sec === 'pr' ? 'Цены доставки меняют технолог, редактор и тер. управляющий' : 'Ставку, периоды и режим ДС доставки меняет технолог');
+  if (!rgHas_(sc, m[1])) throw noReg_();
+  var j = dlvClean_(sec, req.j), txt = JSON.stringify(j);
+  if (txt.length > DLV_MAXLEN) throw err_('big', 'Слишком много данных в одной записи доставки (' + txt.length + ' знаков): уберите лишние блюда или дни');
+  var rows = dlvRead_(), cur = null, i;      /* запись уже идёт под общей блокировкой doPost */
+  for (i = 0; i < rows.length; i++) if (rows[i].k === k && rows[i].s === sec) { cur = rows[i]; break; }
+  if (cur && cur.ver !== base) return { ok: false, err: 'conflict', msg: 'Пока вы правили, доставку изменил ' + (cur.by || 'другой пользователь') + ': показана свежая версия', cur: dlvPub_(cur) };
+  if (!cur && base) return { ok: false, err: 'conflict', msg: 'Этой записи доставки уже нет: показана свежая версия', cur: null };
+  if (!cur && rows.length >= DLV_MAXROWS) throw err_('many', 'В доставке слишком много записей');
+  var name = dirStr_(req.name, 80) || k, label = sec === 'cfg' ? 'ставка и настройки' : sec === 'pr' ? 'блюда и цены' : 'период ' + sec.slice(4);
+  var row = [k, sec, name + ' — ' + label, cur ? cur.ver + 1 : 1, now, by, txt];
+  if (cur) sheet_('dlv').getRange(cur.n, 1, 1, SHEETS.dlv.n).setValues([row]); else appendRows_('dlv', [row]);
+  appendRows_('log', [[now, by, 'доставка изменена', 'доставка', name + ': ' + label, '', 0, '', k]]);
+  return { ok: true, row: { k: k, s: sec, ver: row[3], at: now.getTime(), by: by, j: j } };
+}
+

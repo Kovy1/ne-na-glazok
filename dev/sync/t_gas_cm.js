@@ -12,7 +12,7 @@ const G = (u, since) => get(u.code, u.name, { a: 'cmpull', since: since || 0 });
 const C = (id, t, x) => Object.assign({ id, t, dev: 'Тест · Chrome', d: { txt: 'текст ' + id, at: 1000 } }, x || {});
 const ids = r => r.ev.map(e => e.id);
 
-assert.strictEqual(get(A.code, A.name, { a: 'ping' }).v, 33);
+assert.strictEqual(get(A.code, A.name, { a: 'ping' }).v, 34);
 assert.strictEqual(get(A.code, A.name, { a: 'ping' }).cmv, 0);
 assert.strictEqual(get('zzz', 'x', { a: 'cmpull' }).err, 'code', 'без кода обсуждения не читаются');
 assert.strictEqual(post({ op: 'cmput', code: 'zzz', by: 'x', ev: [C('c-gu-000001', 'q', { obj: 'rec:s1', vis: 'pub', reg: 'main' })] }).err, 'code', 'гость не пишет');
