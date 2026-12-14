@@ -325,6 +325,10 @@ dialog.dg .btns{margin-top:16px}
 .dlvpaste textarea{width:100%;box-sizing:border-box;font-family:var(--font-num);font-size:13px}
 .dlvprev{margin:6px 0;padding:6px 8px;border:1px solid var(--line,#ddd);border-radius:8px}
 .dlvbad{margin:2px 0 6px 18px;padding:0;font-size:12px}
+.dlvdocs{margin:4px 0 8px}
+.dlvdocs .btns{align-items:center;flex-wrap:wrap}
+.dlvdoctab{margin:4px 0}
+.dlvdays .dlvsrc{display:block;white-space:normal}
 .dlvperbox{margin:10px 0;padding-top:4px;border-top:1px solid var(--line,#ddd)}
 .dlvdays td{white-space:nowrap}
 .dlvdayadd,.dlvnewper{align-items:flex-end}

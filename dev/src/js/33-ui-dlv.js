@@ -16,6 +16,8 @@
    без своих сумм это ровно статьи периода. Действующую ставку ставит человек («Поставить ставку по периоду»); отчёт считает по ней.
    v111.4: список на экране — плотные строки как в меню (.mrow, шапка-полка .mhead.mcols, .num, .mfld, тона .t-g/.t-r);
    печать — прежняя (dlvDishesHtml с pr=true), не менялась.
+   v111.5: дни можно загрузить документами — заказы на цех «Сборка для изготовления» (.xls/.xlsx): дата, кухня, рейс, «Итого» по «Кол-во в кг».
+   Рейсы одного дня складываются (day.src = {рейс: кг}, вес дня = сумма); тот же рейс, загруженный ещё раз, заменяется, а не удваивается.
    Хранение: S.cfg.dlv — на этом устройстве и в резервной копии; в общую базу не уходит, Code.gs не менялся. */
 var DLV_COSTS=['Труд (ФОТ поваров, фасовщиков + взносы)','Логистика/доставка (топливо, транспорт)','Аренда и коммунальные платежи','Амортизация оборудования','Расходники сверх техкарты (перчатки, плёнка, стикеры)','Административные накладные (доля)','Прочее'];
 var DLV_STALE=45;      /* дней без изменения ставки — напоминание */
@@ -45,7 +47,10 @@ function dlvPlanDef(pid){var y=+pid.slice(0,4),m=+pid.slice(5,7)-1,n=0,t=new Dat
 function dlvNewPer(){return{costs:DLV_COSTS.map(function(n){return{n:n,v:0};}),days:[],plan:0,setAt:0,setBy:''};}
 function dlvNormPer(x){
   x=x||{};var by={};
-  (Array.isArray(x.days)?x.days:[]).slice(0,62).forEach(function(y){y=y||{};if(dlvIsoOk(y.d)&&num(y.w)>0)by[y.d]={d:y.d,w:num(y.w),c:num(y.c)>0?num(y.c):0};});
+  (Array.isArray(x.days)?x.days:[]).slice(0,62).forEach(function(y){y=y||{};if(!dlvIsoOk(y.d)||!(num(y.w)>0))return;var o={d:y.d,w:num(y.w),c:num(y.c)>0?num(y.c):0},src={},ks=Object.keys(y.src||{}).slice(0,9);
+    ks.forEach(function(t){var v=num(y.src[t]);if(v>0)src[String(t).slice(0,10)]=v;});
+    if(Object.keys(src).length){o.src=src;o.w=dlvSrcSum(src);}
+    by[y.d]=o;});
   var costs=(Array.isArray(x.costs)?x.costs:[]).slice(0,30).map(function(c){c=c||{};return{n:String(c.n||'').slice(0,120),v:num(c.v)};});
   return{costs:costs.length?costs:dlvNewPer().costs,days:Object.keys(by).sort().map(function(k){return by[k];}),plan:Math.max(0,Math.round(num(x.plan))),setAt:num(x.setAt),setBy:String(x.setBy||'').slice(0,80)};
 }
@@ -86,16 +91,96 @@ function dlvParseDays(text){
   var u=Object.keys(by).sort().map(function(k){return by[k];});
   return{ok:u,bad:bad,dup:ok.length-u.length,w:u.reduce(function(a,x){return a+x.w;},0)};
 }
+function dlvSrcSum(src){return Math.round(Object.keys(src).reduce(function(a,t){return a+src[t];},0)*1000)/1000;}
 function dlvAddDays(p,list){      /* день уже есть — вес заменяется, не дублируется */
   var n=0,rep=0;
   list.forEach(function(x){
     var pid=x.d.slice(0,7),per=p.per[pid]||(p.per[pid]=dlvNewPer()),i=-1;
     per.days.forEach(function(y,j){if(y.d===x.d)i=j;});
-    if(i>=0){per.days[i].w=x.w;if(x.c>0)per.days[i].c=x.c;rep++;}
+    if(i>=0){per.days[i].w=x.w;delete per.days[i].src;if(x.c>0)per.days[i].c=x.c;rep++;}      /* вес вписан руками или вставкой — рейсы документов уже не про этот вес */
     else{if(per.days.length>=62)return;per.days.push({d:x.d,w:x.w,c:x.c||0});n++;}
     per.days.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0;});
   });
   return{n:n,rep:rep};
+}
+/* ---------- документы: заказ на цех «Сборка для изготовления» ---------- */
+function dlvDocNum(v){if(typeof v==='number')return isFinite(v)?v:null;var x=String(v==null?'':v).replace(/[\s ]/g,'').replace(',','.');return/^-?\d+(\.\d+)?$/.test(x)?+x:null;}
+function dlvDocKey(s){return String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9]+/g,'');}
+function dlvDocParse(rows,fname){
+  var r={file:fname,kitchen:'',d:'',trip:'',kg:null,items:0,sum:0,err:'',warn:[]},kgCol=-1,done=false;
+  function tx(v){return String(v==null?'':v).replace(/[\s ]+/g,' ').trim();}
+  (rows||[]).forEach(function(row){
+    if(done)return;
+    var c=(row||[]).map(tx),j,m;
+    if(!r.d)for(j=0;j<c.length;j++){m=/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(c[j]);if(m){var iso=m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2);if(dlvIsoOk(iso)){r.d=iso;r.kitchen=c.filter(function(x,k){return x&&k!==j&&/[А-Яа-яЁё]/.test(x);})[0]||'';break;}}}
+    if(!r.trip){var lo=c.map(function(x){return x.toLowerCase();}),k=lo.indexOf('рейс');
+      if(k>-1){var pv=c.slice(0,k).filter(Boolean).pop()||'',mt=/(\d+)/.exec(pv);if(mt)r.trip=mt[1];}
+      else{var mt2=/(\d+)\s*-?\s*[а-яё]{0,3}\s*рейс/i.exec(lo.join(' '));if(mt2)r.trip=mt2[1];}}
+    if(kgCol<0){for(j=0;j<c.length;j++)if(/^кол-?\s*во\s*в\s*кг/i.test(c[j])){kgCol=j;break;}return;}
+    var first=c.filter(Boolean)[0]||'';
+    if(/^итого/i.test(first)){
+      r.kg=dlvDocNum(row[kgCol]);
+      if(r.kg===null){var nums=(row||[]).map(dlvDocNum).filter(function(x){return x!==null;});if(nums.length)r.kg=nums[nums.length-1];}
+      done=true;return;
+    }
+    var v=dlvDocNum(row[kgCol]);
+    if(v!==null&&v>0&&c.some(function(x){return/[А-Яа-яЁё]/.test(x);})){r.items++;r.sum+=v;}
+  });
+  r.sum=Math.round(r.sum*1000)/1000;
+  if(!r.d)r.err='не найдена дата документа';
+  else if(kgCol<0)r.err='не найдена колонка «Кол-во в кг»';
+  else if(!(r.kg>0)){if(r.sum>0){r.kg=r.sum;r.warn.push('нет строки «Итого» — взята сумма строк');}else r.err='нет веса: «Итого» в кг пустое';}
+  if(!r.err&&r.items&&Math.abs(r.kg-r.sum)>0.0005)r.warn.push('«Итого» '+dnum(r.kg,3)+' кг, а сумма строк '+dnum(r.sum,3)+' кг');
+  if(!r.err&&!r.trip){r.trip='1';r.warn.push('рейс не указан — считаю 1-м');}
+  return r;
+}
+function dlvDocsGroup(list){      /* по дням: рейсы складываются, повтор того же рейса в пачке — берётся последний файл */
+  var by={},dup=0;
+  list.forEach(function(r){var d=by[r.d]||(by[r.d]={d:r.d,src:{},files:{}});if(d.src[r.trip]!==undefined)dup++;d.src[r.trip]=r.kg;d.files[r.trip]=r.file;});
+  var days=Object.keys(by).sort().map(function(k){var d=by[k];d.w=dlvSrcSum(d.src);return d;});
+  return{days:days,dup:dup,w:days.reduce(function(a,d){return a+d.w;},0)};
+}
+function dlvAddDocs(p,days){      /* рейсы дня из документов: тот же рейс заменяется, другие рейсы дня остаются; вес дня = сумма рейсов */
+  var n=0,rep=0;
+  days.forEach(function(x){
+    var pid=x.d.slice(0,7),per=p.per[pid]||(p.per[pid]=dlvNewPer()),y=null;
+    per.days.forEach(function(z){if(z.d===x.d)y=z;});
+    if(y){if(!y.src)y.src={};Object.keys(x.src).forEach(function(t){y.src[t]=x.src[t];});y.w=dlvSrcSum(y.src);rep++;}
+    else{if(per.days.length>=62)return;var src={};Object.keys(x.src).forEach(function(t){src[t]=x.src[t];});per.days.push({d:x.d,w:dlvSrcSum(src),c:0,src:src});n++;}
+    per.days.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0;});
+  });
+  return{n:n,rep:rep};
+}
+function dlvTripTxt(src){return Object.keys(src).sort(function(a,b){return+a-+b;}).map(function(t){return t+'-й рейс '+dnum(src[t],3);}).join(' + ');}
+function dlvDocsHtml(){
+  var D=S.dlvDocs,h='<div class="dlvdocs"><div class="btns"><button type="button" class="btn mini" data-act="dlvDocPick" data-rate>Загрузить документы</button><span class="hint">заказы на цех «Сборка для изготовления» (.xls, .xlsx): дата, рейс и «Итого» по «Кол-во в кг»; рейсы одного дня складываются</span></div>';
+  if(!D)return h+'</div>';
+  if(D.busy)return h+'<p class="muted">Читаю документы: '+D.done+' из '+D.total+'…</p></div>';
+  var ok=D.list.filter(function(r){return!r.err;}),bad=D.list.filter(function(r){return!!r.err;}),G=dlvDocsGroup(ok),pm={};
+  G.days.forEach(function(d){var k=d.d.slice(0,7);pm[k]=(pm[k]||0)+1;});
+  var kit={};ok.forEach(function(r){if(r.kitchen)kit[r.kitchen]=1;});
+  var cur=dlvObjName(),kn=Object.keys(kit),other=kn.filter(function(k){return!cur||dlvDocKey(k)!==dlvDocKey(cur);});
+  h+='<div class="dlvprev"><p>Документов '+D.list.length+', распознано '+ok.length+' · дней '+G.days.length+' · вес '+dnum(Math.round(G.w*1000)/1000,3)+' кг'+(Object.keys(pm).length?': '+Object.keys(pm).sort().map(function(k){return dlvPerName(k)+' — '+pm[k];}).join(', '):'')+(G.dup?' · повторов рейса в пачке: '+G.dup+' (взят последний файл)':'')+'.</p>';
+  if(kn.length)h+='<p class="hint">Кухня в документах: «'+kn.map(esc).join('», «')+'»'+(other.length&&cur?'; выбрана «'+esc(cur)+'» — проверьте, что это документы этой кухни':'')+'.</p>';
+  if(G.days.length)h+='<table class="fctab dlvdoctab"><thead><tr><th>Дата</th><th>Рейсы</th><th class="r">Вес дня, кг</th></tr></thead><tbody>'+G.days.map(function(d){return'<tr><td>'+dsIsoRu(d.d)+'</td><td>'+dlvTripTxt(d.src)+'</td><td class="r">'+dnum(d.w,3)+'</td></tr>';}).join('')+'</tbody></table>';
+  var warn=ok.filter(function(r){return r.warn.length;});
+  if(warn.length)h+='<ul class="dlvbad">'+warn.map(function(r){return'<li>'+esc(r.file)+': '+esc(r.warn.join('; '))+'</li>';}).join('')+'</ul>';
+  if(bad.length)h+='<p>Не распознано: '+bad.length+'</p><ul class="dlvbad">'+bad.map(function(r){return'<li>'+esc(r.file)+' — '+esc(r.err)+'</li>';}).join('')+'</ul>';
+  h+='<div class="btns">'+(G.days.length?'<button type="button" class="btn mini primary" data-act="dlvDocGo" data-rate>Добавить '+G.days.length+' '+plural(G.days.length,['день','дня','дней'])+'</button>':'')+'<button type="button" class="btn mini" data-act="dlvDocX">Отмена</button></div></div>';
+  return h+'</div>';
+}
+function dlvDocFiles(files){
+  files=Array.prototype.slice.call(files||[],0,400);if(!files.length)return;
+  var D=S.dlvDocs={busy:true,total:files.length,done:0,list:[]},i=0;S.dlvSetOpen=true;dlvPaint();
+  (function next(){
+    if(i>=files.length){D.busy=false;dlvPaint();return;}
+    var f=files[i++];
+    fcReadFile(f,function(rows,msg){
+      if(S.dlvDocs!==D)return;
+      D.list.push(rows?dlvDocParse(rows,f.name):{file:f.name,err:msg||'не удалось прочитать файл',warn:[]});
+      D.done++;if(D.done%10===0)dlvPaint();setTimeout(next,0);
+    });
+  })();
 }
 function dlvRub(v){return money(v).replace(/,00$/,'');}
 function dlvKg(v){var s=(Math.round(v*10)/10).toFixed(1).split('.');return s[0].replace(/\B(?=(\d{3})+(?!\d))/g,' ')+','+s[1];}
@@ -229,7 +314,7 @@ function dlvRateHtml(p){
   h+=p.rate?'<div class="hint dlvrateinfo">'+dlvRateText(p,true).map(function(x){return'<div>'+x+'</div>';}).join('')+'</div>':dlvRateText(p,true)[0];
   h+='<details class="dlvset" id="dlvSet"'+(S.dlvSetOpen?' open':'')+'><summary>Периоды и дни — откуда ставка</summary>'
     +'<p class="hint">Период — месяц: статьи несырьевых и фактический вес продукции по дням. Ставка периода = все несырьевые ÷ весь вес дней периода (не среднее дневных ставок). Вес — вся продукция кухни, на которую идут эти расходы.</p>'
-    +dlvPasteHtml()+dlvPerTabHtml(p);
+    +dlvDocsHtml()+dlvPasteHtml()+dlvPerTabHtml(p);
   var pid=dlvSelPer(p);
   if(pid)h+=dlvPerHtml(p,pid);
   h+='<div class="fgrid dlvnewper"><label class="field"><span class="lbl">Новый период (месяц)</span><input type="month" data-act="dlvPerNewM" data-fk="dlvpernew" data-rate value="'+esc((S.dlvNewM||new Date().toISOString().slice(0,7)))+'"></label><div class="btns"><button class="btn mini" data-act="dlvPerNew" data-rate>Создать период</button></div></div>';
@@ -263,7 +348,7 @@ function dlvPerHtml(p,pid){
     +'<div class="btns"><button class="btn mini" data-act="dlvCAdd" data-rate>+ статья</button></div>'
     +'<div class="fgrid"><label class="field"><span class="lbl">Рабочих дней в месяце</span><input type="text" inputmode="numeric" data-act="dlvPlan" data-fk="dlvplan:'+pid+'" data-rate value="'+c.plan+'"></label></div>';
   h+='<table class="fctab dlvdays"><thead><tr><th>Дата</th><th class="r">Вес, кг</th><th class="r">Несырьевые за день, ₽</th><th></th></tr></thead><tbody>'
-    +(per.days.length?per.days.map(function(x){return'<tr data-day="'+x.d+'"><td>'+dsIsoRu(x.d)+'</td><td class="r"><input type="text" inputmode="decimal" class="num dlvin" data-act="dlvDayW" data-fk="dlvdw:'+x.d+'" data-rate value="'+dnum(x.w,3)+'"></td><td class="r"><input type="text" inputmode="decimal" class="num dlvin" data-act="dlvDayC" data-fk="dlvdc:'+x.d+'" data-rate value="'+(x.c?dnum(x.c,2):'')+'" placeholder="как в статьях"></td><td><button class="btn mini" data-act="dlvDayDel" data-rate title="Удалить день">×</button></td></tr>';}).join(''):'<tr><td colspan="4" class="muted">Дней пока нет.</td></tr>')
+    +(per.days.length?per.days.map(function(x){return'<tr data-day="'+x.d+'"><td>'+dsIsoRu(x.d)+(x.src?'<small class="c1sub dlvsrc">по документам: '+dlvTripTxt(x.src)+'</small>':'')+'</td><td class="r"><input type="text" inputmode="decimal" class="num dlvin" data-act="dlvDayW" data-fk="dlvdw:'+x.d+'" data-rate value="'+dnum(x.w,3)+'"></td><td class="r"><input type="text" inputmode="decimal" class="num dlvin" data-act="dlvDayC" data-fk="dlvdc:'+x.d+'" data-rate value="'+(x.c?dnum(x.c,2):'')+'" placeholder="как в статьях"></td><td><button class="btn mini" data-act="dlvDayDel" data-rate title="Удалить день">×</button></td></tr>';}).join(''):'<tr><td colspan="4" class="muted">Дней пока нет.</td></tr>')
     +'</tbody></table>';
   if(c.N)h+='<p class="hint dlvdaysum">дней '+c.N+' · вес от '+dlvKg(c.min)+' до '+dlvKg(c.max)+' кг · средний '+dlvKg(c.avg)+' кг</p>';      /* справка для поиска опечаток, без порогов */
   h+='<div class="fgrid dlvdayadd"><label class="field"><span class="lbl">Дата</span><input type="date" data-act="dlvDayD" data-fk="dlvnd" data-rate value="'+esc((S.dlvNd||{}).d||'')+'"></label>'
@@ -436,6 +521,7 @@ function dlvClick(act,b){
   if(act==='dlvWhy'){(S.dlvCost||(S.dlvCost={}))[rid]=!S.dlvCost[rid];dlvPaint();return true;}
   if(act==='dlvPrint'){dlvPrint();return true;}
   if(act==='dlvPasteX'){S.dlvPaste=null;dlvPaint();return true;}
+  if(act==='dlvDocX'){S.dlvDocs=null;dlvPaint();return true;}
   if(act==='dlvPerOpen'){var tr=b.closest('[data-pid]');(S.dlvPer||(S.dlvPer={}))[dlvKey()]=tr.getAttribute('data-pid');S.dlvSetOpen=true;dlvPaint();return true;}
   if(b.hasAttribute('data-rate')&&!dlvCanRate()){flash(uiRO()?'Только просмотр':'Ставку, статьи и наценку меняет технолог');return true;}
   if(b.hasAttribute('data-price')&&!dlvCanPrice()){roFlash();return true;}
@@ -445,6 +531,15 @@ function dlvClick(act,b){
     case'dlvCAdd':var pa=dlvSelPer(p);if(pa){p.per[pa].costs.push({n:'',v:0});dlvSave();}S.dlvSetOpen=true;dlvPaint();return true;
     case'dlvCDel':var pb=dlvSelPer(p);if(pb){p.per[pb].costs.splice(i,1);dlvSave();}S.dlvSetOpen=true;dlvPaint();return true;
     case'dlvParse':var ta=$('#dlvBox textarea[data-act="dlvPasteT"]'),tx=ta?ta.value:'';S.dlvPaste={text:tx,res:dlvParseDays(tx)};S.dlvSetOpen=true;dlvPaint();return true;
+    case'dlvDocPick':
+      var inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.accept='.xls,.xlsx,.xlsm,.ods,.csv';
+      inp.addEventListener('change',function(){dlvDocFiles(inp.files);});inp.click();return true;
+    case'dlvDocGo':
+      var DD=S.dlvDocs;
+      if(DD&&!DD.busy){var GG=dlvDocsGroup(DD.list.filter(function(r){return!r.err;})),ad=dlvAddDocs(p,GG.days);
+        if(GG.days.length)(S.dlvPer||(S.dlvPer={}))[dlvKey()]=GG.days[GG.days.length-1].d.slice(0,7);
+        S.dlvDocs=null;dlvSave();flash('Дней из документов: новых '+ad.n+(ad.rep?', обновлено '+ad.rep:''));}
+      S.dlvSetOpen=true;dlvPaint();return true;
     case'dlvPasteGo':
       if(S.dlvPaste&&S.dlvPaste.res){var ar=dlvAddDays(p,S.dlvPaste.res.ok),last=S.dlvPaste.res.ok.length?S.dlvPaste.res.ok[S.dlvPaste.res.ok.length-1].d.slice(0,7):'';
         if(last)(S.dlvPer||(S.dlvPer={}))[dlvKey()]=last;
@@ -497,7 +592,7 @@ function dlvChange(act,t){
   if(act==='dlvPlan'||act==='dlvDayW'||act==='dlvDayC'){
     var pp=dlvSelPer(p);if(!pp)return true;var per=p.per[pp];v=parseNum(t.value);if(!v.ok){t.classList.add('invalid');flash('Нужно число');return true;}
     if(act==='dlvPlan')per.plan=v.empty?0:Math.max(0,Math.round(v.v));
-    else{var dk=t.closest('[data-day]').getAttribute('data-day');per.days.forEach(function(x){if(x.d!==dk)return;if(act==='dlvDayW'){if(v.v>0)x.w=v.v;}else x.c=v.empty||!(v.v>0)?0:v.v;});}
+    else{var dk=t.closest('[data-day]').getAttribute('data-day');per.days.forEach(function(x){if(x.d!==dk)return;if(act==='dlvDayW'){if(v.v>0&&v.v!==x.w){x.w=v.v;delete x.src;}}else x.c=v.empty||!(v.v>0)?0:v.v;});}
     dlvSave();S.dlvSetOpen=true;dlvPaint();return true;
   }
   if(act==='dlvC'){var pc=dlvSelPer(p);if(!pc)return true;var c=p.per[pc].costs[+t.getAttribute('data-i')];if(!c)return true;
@@ -520,4 +615,4 @@ function dlvChange(act,t){
   }
   return false;
 }
-try{window.kbzhuDlv={db:dlvDb,row:dlvRow,rows:dlvRows,view:dlvView,tot:dlvTotals,pt:dlvPt,key:dlvKey,norm:normDlv,perCalc:dlvPerCalc,parse:dlvParseDays,paint:dlvPaint,printHtml:function(){var p=dlvPt(false);return p?dlvPrintHtml(p):'';}};}catch(e){}      /* для проверок */
+try{window.kbzhuDlv={docParse:dlvDocParse,docFiles:dlvDocFiles,db:dlvDb,row:dlvRow,rows:dlvRows,view:dlvView,tot:dlvTotals,pt:dlvPt,key:dlvKey,norm:normDlv,perCalc:dlvPerCalc,parse:dlvParseDays,paint:dlvPaint,printHtml:function(){var p=dlvPt(false);return p?dlvPrintHtml(p):'';}};}catch(e){}      /* для проверок */

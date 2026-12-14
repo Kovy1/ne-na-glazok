@@ -158,6 +158,28 @@ const SETP = { r_b: '44,98', r_t: '107,49', r_bg: '135', r_o: '82,06', r_s: '38,
   const sz = await P.evaluate(() => { const d = JSON.parse(localStorage.getItem('kbzhu:v1')); return { dlv: JSON.stringify(d.cfg.dlv).length, days: Object.values(d.cfg.dlv.pts['main|own'].per).reduce((a, x) => a + x.days.length, 0), all: localStorage.getItem('kbzhu:v1').length }; });
   console.log('size: cfg.dlv ' + sz.dlv + ' байт, дней ' + sz.days + ', весь kbzhu:v1 ' + sz.all + ' байт');
   ok(sz.days === 60 && sz.dlv < 20000, 'размер: 60 дней в cfg.dlv — ' + sz.dlv + ' байт; хранится в kbzhu:v1 и резервной копии (S.cfg целиком)');
+  // --- 111.5: дни из документов «Заказ на цех» ---
+  const FX = f => path.resolve(__dirname, 'fixtures/dlv', f);
+  const pickDocs = async files => { const [fc] = await Promise.all([P.waitForEvent('filechooser'), P.click('#dlvBox [data-act="dlvDocPick"]')]); await fc.setFiles(files.map(FX)); await P.waitForFunction(() => kbzhuSpec.S.dlvDocs && !kbzhuSpec.S.dlvDocs.busy, null, { timeout: 15000 }); await P.waitForTimeout(120); };
+  await pickDocs(['zc_0210_r1.xls', 'zc_0210_r2.xls', 'zc_0510_r1.xls', 'zc_0610_itog.xls', 'zc_0710_notrip.xls', 'zc_bad_nokg.xls', 'zc_medak.xls']);
+  const dp = await T('#dlvBox .dlvdocs .dlvprev');
+  ok(/^Документов 7, распознано 6 · дней 5 · вес 33,29 кг: октябрь 2026 — 5\./.test(dp), 'Д1. 7 документов: распознано 6, дней 5, вес 33,29 кг — ' + dp.slice(0, 90));
+  ok(/02\.10\.2026 1-й рейс 6,19 \+ 2-й рейс 3,5 9,69/.test(dp) && /05\.10\.2026 1-й рейс 16,6 16,6/.test(dp), 'Д2. рейсы одного дня складываются: 02.10 — 6,19 + 3,5 = 9,69 кг');
+  ok(/zc_bad_nokg\.xls — не найдена колонка «Кол-во в кг»/.test(dp) && /zc_0610_itog\.xls: «Итого» 2,5 кг, а сумма строк 2 кг/.test(dp) && /zc_0710_notrip\.xls: рейс не указан — считаю 1-м/.test(dp), 'Д3. ошибки и расхождения названы по файлам: нет колонки кг, «Итого» ≠ сумма строк, нет рейса');
+  ok(/Кухня в документах: «столовая при Областной больнице № 1», «столовая МедАк»; выбрана «ВОКБ» — проверьте/.test(dp), 'Д4. кухня из документов показана и сверена с выбранной');
+  await click('#dlvBox [data-act="dlvDocGo"]');
+  let oc = await per('2026-10');
+  const d02 = await P.evaluate(() => kbzhuDlv.pt(false).per['2026-10'].days.find(x => x.d === '2026-10-02'));
+  ok(oc.N === 9 && d02.w === 9.69 && JSON.stringify(d02.src) === JSON.stringify({ 1: 6.19, 2: 3.5 }) && Math.abs(oc.W - (120 * 4 + 9.69 + 16.6 + 2.5 + 3 + 1.5)) < 1e-6, 'Д5. добавлено: в октябре 9 дней (4 даты заменены, 09.10 новый), 02.10 = 9,69 кг из двух рейсов');
+  await openPer('2026-10');
+  ok(/по документам: 1-й рейс 6,19 \+ 2-й рейс 3,5/.test(await T('#dlvBox tr[data-day="2026-10-02"]')), 'в таблице дней у 02.10 видно, из каких рейсов вес');
+  await pickDocs(['zc_0210_r1.xls']); await click('#dlvBox [data-act="dlvDocGo"]');
+  const d02b = await P.evaluate(() => kbzhuDlv.pt(false).per['2026-10'].days.find(x => x.d === '2026-10-02'));
+  ok(d02b.w === 9.69 && (await per('2026-10')).N === 9, 'Д6. тот же рейс загружен ещё раз — заменён, вес дня по-прежнему 9,69, не удвоен');
+  await set('#dlvBox tr[data-day="2026-10-02"] input[data-act="dlvDayW"]', '10');
+  const d02c = await P.evaluate(() => kbzhuDlv.pt(false).per['2026-10'].days.find(x => x.d === '2026-10-02'));
+  ok(d02c.w === 10 && !d02c.src && !/по документам/.test(await T('#dlvBox tr[data-day="2026-10-02"]')), 'Д7. вес дня поправлен руками — пометка «по документам» снята');
+  await openPer('2026-11');
   // 9. «только с ДС»: без отметки и с истёкшей — нет
   ok(/Добавить по ДС \(1\)/.test(await T('#dlvBox [data-act="dlvAddDs"]')), 'кнопка «Добавить по ДС (1)»: истёкшая декларация и блюда без ДС не считаются');
   await click('#dlvBox [data-act="dlvAddDs"]');
