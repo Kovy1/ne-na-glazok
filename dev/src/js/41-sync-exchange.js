@@ -653,6 +653,7 @@ function sySend(direct,only,mk,opt){
       if(it.localId)delete S.sy.pt[it.kind+'|'+it.localId];
       if(direct&&it.kind==='rec'&&it.localId)recIds.push(it.localId);
     });
+    S.sy.sendAt=Date.now();
     if(direct&&syAdmin()&&syDocsOn()&&!opt.noDoc)syDocEnq(recIds);       /* файл .docx встаёт в очередь: не загрузился сейчас — загрузится при следующем открытии */
     syPersist();
     syBusy('send',false);if(mk==='csend')S.sy.cnote='';else if(mk!=='auto')S.sy.note='';
@@ -856,11 +857,33 @@ function syHistRestore(i){
   }).catch(function(e){syBusy('send',false);syMsg('hist','err',syErrText(e));scheduleRender();});
 }
 
+/* v111.7: отметка «На проверке» без предложения в очереди. Предложение могли принять, отклонить или убрать из общей базы
+   другим путём, а на этом устройстве отметка осталась навсегда: галочка заблокирована, отправить нельзя.
+   Технолог видит всю очередь (и «На доработке»), поэтому после полного обновления такие отметки снимаются:
+   позиция снова «Новое» / «Изменено». Позиции, которые уже опубликованы новее, не трогаем — их разберёт «Получить обновления». */
+function syStaleSent(t0){
+  if(!syAdmin()||!Array.isArray(S.sy.pend)||S.sy.busy.send||(S.sy.sendAt||0)>=t0)return 0;
+  var q={},n=0,ctx=syCtx();
+  [S.sy.pend,S.sy.rework||[],S.sy.inbox||[]].forEach(function(L){(L||[]).forEach(function(b){(b.items||[]).forEach(function(it){q[it.kind+'|'+it.sid]=1;});});});
+  ['rec','ing'].forEach(function(kind){
+    var m=syMap(ctx,kind)||{};
+    Object.keys(m).forEach(function(id){
+      var e=m[id],k=kind+'|'+e.sid,pub=S.sy.pub[k];
+      if(!e.sent||!e.sid||q[k])return;
+      if(pub&&Number(pub.rev)>Number(e.rev||0))return;
+      e.sent='';n++;
+    });
+  });
+  Object.keys(S.sy.del||{}).forEach(function(k){var x=S.sy.del[k];if(x&&x.sent&&!q[k]&&S.sy.pub[k]){x.sent=0;n++;}});
+  if(n){syPersist();flash('Сняты отметки «На проверке» у позиций, которых больше нет в очереди технолога: '+n+'. Их можно опубликовать.');}
+  return n;
+}
 /* ---------- проверка технолога, журнал ---------- */
 function syRefresh(force){
   if(!syLinked()||S.sy.busy.refresh)return Promise.resolve();
   if(!force&&Date.now()-S.sy.seen<15000)return Promise.resolve();
   S.sy.seen=Date.now();syBusy('refresh',true);
+  var t0=Date.now();
   syFilesLoad(true);
   var tasks=[
     syGet({a:'ping'}).then(function(i){S.sy.info=i;}),
@@ -877,7 +900,7 @@ function syRefresh(force){
     drLoad(true),  /* точки и юридические лица (версия 26) */
     revLoad(false)  /* список ревизий */
   ];
-  return Promise.all(tasks).then(function(){syBusy('refresh',false);layApply();scheduleRender();if(syAdmin()){pfSchedule(2500);syDocFlush();}},function(e){
+  return Promise.all(tasks).then(function(){syBusy('refresh',false);syStaleSent(t0);layApply();scheduleRender();if(syAdmin()){pfSchedule(2500);syDocFlush();}},function(e){
     syBusy('refresh',false);syMsg('refresh','err',syErrText(e));scheduleRender();
   });
 }

@@ -267,7 +267,7 @@ function rwSend(batchId){
   syBusy('send',true);syMsg('review','busy','Отправляю на проверку…');rvBarUpdate();
   syPost('propose',{items:items,note:note,re:batchId}).then(function(){
     bt.items.forEach(function(it){var e=syMap(ctx,it.kind)[it.localId];if(e)e.sent=syH(it.json);});
-    syPersist();syBusy('send',false);S.sy.rwNote='';
+    S.sy.sendAt=Date.now();syPersist();syBusy('send',false);S.sy.rwNote='';
     syMsg('review','ok','Отправлено на проверку повторно · '+nowHm());flash('Отправлено технологу на проверку');
     return syInbox(true).then(function(){return syRefresh(true);}).then(function(){renderAll();});
   }).catch(function(e){syBusy('send',false);syMsg('review','err',syErrText(e));scheduleRender();rvBarUpdate();});
