@@ -42,8 +42,10 @@ function fcHeadInfo(rows,name){
   return h;
 }
 /* вид отчёта по заголовку и структуре */
-var FC_FORMS={card:'Карточка счета',gross:'Валовая прибыль розницы',revision:'Результаты пересчета товаров',moves:'Ведомость по товарам на складах',grouped:'Закупки (группировка по номенклатуре)'};
-var FC_FORM_SLOT={revision:'revision',moves:'moves',grouped:'receipts',gross:'gross'};
+var FC_FORMS={card:'Карточка счета',gross:'Валовая прибыль розницы',revision:'Результаты пересчета товаров',moves:'Ведомость по товарам на складах',grouped:'Закупки (группировка по номенклатуре)',retail:'Отчет о розничных продажах (документы подряд)'};
+var FC_FORM_SLOT={revision:'revision',moves:'moves',grouped:'receipts',gross:'gross',retail:'sales'};
+/* v111.8: печатная форма 1С — документы «Отчет о розничных продажах № … от …» подряд на одном листе; дата только в заголовке документа */
+var FC_RETAIL_RE=/отч[её]т о розничных продажах\s*№\s*(\S+)\s+от\s+(?:(\d{1,2})\s+([а-яё]+)\s+(\d{4})|(\d{1,2}\.\d{1,2}\.\d{2,4}))/i;
 function fcFormOf(rows,h){
   var top=rows.slice(0,10).map(function(r){return fcCells(r).join(' ');}).join('\n'),m,i,c,c2;
   m=/карточка сч[её]та\s+(\d+(?:\.\d+)*)/i.exec(top);
@@ -54,6 +56,7 @@ function fcFormOf(rows,h){
     return{id:'card',acc:m[1],docs:docs,name:'Карточка счета '+m[1]};
   }
   if(/валовая прибыль/i.test(top))return{id:'gross',name:FC_FORMS.gross};
+  if(FC_RETAIL_RE.test(top))return{id:'retail',name:FC_FORMS.retail};
   if(/результаты пересч[её]та|инвентаризаци/i.test(top))return{id:'revision',name:FC_FORMS.revision};
   if(/ведомость по товарам/i.test(top)||/начальн[а-я]* остат/i.test(top)&&/конечн[а-я]* остат/i.test(top)){
     var reg=rows.slice(0,12).some(function(r){return/^регистратор$/i.test(fcCells(r)[0]||'');});
@@ -119,6 +122,64 @@ function fcFromGrouped(A,name){
   A.rows=out;A.src=src;
   if(!h.from&&P.from){h.from=P.from;h.to=P.to;}
   if(!h.obj&&P.wh){h.obj=P.wh;h.objKind='склад';}
+}
+/* «Отчет о розничных продажах» — документы подряд: строки товаров получают дату и номер своего документа.
+   Сверка по каждому документу: сумма строк = «Итого», число строк = «Всего наименований N, на сумму X». */
+function fcRetailDate(m){
+  if(m[5])return fcDate(m[5]);
+  var mo=0;Object.keys(FC_MON).forEach(function(k){if(!mo&&m[3].toLowerCase().indexOf(k)===0)mo=FC_MON[k];});
+  return mo?fcDate(m[2]+'.'+mo+'.'+m[4]):'';
+}
+function fcFromRetail(A){
+  var rows=A.rows,out=[['Дата','Документ','Товар','Количество','Цена','Сумма']],src=[0],docs=[],cur=null,hc=null,lost=[],noDate=[],i,j,r,c,t,m,keys;
+  function col(re){for(var k=0;k<keys.length;k++)if(re.test(keys[k]))return k;return-1;}
+  for(i=0;i<rows.length;i++){
+    r=rows[i]||[];c=fcCells(r);if(!c.length)continue;t=c.join(' ');
+    m=FC_RETAIL_RE.exec(t);
+    if(m){cur={no:m[1],d:fcRetailDate(m),n:0,s:0,q:0,tot:null,cnt:null,sum2:null,ln:i+1};docs.push(cur);hc=null;if(!cur.d)noDate.push(cur.no);continue;}
+    if(!cur)continue;
+    keys=r.map(fcHdrKey);
+    if(col(/^товар$/)>-1&&col(/^колич/)>-1){hc={no:col(/^№$/),nm:col(/^товар$/),q:col(/^колич/),p:col(/^цена/),s:col(/^сумма/)};continue;}
+    m=/^итого\s*:?\s*(.*)$/i.exec(t);
+    if(m){cur.tot=fcNum(m[1]);if(cur.tot!==cur.tot)cur.tot=null;hc=null;continue;}
+    m=/всего наименований\s*(\d+)\s*,?\s*на сумму\s*([\d\s\u00a0\u202f]+(?:[.,]\d+)?)/i.exec(t);
+    if(m){cur.cnt=Number(m[1]);cur.sum2=fcNum(m[2]);continue;}
+    if(!hc||hc.no<0||hc.s<0)continue;
+    if(!/^\d+$/.test(String(r[hc.no]==null?'':r[hc.no]).trim()))continue;
+    var nm=String(r[hc.nm]==null?'':r[hc.nm]).replace(/\s+/g,' ').trim(),q=fcNum(r[hc.q]),sm=fcNum(r[hc.s]),pr=hc.p>-1?fcNum(r[hc.p]):null;
+    if(!cur.d||!nm||q===null||q!==q||sm===null||sm!==sm){lost.push({no:cur.no,ln:i+1,nm:nm||'(без названия)'});continue;}
+    out.push([fcIsoRu(cur.d),cur.no,nm,q,(pr===null||pr!==pr)?'':pr,sm]);src.push(i);
+    cur.n++;cur.s=Math.round((cur.s+sm)*100)/100;cur.q+=q;
+  }
+  var bad=[],tot=0,days={},from='',to='';
+  docs.forEach(function(d){
+    var why=[],ref=d.tot!==null?d.tot:d.sum2;
+    if(d.tot!==null&&Math.abs(d.s-d.tot)>0.5)why.push('сумма строк '+money(d.s)+', а «Итого» '+money(d.tot));
+    if(d.sum2!==null&&d.tot!==null&&Math.abs(d.sum2-d.tot)>0.5)why.push('«Итого» '+money(d.tot)+', а «на сумму» '+money(d.sum2));
+    if(d.cnt!==null&&d.cnt!==d.n)why.push('строк '+d.n+', а «Всего наименований» '+d.cnt);
+    if(ref===null)why.push('нет строки «Итого»: сверить не с чем');
+    if(why.length)bad.push({no:d.no,d:d.d,why:why.join('; ')});
+    tot+=ref!==null?ref:d.s;
+    if(d.d){(days[d.d]=days[d.d]||[]).push(d.no);if(!from||d.d<from)from=d.d;if(d.d>to)to=d.d;}
+  });
+  A.retail={docs:docs.length,lines:out.length-1,bad:bad,lost:lost,noDate:noDate,days:days,from:from,to:to,ok:docs.length-bad.length};
+  if(!docs.length||out.length<2){A.rej={why:'Найдены заголовки «Отчет о розничных продажах», но строк товаров с количеством и суммой под ними нет'+(lost.length?' (не распознано строк: '+lost.length+')':'')+'.',need:FC_NEED.sales.rep+' ('+FC_NEED.sales.cols+').',code:'retail'};return;}
+  out.push(['Итого','','','','',Math.round(tot*100)/100]);src.push(-1);      /* итог всех документов — общая сверка с суммой строк */
+  A.rows=out;A.src=src;
+}
+/* будни выбранного периода, за которые нет ни одного документа (выходные не считаются: в буфетах их обычно нет) */
+function fcRetailGaps(R,from,to){
+  if(!from||!to||from>to)return[];
+  var d=new Date(from+'T00:00:00Z'),end=new Date(to+'T00:00:00Z'),miss=[],n=0;
+  while(d<=end&&n++<800){var iso=d.toISOString().slice(0,10),wd=d.getUTCDay();if(wd>0&&wd<6&&!R.days[iso])miss.push(iso);d.setUTCDate(d.getUTCDate()+1);}
+  return miss;
+}
+function fcIsoRanges(list){      /* ['2026-09-08','2026-09-09',…] → «08.09–12.09, 15.09» (подряд идущие будни склеиваются) */
+  var out=[],a=null,b=null;
+  function nextWd(iso){var d=new Date(iso+'T00:00:00Z');do{d.setUTCDate(d.getUTCDate()+1);}while(d.getUTCDay()===0||d.getUTCDay()===6);return d.toISOString().slice(0,10);}
+  function put(){if(a)out.push(a===b?fcIsoRu(a).slice(0,5):fcIsoRu(a).slice(0,5)+'–'+fcIsoRu(b).slice(0,5));}
+  list.forEach(function(x){if(a&&nextWd(b)===x)b=x;else{put();a=b=x;}});put();
+  return out;
 }
 /* «Ведомость по товарам на складах»: строки позиций остаются, строки регистраторов — детализация, сворачиваются со сверкой */
 function fcMovesFold(A){
@@ -198,6 +259,7 @@ function fcAnalyze(type,rows,name){
   }
   else if(FC_FORM_SLOT[f.id]&&FC_FORM_SLOT[f.id]!==type)A.rej={why:'Это отчёт «'+f.name+'» — он для слота «'+FC_TYPES[FC_FORM_SLOT[f.id]]+'», а выбран слот «'+FC_TYPES[type]+'».',need:'Для слота «'+FC_TYPES[type]+'» нужен отчёт: '+FC_NEED[type].rep+' ('+FC_NEED[type].cols+').',code:'slot',to:FC_FORM_SLOT[f.id]};
   else if(f.id==='grouped')fcFromGrouped(A,name);
+  else if(f.id==='retail')fcFromRetail(A);
   else if(f.id==='moves')fcMovesFold(A);
   if(!A.rej){var d=fcDetect(type,A.rows);A.hdr=d.hdr;A.map=d.map;}
   return A;
@@ -214,6 +276,7 @@ function fcBlockers(im){
   var err=P.skipped.filter(function(s){return!fcSelSkip(s);}).length,all=P.ops.length+err;
   if(!P.ops.length)b.push('Не получено ни одной операции'+(P.skipped.length?': все '+P.skipped.length+' строк пропущены':'')+'.');
   else if(all&&err/all>FC_SKIP_MAX)b.push('Пропущено '+err+' из '+all+' строк ('+Math.round(err/all*100)+' %) — больше '+Math.round(FC_SKIP_MAX*100)+' %: загрузка была бы неполной.');
+  if(A.retail&&A.retail.lost.length)b.push('Строк товаров без даты, количества или суммы: '+A.retail.lost.length+'. Они не вошли бы в загрузку.');
   if(A.grouped&&A.grouped.lost)b.push('Строк детализации без цены или количества: '+A.grouped.lost+'. Они не вошли бы в загрузку.');
   return b;
 }
@@ -269,6 +332,18 @@ function fcImpFormHtml(im){
     o+='<div class="fcform2"><h4 class="h4">Сводный отчёт «Закупки»: строки прихода из детализации</h4><dl class="kv fckv"><div><dt>Позиций (групп)</dt><dd>'+G.items+'</dd></div><div><dt>Строк детализации</dt><dd>'+G.lines+'</dd></div><div><dt>Итоговых строк групп</dt><dd>'+G.items+' — не загружаются</dd></div><div><dt>Количество по строкам = итогу группы</dt><dd>'+okG+' из '+G.items+'</dd></div></dl>'
       +'<p class="hint">Номенклатура и единица — из шапки группы; дата, склад, поставщик (Партнер), цена и количество — из строк детализации; сумма = цена × количество. Документ помечается как «сводный отчёт» с именем файла и периодом.</p>'
       +(G.grp.length?'<details class="fcsk" open><summary class="w-warn">Расхождения количества по группам ('+G.grp.length+')</summary><ul class="warns">'+G.grp.slice(0,20).map(function(x){return'<li class="w-warn"><b>'+esc(x.nm)+'</b>: в шапке группы '+dnum(x.head,3)+', сумма строк '+dnum(x.sum,3)+'</li>';}).join('')+'</ul></details>':'')+'</div>';
+  }
+  if(A.retail){
+    var RT=A.retail,sl=S.fc.sel,two=Object.keys(RT.days).filter(function(k){return RT.days[k].length>1;}).sort(),gaps=fcRetailGaps(RT,sl.from||RT.from,sl.to||RT.to),gr=fcIsoRanges(gaps);
+    o+='<div class="fcform2" id="fcRetail"><h4 class="h4">Отчеты о розничных продажах: строки товаров из документов</h4><dl class="kv fckv"><div><dt>Документов</dt><dd>'+RT.docs+'</dd></div><div><dt>Строк товаров</dt><dd>'+RT.lines+'</dd></div>'
+      +'<div><dt>Дней с продажами</dt><dd>'+Object.keys(RT.days).length+'</dd></div>'+(RT.from?'<div><dt>Даты документов</dt><dd>'+fcIsoRu(RT.from)+' – '+fcIsoRu(RT.to)+'</dd></div>':'')
+      +'<div><dt>Итоги документов сходятся</dt><dd>'+RT.ok+' из '+RT.docs+'</dd></div></dl>'
+      +'<p class="hint">Дата и номер — из заголовка каждого документа; товар, количество и сумма — из его строк. По каждому документу сумма строк сверена с «Итого», число строк — с «Всего наименований».</p>'
+      +(two.length?'<p class="hint">Несколько документов за день — продажи складываются: '+esc(two.slice(0,8).map(function(k){return fcIsoRu(k)+' ('+RT.days[k].join(', ')+')';}).join('; '))+(two.length>8?' и ещё '+(two.length-8):'')+'.</p>':'')
+      +(gaps.length?'<p class="w-warn" id="fcRetailGaps">В выбранном периоде нет документов за будни: '+gaps.length+' дн. — '+esc(gr.slice(0,12).join(', '))+(gr.length>12?' и ещё '+(gr.length-12):'')+'. Если в эти дни буфет работал, догрузите их отчёты, иначе продажи будут занижены.</p>':'')
+      +(RT.bad.length?'<details class="fcsk" open><summary class="w-warn">Итоги не сходятся ('+RT.bad.length+')</summary><ul class="warns">'+RT.bad.slice(0,20).map(function(x){return'<li class="w-warn"><b>'+esc(x.no)+(x.d?' от '+fcIsoRu(x.d):'')+'</b>: '+esc(x.why)+'</li>';}).join('')+'</ul></details>':'')
+      +(RT.lost.length?'<details class="fcsk" open><summary class="w-warn">Не распознаны строки товаров ('+RT.lost.length+')</summary><ul class="warns">'+RT.lost.slice(0,20).map(function(x){return'<li class="w-warn">строка '+x.ln+' (документ '+esc(x.no)+'): '+esc(x.nm)+'</li>';}).join('')+'</ul></details>':'')
+      +(RT.noDate.length?'<p class="w-warn">Не распознана дата в заголовке документов: '+esc(RT.noDate.join(', '))+'.</p>':'')+'</div>';
   }
   if(A.moves){
     var M=A.moves;

@@ -162,10 +162,13 @@ const SETP = { r_b: '44,98', r_t: '107,49', r_bg: '135', r_o: '82,06', r_s: '38,
   ok(/Ставка периода: 4 000 ₽ в день ÷ средний вес дня 72,8 кг = 54,95 ₽\/кг \(за 24 дня: 96 000 ₽ ÷ 1 747,0 кг\)/.test(await res()) && /дней 24 · вес от 72,6 до 72,8 кг · средний 72,8 кг/.test(await T('#dlvBox .dlvdaysum')), 'Д-ставка: 24 дня, 1 747 кг, статьи 4 000 ₽ в день → 4 000 ÷ 72,8 = 54,95 ₽/кг (а не 4 000 ÷ 1 747 = 2,29) — ' + await res());
   await basis('month');
   ok(/Ставка периода: 4 000 ₽ ÷ 1 747,0 кг = 2,29 ₽\/кг/.test(await res()), 'переключили «за весь месяц» — 4 000 ÷ 1 747 = 2,29');
-  await click('#dlvBox [data-act="dlvPerDel"]'); await click('#dlvBox [data-act="dlvPerDel"]'); await openPer('2026-11');
+  await P.waitForTimeout(400);        /* перерисовка после смены «Статьи указаны» сбрасывает подтверждение удаления: ждём её */
+  await click('#dlvBox [data-act="dlvPerDel"]'); await click('#dlvBox [data-act="dlvPerDel"]');
+  ok(await P.evaluate(() => !kbzhuDlv.pt(false).per['2027-02']), 'период февраль 2027 удалён'); await openPer('2026-11');
   // П10. перенос из 111.1
   const m11 = await P.evaluate(() => { const q = kbzhuDlv.norm({ pts: { 'main|own': { name: 'ВОКБ', rate: 111.2, rateAt: Date.now() - 864e5, rateBy: 'Технолог', mk: 15, chk: { costs: [{ n: 'Труд', v: 10300 }, { n: 'Логистика', v: 4000 }], kg: 128.6 }, items: [], setp: {}, pp: {} } } }).pts['main|own']; const ids = Object.keys(q.per); return { rate: q.rate, ratePer: q.ratePer, ids, days: ids.length ? q.per[ids[0]].days : [], cost: ids.length ? kbzhuDlv.perCalc(q.per[ids[0]], ids[0]) : null, cur: new Date().toISOString().slice(0, 7) }; });
   ok(m11.rate === 111.2 && m11.ids.length === 1 && m11.ids[0] === m11.cur && m11.ratePer === m11.cur && m11.days.length === 1 && m11.days[0].w === 128.6 && m11.cost.cost === 14300, 'П10. перенос из 111.1: проверка (14 300 ₽, 128,6 кг) стала одним днём текущего периода ' + m11.cur + ', ставка 111,20 сохранена и привязана к нему');
+  await P.waitForFunction(() => { const d = JSON.parse(localStorage.getItem('kbzhu:v1')); return !d.cfg.dlv.pts['main|own'].per['2027-02']; }, null, { timeout: 5000 }).catch(() => {});   /* сохранение идёт с задержкой */
   const sz = await P.evaluate(() => { const d = JSON.parse(localStorage.getItem('kbzhu:v1')); return { dlv: JSON.stringify(d.cfg.dlv).length, days: Object.values(d.cfg.dlv.pts['main|own'].per).reduce((a, x) => a + x.days.length, 0), all: localStorage.getItem('kbzhu:v1').length }; });
   console.log('size: cfg.dlv ' + sz.dlv + ' байт, дней ' + sz.days + ', весь kbzhu:v1 ' + sz.all + ' байт');
   ok(sz.days === 60 && sz.dlv < 20000, 'размер: 60 дней в cfg.dlv — ' + sz.dlv + ' байт; хранится в kbzhu:v1 и резервной копии (S.cfg целиком)');
