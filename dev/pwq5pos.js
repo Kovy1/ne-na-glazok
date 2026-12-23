@@ -42,14 +42,14 @@ const { startGas } = require('./sync/gasserver'); const sleep = ms => new Promis
   ok(/Требуют решения: 1 позиция/.test(sum) && /5 закупок/.test(sum) && /7 791,00 ₽/.test(sum), 'сводка: 1 позиция · 5 закупок · 7 791,00 ₽ (v108: 03.11 без причин) — ' + sum.slice(0, 80));
   // 2. три числа
   const nums = await p.evaluate(c => [...document.querySelectorAll(c + ' .q5nums .ptile')].map(t => t.textContent.replace(/\s+/g, ' ').trim()), card);
-  ok(nums.length === 3 && /В базе.*250,02 ₽\/кг/.test(nums[0]) && /В расчёте сейчас.*85,00 ₽\/кг/.test(nums[1]) && /Последние закупки.*270,00–300,00 ₽\/кг/.test(nums[2]), 'три числа: 250,02 / 85,00 / 270–300 — ' + nums.join(' | ').slice(0, 160));
-  ok(/Пока строки не разобраны: в расчёте 85,00 ₽\/кг, в базе 250,02 ₽\/кг \(в 2,94 раза\)/.test(await T(card + ' .q5warn')), 'в карточке — расхождение с числами позиции (v108: 85,00 — по строке 03.11, не прежняя версия)');
-  ok(/Какая цена «Перец болгарский зеленый» верна на /.test(await T(card + ' .q5ask')), 'вопрос: «Какая цена «Перец болгарский зеленый» верна на …?»');
+  ok(nums.length === 3 && /В расчёте сейчас.*85,00 ₽\/кг/.test(nums[0]) && /Если принять все закупки.*250,02 ₽\/кг/.test(nums[1]) && /Последние закупки.*270,00–300,00 ₽\/кг/.test(nums[2]), 'три числа: 85,00 / 250,02 / 270–300 — ' + nums.join(' | ').slice(0, 160));
+  ok(/Часть закупок отложена на проверку: сейчас в расчёте 85,00 ₽\/кг, если принять все закупки — 250,02 ₽\/кг \(в 2,9 раза выше\)/.test(await T(card + ' .q5warn')), 'в карточке — расхождение с числами позиции (v108: 85,00 — по строке 03.11, не прежняя версия)');
+  ok(/Какую цену «Перец болгарский зеленый» взять в расчёт за /.test(await T(card + ' .q5ask')), 'вопрос: «Какую цену «Перец болгарский зеленый» взять в расчёт за …?»');
   // 3. варианты и их цены по порядку
   const opts = await p.evaluate(c => [...document.querySelectorAll(c + ' .q5opt')].map(l => ({ k: l.querySelector('input').value, t: l.textContent.replace(/\s+/g, ' ').trim() })), card);
   const prices = opts.map(o => (/^([\d\s ]+,\d\d) ₽\/кг/.exec(o.t) || [])[1]).map(x => x && x.replace(/\s| /g, ''));
-  ok(JSON.stringify(prices) === JSON.stringify(['284,34', '281,87', '250,02', '85,00']), 'варианты по порядку: 284,34 · 281,87 · 250,02 · 85,00 — ' + prices.join(' · '));
-  ok(/5 закупок в расчёте, 27,4 кг, закупка 03\.11 не входит/.test(opts[0].t) && opts[3].k === 'keep' && !opts.some(o => /рекоменд/i.test(o.t)), 'подписи: «5 закупок в расчёте, 27,4 кг, закупка 03.11 не входит» (v109: основание по правилу); «оставить» последним; рекомендуемых нет');
+  ok(JSON.stringify(prices) === JSON.stringify(['284,34', '281,87', '250,02', '85,00', '85,00']), 'варианты по порядку: 284,34 · 281,87 · 250,02 · 85,00 (убрать) · 85,00 (позже) — ' + prices.join(' · '));
+  ok(/5 закупок в расчёте, 27,4 кг, закупка 03\.11 не входит/.test(opts[0].t) && opts[3].k === 'drop' && opts[4].k === 'keep' && !opts.some(o => /рекоменд/i.test(o.t)), 'подписи: «5 закупок в расчёте, 27,4 кг, закупка 03.11 не входит» (v109: основание по правилу); «оставить» последним; рекомендуемых нет');
   // 4. предпросмотр
   await p.check(card + ' input[value="rest"]'); await p.waitForTimeout(80);
   const pv = await T(card + ' .q5conseq'); const nCards = +((/Затрагиваются карты блюд: (\d+)/.exec(pv) || [])[1] || 0);
@@ -57,8 +57,8 @@ const { startGas } = require('./sync/gasserver'); const sleep = ms => new Promis
   ok((await ppk('i_pep')) === 85, 'предпросмотр ничего не записал: в расчёте по-прежнему 85,00');
   // раскрытие строк
   await p.click(card + ' [data-act="q5PosOpen"]'); await p.waitForTimeout(60);
-  const rr = await p.evaluate(c => [...document.querySelectorAll(c + ' .q5posrows tbody tr')].map(tr => [...tr.children].map(td => td.textContent.replace(/\s+/g, ' ').trim())), card);
-  ok(rr.length === 6 && rr[0][0] === '03.11.2026' && rr[0][3] === 'цена до роста' && rr[0][5] === 'не входит' && rr.slice(1).every(r => r[3] === 'новая цена' && r[5] === 'входит'), 'раскрытие: 6 закупок; 03.11 — «цена до роста», не входит; остальные — «новая цена», входят');
+  const rr = await p.evaluate(c => [...document.querySelectorAll(c + ' .q5posrows tr[data-q5r]')].map(tr => [...tr.children].map(td => td.textContent.replace(/\s+/g, ' ').trim())), card);
+  ok(rr.length === 6 && rr[0][0] === '03.11.2026' && rr[0][1] === 'ИП Овощи' && rr[0][5] === 'цена до роста' && rr[0][7] === 'не входит' && rr.slice(1).every(r => /к цене в базе до загрузки/.test(r[5]) && r[7] === 'входит'), 'раскрытие: 6 закупок с поставщиком; 03.11 — «цена до роста», не входит; у остальных — причина проверки, входят');
   // 5. решение: без причины не проходит, с причиной — 5 подтверждены, 03.11 отклонена, одна запись nm
   const logN0 = await p.evaluate(() => kbzhuQ5.db ? kbzhuQ5.db().log.length : -1);
   await p.click(card + ' [data-act="q5PosGo"]'); await p.waitForTimeout(60);

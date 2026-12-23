@@ -241,4 +241,5 @@ td.sups b{font-weight:500}
 .q5opt small,.q5posh small{display:block}
 .q5conseq{background:var(--ok-soft,rgba(30,120,60,.10));border-radius:8px;padding:8px 12px;margin:10px 0}
 .q5posrows{margin-top:8px}
+.q5posrows tr.q5obj th{text-align:left;white-space:normal;padding-top:10px}
 @media (max-width:760px){.ptiles.q5nums{grid-template-columns:1fr}}
