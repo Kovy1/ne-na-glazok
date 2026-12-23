@@ -176,7 +176,7 @@ p.cmsg.warn{color:var(--warn)}
 .syrow{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line)}
 .syrow:first-child{border-top:0}
 .syn{flex:1 1 auto;min-width:0;font-size:14px}
-.syn input[type=checkbox]{width:auto;margin:0 6px 0 0;padding:0;vertical-align:-1px}
+.syn input[type=checkbox],.syn input[type=radio]{width:auto;margin:0 6px 0 0;padding:0;vertical-align:-1px}
 .sysub{font-size:12px;color:var(--ink-2)}
 .syw{color:var(--warn);margin-top:3px}
 .sydiff{list-style:none;margin:3px 0 0;padding:0;font-size:13px;color:var(--ink-2)}

@@ -25,6 +25,7 @@ function onClick(e){
   if(bulkClick(act,b))return;
   if(mgClick(act,b))return;
   if(mxClick(act,b))return;
+  if(twClick(act))return;
   switch(act){
     case'newRecipe':
       id=newId();S.recipes[id]={name:'Новое блюдо',output:100,rows:[{rid:newId(),ing:'',net:0,share:100}],ref:{label:'',p:null,f:null,c:null,kcal:null,tol:10}};
@@ -657,6 +658,7 @@ function onChange(e){
       syRefreshSendUi();break;
     case'syChoose':S.sy.choose[t.getAttribute('data-key')]=t.value;scheduleRender();break;
     case'mxKeep':case'mxAdd':case'mxPrice':mxChange(act,t);break;
+    case'twSel':case'twKeep':twChange(act,t);break;
     case'mgFind':{
       var mfi=t.getAttribute('data-id'),mft=mgFindId(t.value,mfi);
       if(!t.value.trim())break;

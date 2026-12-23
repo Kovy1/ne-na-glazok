@@ -43,6 +43,7 @@ $('#view').addEventListener('toggle',function(e){
   else if(id==='dlvSet'||id==='dlvExcl'||(id&&id.indexOf('dlvf-')===0))dlvToggle(e.target);      /* v111: доставка в буфеты */
   else if(id==='mgBox'){mg().open=e.target.open;mgPaint();}
   else if(id==='mxBox'){mx().open=e.target.open;mxPaint();}
+  else if(id==='twBox'){tw().open=e.target.open;twPaint();}
   else if(id==='sySvc')S.sy.svcOpen=e.target.open;
   else if(id==='syMyCode')S.sy.myOpen=e.target.open;
   else if(id==='syUsr'){S.sy.us.open=e.target.open;if(e.target.open&&!S.sy.us.list)usReload();}
