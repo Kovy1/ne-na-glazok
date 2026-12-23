@@ -476,6 +476,113 @@ function mxChange(act,t){
   X.ask=0;mxPaint();
 }
 /*MX-END*/
+/*TW-START*/
+/* ---------- двойники: две и более записи сырья с одним названием (111.11). Объединяются разом; цены — как у оставляемого, недостающие берутся у двойника ---------- */
+function tw(){return S.tw||(S.tw={open:false,sel:{},keep:{},ask:0,busy:false});}
+var TW_SRV={'вес':1,'фас':1,'кор':1,'пак':1,'пач':1};
+/* насколько позиция 1С, давшая цену, похожа на само сырьё: слова названия, найденные в ней, и лишние слова */
+function twSrcScore(name,src){
+  var a=normKey(name).split(' '),b=normKey(String(src||'').replace(/^1С[^:]*(:\s*\d+)?:\s*/,'')).split(' '),hit=0,ex=0;
+  a.forEach(function(t){if(b.indexOf(t)>-1)hit++;});
+  b.forEach(function(t){if(t.length>2&&!TW_SRV[t]&&a.indexOf(t)<0)ex++;});
+  return hit*10-ex;
+}
+function twPk(id,g){var v=pricePerKgRaw(S.ings[id],g);return v===undefined?null:v;}
+/* регионы, где у копий стоят разные цены */
+function twDiff(ids){
+  return regionList().filter(function(rg){
+    var v=ids.map(function(id){return twPk(id,rg.id);}).filter(function(x){return x!==null;});
+    return v.length>1&&Math.max.apply(null,v)-Math.min.apply(null,v)>=0.005;
+  });
+}
+function twBest(ids,uses){
+  var df=twDiff(ids);
+  function sc(id){
+    var s=0;
+    df.forEach(function(rg){var q=regRec(S.ings[id],rg.id);if(twPk(id,rg.id)>0)s+=1000+twSrcScore(S.ings[id].name,q&&q.priceSrc);});
+    return s;
+  }
+  return ids.slice().sort(function(a,b){
+    var x=S.ings[a],y=S.ings[b];
+    return sc(b)-sc(a)||((y.dens||y.densAsm)?1:0)-((x.dens||x.densAsm)?1:0)||(uses[b]||0)-(uses[a]||0)||(a<b?-1:1);
+  })[0];
+}
+function twList(){
+  var by={},out=[],uses=mgUses();
+  Object.keys(S.ings).forEach(function(id){var k=normKey(S.ings[id].name);if(k)(by[k]=by[k]||[]).push(id);});
+  Object.keys(by).forEach(function(k){
+    var ids=by[k],n0,g;
+    if(ids.length<2)return;
+    n0=String(S.ings[ids[0]].name).trim();
+    g={k:k,ids:ids,uses:uses,
+      same:ids.every(function(id){return String(S.ings[id].name).trim()===n0;}),
+      df:twDiff(ids),
+      kb:ids.some(function(a){return ids.some(function(b){var x=S.ings[a],y=S.ings[b];return!mxZero(x)&&!mxZero(y)&&(x.p!==y.p||x.f!==y.f||x.c!==y.c);});})};
+    g.best=twBest(ids,uses);
+    g.keep=ids.indexOf(tw().keep[k])>-1?tw().keep[k]:g.best;
+    g.on=tw().sel[k]!==undefined?!!tw().sel[k]:(g.same&&!g.kb);      /* другая пунктуация или разные КБЖУ — только по отметке */
+    out.push(g);
+  });
+  out.sort(function(a,b){return(b.same-a.same)||((b.df.length>0)-(a.df.length>0))||a.k.localeCompare(b.k,'ru');});
+  return out;
+}
+function twOn(l){return l.filter(function(g){return g.on;});}
+function twGoLabel(n){var X=tw();return(X.ask&&X.ask===n)?'Нажмите ещё раз: объединить '+n:'Объединить отмеченные: '+n;}
+function twRowHtml(g){
+  return'<div class="syrow"><div class="syn"><label><input type="checkbox" data-act="twSel" data-k="'+esc(g.k)+'" data-edit'+(g.on?' checked':'')+'><b>'+esc(S.ings[g.keep].name)+'</b></label>'
+    +(g.kb?' <span class="pill bad">разные КБЖУ</span>':'')+(g.df.length?' <span class="pill warn">разные цены: '+esc(g.df.map(function(r){return r.name||r.id;}).join(', '))+'</span>':'')
+    +g.ids.map(function(id){
+      var i=S.ings[id];
+      return'<div class="sysub"><label><input type="radio" name="tw-'+esc(g.k)+'" data-act="twKeep" data-k="'+esc(g.k)+'" data-id="'+esc(id)+'" data-edit'+(id===g.keep?' checked':'')+'>'
+        +(id===g.keep?'<b>оставить</b>':'убрать')+(g.same?'':' «'+esc(i.name)+'»')+' · в картах: '+(g.uses[id]||0)+' · '+fmt(mxKcal(i),0)+' ккал'
+        +(NOPRICE?'':regionList().map(function(rg){
+          var v=twPk(id,rg.id),q=regRec(i,rg.id),src=q&&q.priceSrc?String(q.priceSrc).replace(/^1С[^:]*(:\s*\d+)?:\s*/,''):'';
+          return' · '+esc(rg.name||rg.id)+': '+(v===null?'цены нет':fmt(v,2)+' ₽/кг'+(src&&g.df.some(function(r){return r.id===rg.id;})?' («'+esc(src)+'»)':''));
+        }).join(''))+'</label></div>';
+    }).join('')+'</div></div>';
+}
+function twInnerHtml(l){
+  var X=tw(),a,b,n;
+  l=l||twList();a=l.filter(function(g){return g.same;});b=l.filter(function(g){return!g.same;});n=twOn(l).length;
+  var h='<summary>Двойники сырья · '+l.length+'</summary>';
+  if(!X.open)return h;
+  if(!l.length)return h+'<p class="hint">Записей с одинаковым названием нет.</p>'+syMsgHtml('tw');
+  h+='<p class="hint" style="margin-top:0">Одно и то же название записано в базе несколько раз. Карты и история цен перейдут на оставляемую запись, остальные удалятся. Цены — как у оставляемой; если в регионе у неё цены нет, берётся цена двойника.</p>';
+  if(a.length)h+='<h3 class="h3">Одинаковое название: '+a.length+'</h3><div class="sylist">'+a.map(twRowHtml).join('')+'</div>';
+  if(b.length)h+='<h3 class="h3">Отличаются только знаками: '+b.length+'</h3><p class="hint">Сами не отмечаются: проверьте и отметьте нужные.</p><div class="sylist">'+b.map(twRowHtml).join('')+'</div>';
+  return h+'<div class="btns" style="margin-top:12px"><button class="btn primary" data-act="twGo" data-edit'+(n&&!X.busy?'':' disabled')+'>'+twGoLabel(n)+'</button></div>'
+    +(syLinked()&&syAdmin()?'<p class="hint">Перед объединением нажмите «Получить обновления». Изменения сразу публикуются для всех; прежние версии сохраняются в журнале.</p>':'')+syMsgHtml('tw');
+}
+function twBoxHtml(){
+  var l,m=S.sy.msg&&S.sy.msg.tw;
+  if(!mgOn())return'';
+  l=twList();
+  if(!l.length&&!m)return'';
+  return'<details class="card" id="twBox"'+(tw().open?' open':'')+'>'+twInnerHtml(l)+'</details>';
+}
+function twPaint(){var el=$('#twBox');if(el)el.innerHTML=twInnerHtml();}
+function twRun(){
+  var X=tw(),pairs=[];
+  twOn(twList()).forEach(function(g){g.ids.forEach(function(id){if(id!==g.keep)pairs.push([id,g.keep]);});});
+  if(pairs.length)mgExec(pairs,{},{st:X,key:'tw',paint:twPaint,done:function(){X.sel={};X.keep={};X.ask=0;}});
+}
+function twClick(act){
+  var X=tw(),n;
+  if(act!=='twGo')return false;
+  n=twOn(twList()).length;
+  if(!n||X.busy)return true;
+  clearTimeout(X.askT);
+  if(X.ask===n){X.ask=0;twRun();return true;}
+  X.ask=n;X.askT=setTimeout(function(){X.ask=0;var gb=$('#twBox [data-act="twGo"]');if(gb)gb.textContent=twGoLabel(twOn(twList()).length);},6000);
+  var b=$('#twBox [data-act="twGo"]');if(b)b.textContent=twGoLabel(n);
+  return true;
+}
+function twChange(act,t){
+  var X=tw(),k=t.getAttribute('data-k');
+  if(act==='twSel')X.sel[k]=t.checked;else X.keep[k]=t.getAttribute('data-id');
+  X.ask=0;twPaint();
+}
+/*TW-END*/
 function kbHeadHtml(){
   var ids=Object.keys(S.ings),n=ids.length,u=ids.filter(function(id){return kUnknown(S.ings[id]);}).length,np=NOPRICE?0:ids.filter(function(id){return pricePerKg(S.ings[id],curRegion())===null;}).length;
   return'<div class="phead"><p class="kicker">Дополнительно · '+esc(regionName(curRegion()))+'</p><h1 class="ptitle">Сырьё и КБЖУ</h1><p class="psum"><b class="num">'+n+'</b> '+plural(n,['позиция','позиции','позиций'])+(u?', у <b class="num">'+u+'</b> нет КБЖУ':'')+(np?', у <b class="num">'+np+'</b> нет цены':'')+'. КБЖУ — на 100 г, цена — за килограмм в регионе «'+esc(regionName(curRegion()))+'».</p></div>';
@@ -496,6 +603,7 @@ function viewKbzhu(){
     +'<div class="btns" style="align-self:flex-end"><button class="btn primary" data-act="newIng" data-edit>Новое сырьё</button><button class="btn" data-act="openImport">Импорт из таблицы</button>'+(canDl()?'<button class="btn" data-act="dlBase">Скачать CSV</button>':'')+'<button class="btn" data-act="cpBase">Копировать для Excel</button></div></div>'
     +cloudBaseHtml()
     +mgBoxHtml()
+    +twBoxHtml()
     +mxBoxHtml()+mxNoteHtml()
     +imp
     +'<div id="ingList">'+ingListHtml()+'</div>'

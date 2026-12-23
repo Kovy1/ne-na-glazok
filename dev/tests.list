@@ -168,3 +168,5 @@ sync/t_gas_cm.js
 pwq5p
 sync/t_gas_q5p.js
 pwrelink
+sync/t_gas_twin.js
+pwtwins

@@ -23,6 +23,9 @@
  *   код аудита (необязательный): то же, что у шеф-повара (смотрит и выгружает данные, ничего не меняет и не отправляет), но входит одним кодом, ФИО не нужно.
  * Данные общей базы отдаются только по коду (любой роли).
  *
+ * Версия 34, правка 1 (выпуск приложения 111.11): удалённое сырьё не возвращается рядом с живым под тем же названием. Публикация такой
+ *   позиции (например, с устройства со старой базой) попадает в живую: её данные не меняются, ссылки в картах переводятся на неё.
+ *   Раньше так появлялись двойники. Листы, форматы и действия прежние.
  * Версия 34 (выпуск приложения 111.6): «Доставка в буфеты» хранится в общей базе — лист «Доставка», чтение dlv, запись dlvput.
  *   Строка на кухню и раздел: cfg (ставка, наценка, режим ДС) и per:ГГГГ-ММ (период: статьи и дни) меняет технолог;
  *   Статьи периода — в день (basis=day, по умолчанию) или за весь месяц (basis=month).
@@ -948,7 +951,7 @@ function pendWaiting_() {
   return n;
 }
 function ping_() {
-  return { ok: true, fix: 3, cmrev: 1, cmv: Number(PropertiesService.getScriptProperties().getProperty('cmv') || 0), v: VERSION, rev: rev_(), pending: pendWaiting_(), ready: ready_(), lay: Number(PropertiesService.getScriptProperties().getProperty('layRev') || 0), fv: Number(PropertiesService.getScriptProperties().getProperty('fv') || 0), ptr: PropertiesService.getScriptProperties().getProperty('ptrUrl') || '', pgb: pgBld_(), pga: pgAt_(), phv: Number(PropertiesService.getScriptProperties().getProperty('phv') || 0), ai: aiReady_() ? 1 : 0, aip: aiProv_(), dr: Number(PropertiesService.getScriptProperties().getProperty('dirRev') || 0), rr: Number(PropertiesService.getScriptProperties().getProperty('rvRev') || 0) };
+  return { ok: true, fix: 4, cmrev: 1, cmv: Number(PropertiesService.getScriptProperties().getProperty('cmv') || 0), v: VERSION, rev: rev_(), pending: pendWaiting_(), ready: ready_(), lay: Number(PropertiesService.getScriptProperties().getProperty('layRev') || 0), fv: Number(PropertiesService.getScriptProperties().getProperty('fv') || 0), ptr: PropertiesService.getScriptProperties().getProperty('ptrUrl') || '', pgb: pgBld_(), pga: pgAt_(), phv: Number(PropertiesService.getScriptProperties().getProperty('phv') || 0), ai: aiReady_() ? 1 : 0, aip: aiProv_(), dr: Number(PropertiesService.getScriptProperties().getProperty('dirRev') || 0), rr: Number(PropertiesService.getScriptProperties().getProperty('rvRev') || 0) };
 }
 function pull_(since, role) {
   var sc = scope_(role);
@@ -2415,6 +2418,7 @@ function remapRows_(json, remap) {
 }
 
 /* Общая запись: сырьё раньше рецептов. Позиция с новым ид, но уже существующим названием обновляет существующую.
+   Удалённое сырьё не возвращается, если под тем же названием уже есть живое: остаётся живое, без изменений (правка 34.1).
    Позиция с json {_del:1} удаляет: строка остаётся с новой версией и меткой «удалено» (DEL_JSON), её получат все. Сырьё, которое ещё
    используется в живых ТТК общей базы, удалить нельзя; ТТК удаляется раньше сырья из того же пакета. */
 function apply_(items, by, action, note, guard) {
@@ -2456,6 +2460,9 @@ function apply_(items, by, action, note, guard) {
     if (idx[key] === undefined) {
       var ex = byName[it.kind + '|' + nk_(it.name)];
       if (ex) { remap[sid] = ex; sid = ex; key = it.kind + '|' + sid; nm = String(rows[idx[key]][2]); }   // то же название: остаётся прежняя запись
+    } else if (it.kind === 'ing' && dead[key]) {
+      var tw = byName['ing|' + nk_(it.name)];
+      if (tw && !dead['ing|' + tw]) { remap[sid] = tw; return; }     // 34.1: удалённое сырьё, вместо которого уже заведено новое: живое не меняется
     }
     var json = JSON.parse(JSON.stringify(it.json)), i = idx[key];
     if (json._rg !== undefined) {                                   // предложение человека с ограниченными регионами: чужие регионы остаются как в базе сейчас
@@ -2615,6 +2622,11 @@ function revert_(req) {
   var prev = parse_(row[7]);
   if (!prev) throw err_('noprev', 'Прежнее значение не читается');
   var item = { kind: row[3], sid: String(row[8]), name: String(prev.name || row[4]), json: prev };
+  if (item.kind === 'ing') {      // 34.1: возврат из журнала не создаёт двойника
+    var pub = readAll_('pub'), self = pub.filter(function (r) { return r[1] === 'ing' && String(r[0]) === item.sid; })[0];
+    if (self && isDel_(self[6]) && pub.some(function (r) { return r[1] === 'ing' && !isDel_(r[6]) && nk_(r[2]) === nk_(item.name); }))
+      throw err_('twin', 'Сырьё «' + item.name + '» уже есть в общей базе: вторая запись с тем же названием не создаётся');
+  }
   return apply_(cleanItems_([item]), by_(req), 'возврат', 'вернул прежнее значение (версия ' + want + ')');
 }
 
