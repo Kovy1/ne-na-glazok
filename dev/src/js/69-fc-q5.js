@@ -2,11 +2,12 @@
    Аномалия — строка закупки (из загрузки цен 1С или отчёта «Поступления») с причиной: нулевая цена, цена за 1 г/мл выше порога,
    отклонение от медианы позиции, скачок к прежней цене, нет единицы, несовпадение единицы, другая позиция (фасовка, жирность, сорт, вес/фас).
    Статусы: активна (причин нет), карантин (по умолчанию для аномалии), подтверждена, отклонена, исправлена; строки отменённой загрузки — «загрузка отменена».
-   Карантин, отклонение и отмена не входят в себестоимость и фудкост: цена сырья в расчёте — по остальным строкам той же версии цены,
+   111.13: карантин и отклонение убирают закупку из цены, но не из суммы закупок фудкоста (отменённая загрузка — из обоих).
+   Карантин, отклонение и отмена не входят в цену сырья: цена сырья в расчёте — по остальным строкам той же версии цены,
    иначе прежняя активная версия (цена до загрузки). Исходные строки, загрузки и цены в базе не меняются и не удаляются.
    Решения, откаты, предложения отката и журнал — без общей базы localStorage kbzhu:q5, только на этом устройстве; журнал только дополняется.
    v102.1: с общей базой — записи листа «Решения по ценам» (69-fc-q5s.js); q5Db() — их свёртка, изменения в ней уходят записями в очередь. */
-var Q5_LS='kbzhu:q5',Q5_DEF={gram:20,med:2.5,jump:2.5,drop:1.4};      /* v108: drop — порог падения к прежней цене; 1 — выключен (падение ловится порогом jump, как до 108) */
+var Q5_LS='kbzhu:q5',Q5_DEF={gram:20,med:2.5,jump:1.4,drop:1.4};      /* 111.13: jump 1.4 — рост проверяется так же, как падение (было 2.5) */      /* v108: drop — порог падения к прежней цене; 1 — выключен */
 var Q5_ST={act:'активна',q:'карантин',ok:'подтверждена',rej:'отклонена',fix:'исправлена',cancel:'загрузка отменена',cf:'конфликт'};
 var Q5_R={zero:'нулевая или отрицательная цена',gram:'цена за 1 г / 1 мл выше порога',med:'отклонение от медианы позиции',jump:'резкий скачок к прежней цене',nounit:'нет единицы или упаковки',umis:'несовпадение единицы',pos:'другая позиция (фасовка, жирность, сорт, вес/фас)'};
 var Q5_T={load:'загрузка',price:'изменение цены',quar:'карантин',ok:'подтверждение',rej:'отклонение',fix:'исправление',keep:'оставлено в карантине',undo:'отмена решения',rb:'откат загрузки',rbUndo:'отмена отката',rbProp:'предложен откат',cfg:'пороги карантина',link0:'связь создана загрузкой',link:'привязка',unlink:'отвязка',nm:'решение по номенклатуре',row:'сверка строки',res:'разрешение конфликта',mig:'перенос с устройства',cm:'обсуждение'};
@@ -34,6 +35,98 @@ function q5CanDecide(){try{return fcCanEdit()&&!(syLinked()&&S.sy.cfg.role==='fi
 function q5CanRb(){return S.mode==='local'&&!NOPRICE&&(!syLinked()||syAdmin());}      /* технолог (admin) или без подключения */
 function q5CanProp(){return S.mode==='local'&&syLinked()&&S.sy.cfg.role==='editor';}
 
+/* ---- 111.13: решения не теряются, когда сырьё заводят заново или объединяют двойников ----
+   Ид строки включает ид сырья, поэтому после замены сырья прежнее решение остаётся под старым ид. Такое решение находится по объекту,
+   позиции 1С и дате; если строк в этот день несколько — ещё по цене. Неоднозначное не применяется. v.sk — под каким ид лежит решение. */
+function q5Key(v){return v.sk||v.id;}
+function q5Alias(rows,obj){
+  var d=q5Db(),own={},R={},E={},pre='ph_'+curRegion()+'_',LP=null;
+  var kk=function(nm,dt){return normKey(nm)+'|'+dt;};
+  rows.forEach(function(v){own[v.id]=1;});
+  Object.keys(d.st).forEach(function(id){
+    if(own[id])return;var e=d.st[id],x=e&&e.s==='cf'?((e.cf||[]).map(function(a){return a.v;}).filter(Boolean)[0]||null):e;
+    if(!x||x.obj!==obj||!x.nm||!x.d||String(x.bid||'').indexOf(pre)!==0)return;
+    (E[kk(x.nm,x.d)]||(E[kk(x.nm,x.d)]=[])).push({id:id,e:e,pk:x.pk>0?x.pk:null});
+  });
+  if(!Object.keys(E).length)return;
+  rows.forEach(function(v){if(!d.st[v.id]){var k=kk(v.nm,v.d);if(E[k])(R[k]||(R[k]=[])).push(v);}});
+  var logPk=function(id){      /* цена строки из журнала: «карантин · 274,40 ₽/кг» */
+    if(!LP){LP={};d.log.forEach(function(l){if(!l.row)return;var m=/· ([\d\s\u00a0\u202f]+(?:,\d+)?)\s*₽\/кг/.exec(String(l.from||''));if(m)LP[l.row]=parseFloat(m[1].replace(/[^\d,]/g,'').replace(',','.'));});}
+    return LP[id]||null;};
+  Object.keys(R).forEach(function(k){
+    var rs=R[k],es=E[k].sort(function(a,b){return(b.e.at||0)-(a.e.at||0);});      /* одно решение могли принять повторно под новым ид: действует последнее */
+    var put=function(v,x){v.sk=x.id;FC_PH_BYID[x.id]=v;es=es.filter(function(y){return y!==x;});};
+    if(rs.length>1||es.length>1)rs.slice().forEach(function(v){
+      var x=es.filter(function(y){var p=y.pk||logPk(y.id);return p&&Math.abs(p-v.pk)<0.011;})[0];if(x){put(v,x);rs=rs.filter(function(w){return w!==v;});}});
+    if(!rs.length||!es.length)return;
+    if(rs.length===1&&R[k].length===1){put(rs[0],es[0]);return;}
+    var sg=es.map(function(x){return x.e.s+'|'+(x.e.p||'');});
+    if(sg.every(function(t){return t===sg[0];})&&es.length>=rs.length)rs.forEach(function(v){put(v,es[0]);});
+  });
+}
+/* ---- 111.13: с чем сравнивать цену закупки: прошлая закупка того же объекта; если её нет — его прежняя загрузка,
+   затем более ранняя закупка соседнего объекта, затем цена в базе до первой загрузки этого периода.
+   Закупка со скачком сама образцом не становится, пока её не подтвердят; отклонённая — никогда. ---- */
+function q5Jump(v,f,C){
+  if(!f||!(f.ref>0)||!(v.pk>0))return null;
+  var k=v.pk/f.ref;      /* падение: свой порог; drop=1 — выключен (падение в 2,5 раза внутри загрузки ловит медиана) */
+  if(k<C.jump&&!(C.drop>1&&k<=1/C.drop))return null;
+  return{k:'jump',ref:f.ref,kk:k,how:f.how,t:'цена '+money(v.pk)+' ₽/кг — '+(k>=1?'×'+dnum(k,1):'в '+dnum(1/k,1)+' раза ниже')+' к '+f.how+' ('+money(f.ref)+' ₽/кг)'};
+}
+/* цены разных позиций 1С сравниваются, только если признаки (фасовка, жирность, сорт, состояние) не различаются */
+function q5SameNm(a,b){
+  var x=normKey(a),y=normKey(b);if(x===y)return true;
+  var c=q5SameNm.c||(q5SameNm.c={}),k=x<y?x+'|'+y:y+'|'+x;
+  if(c[k]===undefined)c[k]=!nmDiff(nmAttrs(a,''),nmAttrs(b,'')).diff.some(function(t){return!/^единица/.test(t);});
+  return c[k];
+}
+function q5Lines(){      /* закупки региона по сырью и цена до первой загрузки периода */
+  var g=curRegion(),L=phList(S.cfg,g),sig=g+'|'+L.map(function(b){return phId(b.region,b.from,b.to,b.obj)+':'+b.at+':'+b.it.length;}).join(','),c=q5Lines.c;
+  if(c&&c.sig===sig)return c;
+  c=q5Lines.c={sig:sig,by:{},pv:{}};
+  L.slice().sort(function(a,b){return(a.at||0)-(b.at||0);}).forEach(function(b){var o=phSlug(phObjOf(b)),pk=phKey(b);b.it.forEach(function(x){
+    var k=pk+'|'+x.ing;if(c.pv[k]===undefined)c.pv[k]=x.pv>0?x.pv:0;
+    var a=c.by[x.ing]||(c.by[x.ing]=[]);x.ln.forEach(function(l){if(l[2]>0)a.push({nm:fcPhNm(x,l),d:l[0],pk:l[2],kg:l[3],o:o,on:phObjOf(b)});});});});
+  return c;
+}
+function q5Refs(rows,prevNm,bs){
+  var C=q5Cfg(),d=q5Db(),LN=q5Lines(),by={},out={};
+  rows.forEach(function(v){(by[v.ing]||(by[v.ing]=[])).push(v);});
+  var wavg=function(a){var s=0,w=0;a.forEach(function(x){var p=x.p||x.pk,q=x.kg!==undefined?x.kg:x.q;s+=p*q;w+=q;});return w>0?s/w:0;};
+  var lastOf=function(a){var ld='';a.forEach(function(x){if(x.d>ld)ld=x.d;});return a.filter(function(x){return x.d===ld;});};
+  var pass=function(list,dec){
+    var good=[],f={};
+    for(var i=0;i<list.length;){
+      var day=[];while(i<list.length&&(!day.length||list[i].d===day[0].d))day.push(list[i++]);
+      var add=[];
+      day.forEach(function(v){
+        var e=dec?d.st[q5Key(v)]:null,s=e?e.s:'',nk=normKey(v.nm),own=good.filter(function(x){return x.nk===nk;}),r=null;
+        if(!own.length)own=good.filter(function(x){return q5SameNm(x.nm,v.nm);});
+        if(own.length){own=lastOf(own);var od=own[0].d,sk=list.some(function(x){return x.d>od&&x.d<v.d;});r={ref:wavg(own),how:(sk?'последней закупке объекта без вопросов ':'прошлой закупке объекта ')+fcIsoRu(od)};}
+        else{
+          var pv=prevNm[v.bid+'|'+v.ing],nb;
+          if(pv&&pv.pr>0)r={ref:pv.pr,how:'цене прежней загрузки ('+phLabel(pv.b)+')'};
+          else{
+            nb=lastOf((LN.by[v.ing]||[]).filter(function(x){return x.o!==v.obj&&x.d<v.d&&q5SameNm(x.nm,v.nm);}));
+            var p0=LN.pv[phId(curRegion(),v.bfrom,v.bto)+'|'+v.ing];
+            if(nb.length)r={ref:wavg(nb),how:'закупке соседнего объекта ('+(nb[0].on||'без объекта')+') '+fcIsoRu(nb[0].d)};
+            else if(p0>0)r={ref:p0,how:'цене в базе до загрузки'};
+          }
+        }
+        f[v.id]=r;
+        if(s==='rej'||s==='cf'||(dec&&q5Bids(v).every(function(b){return d.rb[b];})))return;
+        if(s==='ok'||s==='fix'||!q5Jump(v,r,C))add.push({d:v.d,pk:v.pk,q:v.q,nk:nk,nm:v.nm,p:s==='fix'&&e.p>0?e.p:0});
+      });
+      good=good.concat(add);
+    }
+    return f;
+  };
+  Object.keys(by).forEach(function(id){
+    var L=by[id].filter(function(v){return v.pk>0;}).sort(function(a,b){return a.d<b.d?-1:(a.d>b.d?1:0);}),f0=pass(L,false),f1=L.some(function(v){return d.st[q5Key(v)]||q5Bids(v).some(function(b){return d.rb[b];});})?pass(L,true):f0;
+    L.forEach(function(v){out[v.id]=q5Jump(v,f0[v.id],C)?f1[v.id]:f0[v.id];});      /* решение может снять вопрос с других закупок, но не создать новый */
+  });
+  return out;
+}
 /* ---- причины по строке загрузки цен (вызывается из fcPhAll: строки одного объекта) ---- */
 function q5PhReasons(rows,bs){
   var C=q5Cfg(),grp={},prevNm={};
@@ -45,13 +138,14 @@ function q5PhReasons(rows,bs){
       for(var j=i-1;j>=0;j--){var p=bs[j].it.filter(function(x){return x.ing===it.ing;})[0];if(p){prevNm[bid+'|'+it.ing]={nm:(p.pn&&p.pn.length?p.pn:[String(p.nm||'').replace(/\s\(\+\d+\)$/,'')]),b:bs[j],pr:p.pr};break;}}
     });
   });
+  var REF=q5Refs(rows,prevNm,bs);
   rows.forEach(function(v){
     var r=[],k;
     if(!(v.pk>0))r.push({k:'zero',t:Q5_R.zero+': '+money(v.pk)+' ₽/кг'});
     else{
       if(v.pk/1000>C.gram)r.push({k:'gram',t:'цена за 1 г '+money(v.pk/1000)+' ₽ выше порога '+fmt(C.gram,2)+' ₽'});
       /* v108: медиана — только по более ранним закупкам той же позиции в той же загрузке; ставится, если не сработал скачок к прежней цене */
-      var G=grp[normKey(v.nm)+'|'+v.bfrom+'|'+v.bto],oth=[];G.forEach(function(w){if(w!==v&&w.pk>0&&String(w.d)<String(v.d))oth.push(w.pk);});
+      var G=grp[normKey(v.nm)+'|'+v.bfrom+'|'+v.bto],oth=[];G.forEach(function(w){if(w!==v&&w.pk>0&&String(w.d)<String(v.d)){var we=q5Db().st[q5Key(w)];if(!we||we.s!=='rej')oth.push(w.pk);}});
       var med=oth.length?fcMedian(oth):0,medR=null;
       if(med>0){k=v.pk/med;if(k>=C.med||k<=1/C.med)medR={k:'med',ref:med,kk:k,how:'медиана более ранних закупок этой загрузки',t:'цена '+money(v.pk)+' ₽/кг — '+(k>=1?'×'+dnum(k,1)+' к более ранним закупкам':'в '+dnum(1/k,1)+' раза ниже более ранних закупок')+' этой позиции в этой загрузке (медиана '+money(med)+' ₽/кг)'};}
       var pv=prevNm[v.bid+'|'+v.ing],cur=normKey(v.nm);
@@ -59,9 +153,7 @@ function q5PhReasons(rows,bs){
         var df=nmDiff(nmAttrs(v.nm,''),nmAttrs(pv.nm[0],'')).diff.filter(function(x){return!/^единица/.test(x);});
         if(df.length)r.push({k:'pos',t:'другая позиция 1С, чем в прежней загрузке («'+pv.nm[0]+'», '+phLabel(pv.b)+'): '+df.join('; ')+' — не скачок цены, цены не сравниваются и не усредняются'});
       }
-      var ref=v.pv>0?v.pv:(pv&&pv.pr>0?pv.pr:0),how=v.pv>0?'цене в базе до загрузки':(pv?'цене прежней загрузки ('+phLabel(pv.b)+')':'');      /* прежняя цена: в базе до загрузки, иначе в предыдущей загрузке объекта */
-      var jumpR=null,dn=C.drop>1?C.drop:C.jump;      /* падение: свой порог; drop=1 — выключен, как до 108 */
-      if(ref>0&&!r.some(function(x){return x.k==='pos';})){k=v.pk/ref;if(k>=C.jump||k<=1/dn)jumpR={k:'jump',ref:ref,kk:k,how:how,t:'цена '+money(v.pk)+' ₽/кг — '+(k>=1?'×'+dnum(k,1):'в '+dnum(1/k,1)+' раза ниже')+' к '+how+' ('+money(ref)+' ₽/кг)'};}
+      var jumpR=q5Jump(v,REF[v.id],C);if(r.some(function(x){return x.k==='pos';}))jumpR=null;
       if(jumpR)r.push(jumpR);else if(medR)r.splice(r.length-(r.length&&r[r.length-1].k==='pos'?1:0),0,medR);      /* одна строка — одна из причин med/jump; порядок как раньше: med, pos, jump */
     }
     if(v.pu&&v.pu.length>1){var us={};v.pu.forEach(function(u){if(u)us[u]=1;});var uk=Object.keys(us);
@@ -105,13 +197,26 @@ function q5RepReasons(obj){
 /* статус строки: решение человека, отменённая загрузка, иначе карантин при причинах */
 function q5Bids(v){return v.ph?[v.bid].concat(v.also||[]):[];}
 function q5St(v,qr){
-  var d=q5Db(),e=d.st[v.id],pd=q5Sh()?q5PendOf('st:'+v.id):null,o;
+  var d=q5Db(),e=d.st[q5Key(v)],pd=q5Sh()?q5PendOf('st:'+q5Key(v)):null,o;
   if(v.ph&&q5Bids(v).every(function(b){return d.rb[b];}))o={s:'cancel',rb:d.rb[v.bid]};
   else if(!v.ph&&v.b&&d.rb['fc:'+v.b])o={s:'cancel',rb:d.rb['fc:'+v.b]};      /* v102.1: откат отчёта «Поступления» */
   else if(e)o={s:e.s,e:e};
-  else{qr=qr||(v.ph?v.qr:q5RepReasons(v.obj).r[v.id]);o={s:(qr&&qr.length)?'q':'act'};}
+  else{qr=qr||(v.ph?v.qr:q5RepReasons(v.obj).r[v.id]);o={s:(qr&&qr.length)?'q':'act'};if(o.s==='q'&&v.ph&&!pd&&q5Old(v))o={s:'act',old:1};}
   if(pd)o.pend=pd;
   return o;
+}
+/* 111.13: правило «последняя закупка»: если после этой закупки того же сырья есть более поздняя без вопросов, на цену она не влияет —
+   решения не требует; так же — если она по той же цене. Отклонят более позднюю — вопрос появится. */
+function q5Old(v){
+  var c=q5Map(),k=v.ing+'|'+v.bfrom+'|'+v.bto,o=c.last||(c.last={});
+  if(o[k]===undefined){
+    var L=(c.by[v.ing]||[]).filter(function(w){return w.bfrom===v.bfrom&&w.bto===v.bto;}),ld='',gp=[],d=q5Db();
+    if(L.every(function(w){return w.rule==='last';}))L.forEach(function(w){
+      var e=d.st[q5Key(w)];if(q5Bids(w).every(function(b){return d.rb[b];}))return;
+      if(e?(e.s==='ok'||e.s==='fix'):!(w.qr&&w.qr.length)){var wp=e&&e.s==='fix'&&e.p>0?e.p:w.pk;if(w.d>ld){ld=w.d;gp=[];}if(w.d===ld)gp.push(wp);}});
+    o[k]={d:ld,p:gp};
+  }
+  var z=o[k];return v.d<z.d||(z.p.some(function(p){return Math.abs(p-v.pk)<=v.pk*0.002;}));      /* или повторяет цену последней закупки без вопросов */
 }
 function q5Out(s){return s==='q'||s==='rej'||s==='cancel'||s==='cf';}      /* не в расчёте */
 /* исправленная строка для расчёта */
@@ -127,21 +232,14 @@ function q5Map(){
   Object.keys(objs).forEach(function(o){fcPhAll(o).rows.forEach(function(v){(c.by[v.ing]||(c.by[v.ing]=[])).push(v);});});
   return c;
 }
-/* 111.12: одна цена по нескольким объектам — везде как в базе (phMerge): по каждому объекту своё правило загрузки,
-   затем средневзвешенная по объёму. Раньше закупки всех объектов смешивались, и цена варианта не совпадала с ценой в расчёте. */
+/* одна цена по нескольким объектам — везде как в базе (phMerge → phPickObj): последняя закупка среди всех объектов, при других правилах — средняя по объёму */
 function q5Line(v,pk){return{d:v.d,pk:pk,kg:v.q,bid:v.bid,obj:v.obj,rule:PH_RULES[v.rule]?v.rule:'avg'};}
 function q5Parts(lines){
   var by={},ord=[];
   lines.forEach(function(l){var k=l.obj||'';if(!by[k]){by[k]={bid:l.bid,rule:l.rule,ln:[]};ord.push(k);}by[k].ln.push(l);});
   return ord.map(function(k){var g=by[k];return{bid:g.bid,rule:g.rule,ln:g.ln,pr:c1Pick(g.ln,g.rule),kg:g.ln.reduce(function(a,l){return a+(l.kg||0);},0)};});
 }
-function q5Pick(lines){
-  var P=q5Parts(lines).filter(function(x){return x.pr!==null;}),s=0,w=0,m=0;
-  if(!P.length)return null;
-  if(P.length===1)return P[0].pr;
-  P.forEach(function(x){s+=x.pr*x.kg;w+=x.kg;m+=x.pr;});
-  return w>0?s/w:m/P.length;
-}
+function q5Pick(lines){return phPickObj(q5Parts(lines));}
 function q5Info(id){
   if(NOPRICE||!S.ings[id])return null;
   var g=curRegion(),c=q5Map();
@@ -150,15 +248,17 @@ function q5Info(id){
   var ing=S.ings[id],raw=pricePerKgRaw(ing,g),rows=c.by[id];
   if(raw===null||!rows||!rows.length)return null;
   if(!c.ix){c.ix={};var bs;try{bs=phMerge(phList(S.cfg,g));}catch(e){bs=[];}bs.forEach(function(b){b.it.forEach(function(x){c.ix[x.ing]={b:b,it:x};});});}
-  var m=c.ix[id];if(!m||Math.abs(m.it.pr-raw)>Math.max(0.02,m.it.pr*0.002))return null;      /* цена в базе не из последней загрузки (ручная) — карантин её не касается */
+  var m=c.ix[id];if(!m)return null;
+  var near=function(p){return p>0&&Math.abs(p-raw)<=Math.max(0.02,p*0.002);},mv=near(m.it.prAvg)&&Math.abs(m.it.prAvg-raw)+0.006<Math.abs(m.it.pr-raw)&&!(regRec(ing,g)||{}).pin;      /* 111.13: в базе ещё средняя по объектам — в расчёт идёт последняя закупка */
+  if(!near(m.it.pr)&&!mv)return null;      /* цена в базе не из последней загрузки (ручная) — карантин её не касается */
   var ver=rows.filter(function(v){return v.bfrom===m.b.from&&v.bto===m.b.to;});
   if(!ver.length)return null;
   var st=ver.map(function(v){return{v:v,s:q5St(v)};}),bad=st.filter(function(x){return q5Out(x.s.s);}),fix=st.filter(function(x){return x.s.s==='fix';});
-  if(!bad.length&&!fix.length)return null;
+  if(!bad.length&&!fix.length&&!mv)return null;
   var act=st.filter(function(x){return!q5Out(x.s.s);}),eff,how;
-  if(act.length){eff=q5Pick(act.map(function(x){return q5Line(x.v,x.s.s==='fix'&&x.s.e.p>0?x.s.e.p:x.v.pk);}));how=bad.length?'по строкам вне карантина ('+act.length+' из '+ver.length+')':'с исправленной ценой';}
-  else{var pv=ver[0].pv>0?ver[0].pv:null;eff=pv;how=pv!==null?'прежняя активная версия (цена до загрузки '+phLabel(m.b)+')':'прежней версии нет — цены в расчёте нет';}
-  var o={raw:raw,eff:eff===null?null:Math.round(eff*100)/100,how:how,nq:bad.filter(function(x){return x.s.s==='q';}).length,nrej:bad.filter(function(x){return x.s.s==='rej';}).length,ncan:bad.filter(function(x){return x.s.s==='cancel';}).length,nfix:fix.length,b:m.b,rows:ver};
+  if(act.length){eff=q5Pick(act.map(function(x){return q5Line(x.v,x.s.s==='fix'&&x.s.e.p>0?x.s.e.p:x.v.pk);}));how=bad.length?'по строкам вне карантина ('+act.length+' из '+ver.length+')':(fix.length?'с исправленной ценой':'последняя закупка среди объектов');}
+  else{var p0=q5Lines().pv[phKey(m.b)+'|'+id],pv=p0>0?p0:null;eff=pv;how=pv!==null?'прежняя активная версия (цена до загрузки '+phLabel(m.b)+')':'прежней версии нет — цены в расчёте нет';}
+  var o={mv:mv?1:0,raw:mv?Math.round(m.it.pr*100)/100:raw,base:raw,eff:eff===null?null:Math.round(eff*100)/100,how:how,nq:bad.filter(function(x){return x.s.s==='q';}).length,nrej:bad.filter(function(x){return x.s.s==='rej';}).length,ncan:bad.filter(function(x){return x.s.s==='cancel';}).length,nfix:fix.length,b:m.b,rows:ver};
   c.eff[id]=o;return o;
 }
 /* подмена в pricePerKg (10-calc.js): undefined — без изменений */
@@ -194,12 +294,12 @@ function q5Rub(v){return v.s!=null?v.s:0;}
 function q5Sum(list){var o={n:0,pos:0,rub:0},k={};list.forEach(function(x){o.n++;o.rub+=q5Rub(x.v);var kk=x.obj+'|'+normKey(x.v.nm);if(!k[kk]){k[kk]=1;o.pos++;}});return o;}
 
 /* ---- решения по строке ---- */
-function q5RowMeta(x){return{row:x.v.id,nm:x.v.nm,d:x.v.d,obj:x.obj,objName:x.objName,file:x.file,period:x.period,bid:x.ph?x.v.bid:x.v.b,ing:x.ing||''};}
+function q5RowMeta(x){return{row:q5Key(x.v),nm:x.v.nm,d:x.v.d,obj:x.obj,objName:x.objName,file:x.file,period:x.period,bid:x.ph?x.v.bid:x.v.b,ing:x.ing||''};}
 function q5Decide(x,s,why,extra){
   if(!q5CanDecide()){roFlash();return null;}      /* v103: без права — ни изменения, ни запроса */
-  var d=q5Db(),prev=d.st[x.v.id]||null,ps=q5St(x.v,x.qr).s,now=null;
-  if(s){now={s:s,by:q5Who(),at:Date.now(),why:String(why||'').slice(0,300),nm:String(x.v.nm).slice(0,200),obj:x.obj,bid:x.ph?x.v.bid:x.v.b,d:x.v.d};if(extra)Object.keys(extra).forEach(function(k){now[k]=extra[k];});d.st[x.v.id]=now;}
-  else delete d.st[x.v.id];
+  var d=q5Db(),sk=q5Key(x.v),prev=d.st[sk]||null,ps=q5St(x.v,x.qr).s,now=null;
+  if(s){now={s:s,by:q5Who(),at:Date.now(),why:String(why||'').slice(0,300),nm:String(x.v.nm).slice(0,200),obj:x.obj,bid:x.ph?x.v.bid:x.v.b,d:x.v.d};if(x.pk>0)now.pk=q5Cent(x.pk);if(extra)Object.keys(extra).forEach(function(k){now[k]=extra[k];});d.st[sk]=now;}
+  else delete d.st[sk];
   var m=q5RowMeta(x);m.type=s||'undo';m.from=Q5_ST[ps]+(x.pk!=null?' · '+money(x.pk)+' ₽/кг':'');m.to=s?Q5_ST[s]+(s==='fix'?' · '+(extra.p>0?money(extra.p)+' ₽'+(x.ph?'/кг':' за ед.'):'')+(extra.u?' · единица '+extra.u:''):''):Q5_ST[x.qr.length?'q':'act'];
   m.at=now?now.at:Date.now();m.why=String(why||'');m.st=s?Q5_ST[s]:'возвращено: '+(x.qr.length?Q5_ST.q:Q5_ST.act);m.prev=prev;m.reasons=x.qr.map(function(r){return r.t;}).join('; ');
   q5Log(m);
@@ -225,7 +325,7 @@ function q5ViewHtml(){
   });
   var by=function(s){return q5Sum(all.filter(function(x){return(!A.obj||x.obj===A.obj)&&perOk(x)&&x.s.s===s;}));};
   var Q=by('q'),OK=by('ok'),RJ=by('rej'),FX=by('fix'),CN=by('cancel'),CF=by('cf');
-  var h='<section class="card q5head" id="q5View"><h2>Карантин цен</h2><p class="hint">Подозрительная цена не попадает в себестоимость и фудкост, пока вы её не подтвердите. Строки, загрузки и цены в базе не удаляются и не переписываются: меняется только статус. '+(sh?'Решения хранятся в общей базе и видны всем; «Журнал» общий.':'Решения хранятся на этом устройстве и записываются в «Журнал».')+'</p>'+'<p class="hint q5repnote">'+Q5_REPNOTE+'</p>'+q5StatusHtml()+q5MigHtml()+q5CfHtml()
+  var h='<section class="card q5head" id="q5View"><h2>Карантин цен</h2><p class="hint">Подозрительная цена не попадает в себестоимость, пока вы её не подтвердите. Деньги за такую закупку остаются в сумме закупок фудкоста: они потрачены. Строки, загрузки и цены в базе не удаляются и не переписываются: меняется только статус. '+(sh?'Решения хранятся в общей базе и видны всем; «Журнал» общий.':'Решения хранятся на этом устройстве и записываются в «Журнал».')+'</p>'+'<p class="hint q5repnote">'+Q5_REPNOTE+'</p>'+q5StatusHtml()+q5MigHtml()+q5CfHtml()
     +'<div class="ptiles q5t">'+pTileHtml('В карантине',fmt(Q.rub,0)+' ₽',Q.n+' '+plural(Q.n,['строка','строки','строк'])+' · '+Q.pos+' поз. · не в расчёте',Q.n?'warnt':'')
     +pTileHtml('Подтверждено',fmt(OK.rub,0)+' ₽',OK.n+' строк · '+OK.pos+' поз. · в расчёте')+pTileHtml('Отклонено',fmt(RJ.rub,0)+' ₽',RJ.n+' строк · '+RJ.pos+' поз. · не в расчёте')
     +pTileHtml('Исправлено',fmt(FX.rub,0)+' ₽',FX.n+' строк · '+FX.pos+' поз. · в расчёте по исправленной цене')+(CN.n?pTileHtml('Загрузка отменена',fmt(CN.rub,0)+' ₽',CN.n+' строк · не в расчёте'):'')+(CF.n?pTileHtml('Конфликт',fmt(CF.rub,0)+' ₽',CF.n+' строк · не в расчёте до разрешения','warnt'):'')+'</div>'
@@ -233,10 +333,10 @@ function q5ViewHtml(){
     +'<details class="pgroup q5cfg"'+(A.cfgOpen?' open':'')+'><summary>Пороги карантина</summary><div class="fgrid">'
     +'<label class="field w220"><span class="lbl">Цена за 1 г / 1 мл выше, ₽ <small>по умолчанию '+fmt(Q5_DEF.gram,0)+'</small></span><input type="number" min="0.1" step="0.1" data-act="q5Cfg" data-k="gram" value="'+C.gram+'"'+(edit?'':' disabled')+'></label>'
     +'<label class="field w220"><span class="lbl">Отклонение от медианы позиции, раз <small>по умолчанию '+fmt(Q5_DEF.med,1)+'</small></span><input type="number" min="1.1" step="0.1" data-act="q5Cfg" data-k="med" value="'+C.med+'"'+(edit?'':' disabled')+'></label>'
-    +'<label class="field w220"><span class="lbl">Скачок к прежней цене, раз <small>по умолчанию '+fmt(Q5_DEF.jump,1)+'</small></span><input type="number" min="1.1" step="0.1" data-act="q5Cfg" data-k="jump" value="'+C.jump+'"'+(edit?'':' disabled')+'></label>'
-    +'<label class="field w220"><span class="lbl">Падение к прежней цене, раз <small>по умолчанию '+fmt(Q5_DEF.drop,1)+'; 1 — выключено</small></span><input type="number" min="1" step="0.1" data-act="q5Cfg" data-k="drop" value="'+C.drop+'"'+(edit?'':' disabled')+'></label>'
+    +'<label class="field w220"><span class="lbl">Рост к прошлой закупке, раз <small>по умолчанию '+fmt(Q5_DEF.jump,1)+'</small></span><input type="number" min="1.1" step="0.1" data-act="q5Cfg" data-k="jump" value="'+C.jump+'"'+(edit?'':' disabled')+'></label>'
+    +'<label class="field w220"><span class="lbl">Падение к прошлой закупке, раз <small>по умолчанию '+fmt(Q5_DEF.drop,1)+'; 1 — выключено</small></span><input type="number" min="1" step="0.1" data-act="q5Cfg" data-k="drop" value="'+C.drop+'"'+(edit?'':' disabled')+'></label>'
     +(edit?'<div class="field" style="align-self:flex-end"><button class="btn mini" data-act="q5CfgDef">По умолчанию</button></div>':'')+'</div>'
-    +'<p class="hint">Также в карантин: нулевая или отрицательная цена, нет единицы, несовпадение единицы, другая позиция 1С (фасовка, жирность, сорт, вес/фас) — со своей причиной, без усреднения. Обычный рост цены (меньше порогов) в карантин не попадает.</p></details>';
+    +'<p class="hint">Также в карантин: нулевая или отрицательная цена, нет единицы, несовпадение единицы, другая позиция 1С (фасовка, жирность, сорт, вес/фас) — со своей причиной, без усреднения. Цена сравнивается с прошлой закупкой того же объекта. Если после закупки есть более поздняя без вопросов, решение не нужно: на цену она не влияет.</p></details>';
   if(!rowsMode)return h+q5PosListHtml(edit)+'</section>';
   h+='<div class="btns q5mode"><button class="btn mini" data-act="q5PosMode">← К позициям, ждущим решения</button></div>'
     +'<div class="fgrid q5f"><label class="field w220"><span class="lbl">Объект</span><select data-act="q5F" data-k="obj"><option value="">все</option>'+Object.keys(objs).map(function(k){return'<option value="'+esc(k)+'"'+(A.obj===k?' selected':'')+'>'+esc(objs[k])+'</option>';}).join('')+'</select></label>'
@@ -253,11 +353,12 @@ function q5ViewHtml(){
   return h+'</section>';
 }
 function q5Impact(x){
-  if(!x.ph)return q5Out(x.s.s)?'не в фудкосте: '+money(q5Rub(x.v))+' ₽':(x.s.s==='fix'?'в фудкосте по исправленным данным':'в фудкосте');
+  if(x.s.old)return'на цену не влияет: есть более поздняя закупка или та же цена у другого объекта';
+  if(!x.ph)return q5Out(x.s.s)?(x.s.s==='cancel'?'не в фудкосте: ':'в сумме закупок, но не в цене: ')+money(q5Rub(x.v))+' ₽':(x.s.s==='fix'?'в фудкосте по исправленным данным':'в фудкосте');
   var o=x.ing?q5Info(x.ing):null,nm=x.ing&&S.ings[x.ing]?S.ings[x.ing].name:'';
   if(!x.ing||!S.ings[x.ing])return'сырьё не связано';
   if(!o){var pk=pricePerKgRaw(S.ings[x.ing],curRegion());return q5Out(x.s.s)?'цена «'+nm+'» не из этой версии — себестоимость не меняется':'«'+nm+'»: '+(pk!==null?money(pk)+' ₽/кг':'нет цены')+' в расчёте';}
-  return'в базе '+money(o.raw)+' ₽/кг → в расчёте '+(o.eff!==null?money(o.eff)+' ₽/кг':'нет цены');
+  return'в базе '+money(o.base)+' ₽/кг → в расчёте '+(o.eff!==null?money(o.eff)+' ₽/кг':'нет цены');
 }
 /* v106: метка «в расчёт / прежняя версия / не в расчёте / вне цены» у цены строки */
 function q5PrevRoute(o){return!!o&&o.nq>0&&o.eff!==null&&/^прежняя активная версия/.test(o.how);}
@@ -266,11 +367,12 @@ function q5Route(x){
   if(x.s.s==='rej'||x.s.s==='cancel'||x.s.s==='cf')return{k:'out',t:'не в расчёте'};
   if(q5PrevRoute(x.ing?q5Info(x.ing):null))return{k:'prev',t:'прежняя версия'};
   if(x.s.s==='q')return{k:'out',t:'не в расчёте'};      /* v108: цена позиции идёт по другим строкам — сама строка в карантине не в расчёте */
+  if(x.s.old)return{k:'out',t:'на цену не влияет'};
   return{k:'calc',t:'в расчёт'};
 }
 function q5RouteHtml(x){var r=q5Route(x);return'<small class="c1sub q5r q5r-'+r.k+'">'+r.t+'</small>';}
 /* v106: предупреждение над таблицей — позиции, где в расчёте не последняя цена */
-var Q5_REPNOTE='«Поступления» проверяют только явные ошибки строки: нулевую или отрицательную сумму, единицу измерения, цену за 1 г и разброс цены внутри отчётов объекта. Скачки и падения к прежней цене ищутся только в загрузках цен.';
+var Q5_REPNOTE='«Поступления» проверяют только явные ошибки строки: нулевую или отрицательную сумму, единицу измерения, цену за 1 г и разброс цены внутри отчётов объекта. Скачки и падения цены ищутся только в загрузках цен.';
 var Q5_WARN='Пока строки не разобраны, себестоимость считается по прежней цене.';
 /* 111.12: разница словами — «на 24% ниже», «в 2,9 раза выше»; '' — если разницы нет */
 function q5Diff(now,next){
@@ -315,6 +417,8 @@ function q5PosList(){
 /* v109: основание цены варианта — по правилу загрузки (тот же c1Pick): дата последней закупки, вес или число закупок */
 function q5Basis(lines,rule){
   var PT=q5Parts(lines);
+  if(PT.length>1&&PT.every(function(x){return x.rule==='last';})){var bl='';lines.forEach(function(l){if(l.d>bl)bl=l.d;});
+    return'последняя закупка '+fcIsoRu(bl)+'. По объектам: '+PT.map(function(x){var od='';x.ln.forEach(function(l){if(l.d>od)od=l.d;});return(phObjOf(S.cfg[x.bid])||'без объекта')+' — '+(x.pr!==null?money(x.pr)+' ₽/кг':'нет цены')+', '+q5Dm(od);}).join('; ');}
   if(PT.length>1)return'средняя по объектам с учётом объёма: '+PT.map(function(x){return(phObjOf(S.cfg[x.bid])||'без объекта')+' — '+(x.pr!==null?money(x.pr)+' ₽/кг':'нет цены')+', '+dnum(x.kg,3)+' кг';}).join('; ');
   var n=lines.length,kg=lines.reduce(function(a,l){return a+(l.kg||0);},0);
   if(rule==='last'){var ld='';lines.forEach(function(l){if(l.d>ld)ld=l.d;});var ls=lines.filter(function(l){return l.d===ld;}),pr=c1Pick(ls,'last');
@@ -323,11 +427,11 @@ function q5Basis(lines,rule){
   return n+' '+plural(n,['закупка','закупки','закупок'])+' в расчёте, '+dnum(kg,3)+' кг';
 }
 function q5PosVars(P){
-  var o=P.o,rule=PH_RULES[o.b.rule]?o.b.rule:'avg',RN=PH_RULES[rule],ver=P.ver,stale=ver.filter(function(v){return!!v.stale;}),rest=ver.filter(function(v){return stale.indexOf(v)<0;});
+  var o=P.o,rule=PH_RULES[o.b.rule]?o.b.rule:'avg',RN=PH_RULES[rule],ver=P.ver,lastR=ver.every(function(v){return v.rule==='last';}),stale=lastR?[]:ver.filter(function(v){return!!v.stale;}),rest=ver.filter(function(v){return stale.indexOf(v)<0;});
   var L=function(list,pk){return list.map(function(v){return q5Line(v,pk&&stale.indexOf(v)>-1?pk:v.pk);});};
   var dates=function(list){return list.map(function(v){return q5Dm(v.d);}).join(', ');};
   var V=[],many=q5Parts(L(ver)).length>1;
-  if(many)RN+=' по каждому объекту';
+  if(many)RN+=lastR?' среди всех объектов':' по каждому объекту';
   if(rest.length){
     V.push({k:'rest',t:RN+(stale.length?', старые исключить':''),p:q5Cent(q5Pick(L(rest))),
       plan:rest.map(function(v){return{v:v,s:'ok'};}).concat(stale.map(function(v){return{v:v,s:'rej'};})),
@@ -347,7 +451,7 @@ function q5PosVars(P){
   /* 111.12: отложенная закупка — ошибка в отчёте или другой товар: убрать её из расчёта одним решением (строки отклоняются, исходные данные остаются) */
   var qr=ver.filter(function(v){return q5St(v).s==='q';}),left=ver.filter(function(v){return!q5Out(q5St(v).s);});
   if(qr.length&&left.length)W.push({k:'drop',t:'Убрать отложенные закупки',p:o.eff,plan:qr.map(function(v){return{v:v,s:'rej'};}),
-    note:'Если это ошибка в отчёте или другой товар. В расчёт не войдут: '+qr.map(function(v){return q5Dm(v.d)+', '+(v.sup||'без поставщика')+(many?', '+q5RowObj(v):'')+' — '+money(v.pk)+' ₽/кг, '+fmt(v.q,3)+' кг';}).join('; ')+'. Сами закупки в истории сохранятся'});
+    note:'Если это ошибка в отчёте или другой товар. В цену не войдут: '+qr.map(function(v){return q5Dm(v.d)+', '+(v.sup||'без поставщика')+(many?', '+q5RowObj(v):'')+' — '+money(v.pk)+' ₽/кг, '+fmt(v.q,3)+' кг';}).join('; ')+'. Из расходов фудкоста закупки не пропадут: деньги потрачены'});
   W.push({k:'keep',t:'Решить позже',p:o.eff,plan:[],note:'Ничего не записывается: строки остаются в карантине, в расчёт продолжит идти '+(o.eff!==null?money(o.eff)+' ₽/кг':'прежняя версия (цены нет)')+'; раздел будет напоминать'});
   return W;
 }
@@ -360,9 +464,9 @@ function q5PosChanges(plan){
 }
 function q5PosWrite(id,V,why,sim){
   var d=q5Db(),now=Date.now(),by=q5Who(),ch=q5PosChanges(V.plan),prevs={},rows=[];
-  ch.forEach(function(c){var v=c.v,prev=d.st[v.id]||null,e={s:c.s,by:by,at:now,why:String(why||'').slice(0,300),nm:String(v.nm).slice(0,200),obj:q5RowSlug(v),bid:v.bid,d:v.d};
+  ch.forEach(function(c){var v=c.v,sk=q5Key(v),prev=d.st[sk]||null,e={pk:q5Cent(v.pk),s:c.s,by:by,at:now,why:String(why||'').slice(0,300),nm:String(v.nm).slice(0,200),obj:q5RowSlug(v),bid:v.bid,d:v.d};
     if(c.s==='fix')e.p=c.p;
-    d.st[v.id]=e;rows.push(v.id);if(prev)prevs[v.id]=prev;});
+    d.st[sk]=e;rows.push(sk);if(prev)prevs[sk]=prev;});
   q5Db.ver++;q5Map.c=null;
   return{at:now,rows:rows,prevs:prevs,ch:ch};
 }
@@ -422,7 +526,7 @@ function q5PosHtml(P,edit){
   gl.slice().sort(function(a,b){return a.d<b.d?-1:(a.d>b.d?1:0);}).forEach(function(v){
     var st=q5St(v),isOld=stale.indexOf(v)>-1,inc;
     if(Vp&&Vp.k!=='keep'){var ns=plan[v.id];inc=ns==='rej'?'не входит':(ns==='fix'?'входит по исправленной цене':'входит');}
-    else inc=q5Out(st.s)||q5PrevRoute(o)?'не входит':(st.s==='fix'?'входит по исправленной цене':'входит');
+    else inc=st.old?'на цену не влияет':q5Out(st.s)||q5PrevRoute(o)?'не входит':(st.s==='fix'?'входит по исправленной цене':'входит');
     h+='<tr data-q5r="'+esc(v.id)+'"><td>'+fcIsoRu(v.d)+'</td><td>'+esc(v.sup||'без поставщика')+'</td><td class="r">'+fmt(v.q,3)+' кг</td><td class="r">'+(st.s==='q'?'<b class="warnt">'+money(v.pk)+' ₽/кг</b>':money(v.pk)+' ₽/кг')+'</td><td class="r">'+money(q5Rub(v))+' ₽</td><td>'+(isOld?'<span class="c1sub warnt"><b>цена до роста</b></span>':(v.qr&&v.qr.length?'<small class="warnt">'+v.qr.map(function(x){return esc(x.t);}).join('; ')+'</small>':'—'))+'</td><td><span class="tstat '+({q:'bad',ok:'ok',rej:'neutral',fix:'ok',act:'muted',cf:'bad'}[st.s]||'muted')+'">'+esc(Q5_ST[st.s])+'</span></td><td><small>'+inc+'</small></td></tr>';
   });
   });
@@ -476,7 +580,7 @@ function q5EdHtml(x){
   var A=q5S(),k=A.edk,v=x.v;
   if(k==='link'){(nmRelink.names||(nmRelink.names={}))[normKey(v.nm)]=v.nm;
     return'<div class="nmask"><p><b>Связать «'+esc(v.nm)+'» с сырьём</b> — по правилам этапа 4: решение действует для всех строк этой позиции 1С и пишется в журнал.</p><div class="fgrid">'+pickerHtml('nmIng','nmq:'+normKey(v.nm),x.link||'','Сырьё для «'+v.nm+'»','Поиск по базе…','')+'</div><div class="btns"><button class="btn mini" data-act="q5EdX">Закрыть</button></div></div>';}
-  var t={ok:'Подтвердить цену: строка войдёт в себестоимость и фудкост',rej:'Отклонить строку: в расчёт не войдёт, исходная строка сохранится',fix:'Исправить цену или единицу: в расчёт войдёт исправленное значение, исходная строка сохранится'}[k];
+  var t={ok:'Подтвердить цену: строка войдёт в себестоимость и фудкост',rej:'Отклонить цену: в цену сырья закупка не войдёт, в сумме закупок фудкоста останется',fix:'Исправить цену или единицу: в расчёт войдёт исправленное значение, исходная строка сохранится'}[k];
   return'<div class="nmask" id="q5Ed"><p><b>'+esc(t)+'.</b> '+esc(v.nm)+', '+fcIsoRu(v.d)+', '+(v.s!=null?money(v.s)+' ₽':'')+'</p>'
     +(x.qr.length?'<p class="warnt">Причины: '+esc(x.qr.map(function(r){return r.t;}).join('; '))+'</p>':'')
     +(k==='fix'?'<div class="fgrid"><label class="field w180"><span class="lbl">'+(x.ph?'Цена, ₽/кг':'Цена за единицу, ₽')+'</span><input type="number" min="0" step="0.01" data-act="q5EdIn" data-k="p" data-fk="q5p" value="'+esc(A.p)+'"></label>'
@@ -610,13 +714,13 @@ function q5Preview(kind,ref){
     if(kind==='rb'){
       if(I.fc)Object.keys(S.fc.batches).forEach(function(k){var x=S.fc.batches[k];if(x===b||x.type!=='receipts'||x.obj!==b.obj||!(x.at>(b.at||0))||!fcOverlap(x.from,x.to,b.from,b.to))return;conf.push('более новый отчёт «Поступления» «'+(x.file||'')+'» · '+fcIsoRu(x.from)+' – '+fcIsoRu(x.to)+' ('+pfDate(x.at)+')');});
       else phList(S.cfg,g).forEach(function(x){if(x===b||!(x.at>(b.at||0)))return;var hit=x.it.filter(function(it){return ings[it.ing];});if(hit.length)conf.push('более новая загрузка «'+(x.file||'')+'» · '+phLabel(x)+' · '+(phObjOf(x)||'')+' ('+pfDate(x.at)+'): общих позиций '+hit.length);});
-      rows.forEach(function(v){var e=d.st[v.id];if(e&&e.at>(b.at||0))conf.push('решение по строке «'+v.nm+'» '+fcIsoRu(v.d)+': '+Q5_ST[e.s]+' ('+e.by+', '+pfDate(e.at)+')');var r=fcRc().st[v.id];if(r&&r.at>(b.at||0))conf.push('сверка строки «'+v.nm+'» '+fcIsoRu(v.d)+': '+(FC_RC_ST[r.s]||r.s)+' ('+r.by+', '+pfDate(r.at)+')');});
+      rows.forEach(function(v){var e=d.st[q5Key(v)];if(e&&e.at>(b.at||0))conf.push('решение по строке «'+v.nm+'» '+fcIsoRu(v.d)+': '+Q5_ST[e.s]+' ('+e.by+', '+pfDate(e.at)+')');var r=fcRc().st[v.id];if(r&&r.at>(b.at||0))conf.push('сверка строки «'+v.nm+'» '+fcIsoRu(v.d)+': '+(FC_RC_ST[r.s]||r.s)+' ('+r.by+', '+pfDate(r.at)+')');});
       var nmL=nmDb().l;rows.forEach(function(v){var e=nmL[normKey(v.nm)];if(e&&e.at>(b.at||0)&&conf.indexOf('n'+v.nm)<0){conf.push('решение по позиции «'+v.nm+'»: '+(NM_ST[e.s]||e.s)+' ('+e.by+', '+pfDate(e.at)+')');}});
     }
   }else if(kind==='undoRow'){
     var lg=q5LgRow(ref);if(!lg)return null;
     var v=FC_PH_BYID[lg.row]||(S.fc&&S.fc.ops&&S.fc.ops.receipts&&S.fc.ops.receipts[lg.row]);
-    rowIds[lg.row]=1;if(lg.ing)ings[lg.ing]=1;if(v&&v.ing)ings[v.ing]=1;rows=v?[v]:[];
+    rowIds[lg.row]=1;if(v)rowIds[v.id]=1;if(lg.ing)ings[lg.ing]=1;if(v&&v.ing)ings[v.ing]=1;rows=v?[v]:[];
     title='Отменить решение «'+(Q5_T[lg.type]||lg.type)+'» по строке «'+lg.nm+'» '+fcIsoRu(lg.d)+' ('+lg.by+', '+pfDate(lg.at)+')';
     var cur=d.st[lg.row];if(!cur||cur.at!==lg.at)conf.push('после этого решения по строке принято более новое: '+(cur?Q5_ST[cur.s]+' ('+cur.by+', '+pfDate(cur.at)+')':'решение уже снято'));
   }else if(kind==='undoNm'){
@@ -675,9 +779,9 @@ function q5Click(act,b){
       if(A.edk==='ok'&&!why){flash('Укажите причину: без неё цена не подтверждается');var tx=$('#q5Ed textarea');if(tx)tx.focus();return true;}
       if(A.edk==='fix'){var p=parseFloat(String(A.p).replace(',','.'));if(!(p>0)&&!A.u){flash('Укажите цену или единицу');return true;}q5Decide(x,'fix',why,{p:p>0?Math.round(p*100)/100:0,u:A.u||''});}
       else q5Decide(x,A.edk,why);
-      var dk=A.edk;A.ed='';A.edk='';A.why='';flash(q5Sh()?'Решение отправляется в общую базу: в расчёт войдёт после сохранения там':{ok:'Подтверждено: цена входит в расчёт',rej:'Отклонено: строка не в расчёте, исходная сохранена',fix:'Исправлено: в расчёт идёт исправленное значение'}[dk]);renderAll();return true;
+      var dk=A.edk;A.ed='';A.edk='';A.why='';flash(q5Sh()?'Решение отправляется в общую базу: в расчёт войдёт после сохранения там':{ok:'Подтверждено: цена входит в расчёт',rej:'Отклонено: закупка не входит в цену, в сумме закупок осталась',fix:'Исправлено: в расчёт идёт исправленное значение'}[dk]);renderAll();return true;
     case'q5Keep':if(!q5CanDecide()){roFlash();return true;}x=q5Find(id);if(!x)return true;var mk=q5RowMeta(x);mk.type='keep';mk.from=Q5_ST.q;mk.to=Q5_ST.q;mk.why=String(A.why||'').trim()||'оставлено в карантине';mk.st=Q5_ST.q;mk.reasons=x.qr.map(function(r){return r.t;}).join('; ');q5Log(mk);flash('Оставлено в карантине (запись в журнале)');renderAll();return true;
-    case'q5Undo':x=q5Find(id);if(!x)return true;var lgs=q5Db().log.filter(function(l){return(l.row===id&&l.type!=='keep'&&l.type!=='undo')||(l.pos&&l.rows&&l.rows.indexOf(id)>-1);});var last=lgs[lgs.length-1];if(!last)return true;A.pv={kind:'undoRow',id:id,data:q5Preview('undoRow',last.pos?last.id+'|'+id:last.id)};A.pvOk=false;A.why='';renderAll();return true;
+    case'q5Undo':x=q5Find(id);if(!x)return true;var uk=q5Key(x.v),lgs=q5Db().log.filter(function(l){return(l.row===uk&&l.type!=='keep'&&l.type!=='undo')||(l.pos&&l.rows&&l.rows.indexOf(uk)>-1);});var last=lgs[lgs.length-1];if(!last)return true;A.pv={kind:'undoRow',id:id,data:q5Preview('undoRow',last.pos?last.id+'|'+uk:last.id)};A.pvOk=false;A.why='';renderAll();return true;
     case'q5Pos':A.ing=b.getAttribute('data-g')||'';A.n=150;A.mass='';renderAll();return true;
     case'q5Rows':A.mode='rows';A.n=150;renderAll();return true;
     case'q5PosMode':A.mode='';A.ing='';A.row='';A.mass='';renderAll();return true;

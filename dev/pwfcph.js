@@ -28,7 +28,7 @@ const setup=await p.evaluate(([NOV,OCT,OBJ])=>{const S=kbzhuFc.S,g='main';
   const sl=kbzhuFc.slug(OBJ);S.cfg['ph_main_20261101_20261130_'+sl]=JSON.parse(JSON.stringify(NOV));S.cfg['ph_main_20261001_20261031_'+sl]=JSON.parse(JSON.stringify(OCT));
   const s=S.fc.sel;s.objs=[OBJ];s.obj=sl;s.objName=OBJ;s.from='2026-11-01';s.to='2026-11-30';S.fc.view='data';kbzhuC1.render();return sl;},[NOV,OCT,OBJ]);
 const ops=()=>p.evaluate(sl=>{const R=kbzhuFcPh.ops(sl,'2026-11-01','2026-11-30');const sm=kbzhuFcPh.sum(R.ops);return{n:sm.n,pos:sm.pos,sup:sm.sup,rub:sm.rub,ph:R.ph.length,merged:R.merged.length,rej:R.rej.length,dup:R.dup.length,qn:R.quar.length,q:R.quar.reduce((a,x)=>a+x.o.s,0)};},setup);
-const QZ=747.88+810+1320;      // v102: соус, перец, кабачок — в карантине, не в расчёте (сумма загрузки не меняется)
+const QZ=747.88+810+1320;      // v102: соус, перец, кабачок — в карантине: не в цене, но в сумме закупок (111.13)
 
 // 3.0: слот «Поступления» без загрузки файла
 let t=await T('.fctrow[data-t="receipts"]');
@@ -40,7 +40,7 @@ ok(/5 778 ₽/.test(priceTile.replace(/ /g,' '))&&/5 позиций/.test(price
 // результат по имеющимся данным — без повторной загрузки
 await p.evaluate(()=>{kbzhuFc.S.fc.view='res';kbzhuC1.render();});await p.waitForTimeout(150);
 let R=await p.evaluate(()=>kbzhuFc.S.fc.lastRes&&kbzhuFc.S.fc.lastRes.rec);
-ok(R&&Math.abs(R.rub-(sumNov-QZ))<0.005&&R.n===4&&R.pos===2&&/загрузка цен 1С/.test(R.src)&&/Закупки в карантине/.test(await T('#view')),'«Результат»: закупки вне карантина '+(R&&R.rub)+' ₽ (4 строки), карантин — отдельной плиткой, источник — загрузка цен');
+ok(R&&Math.abs(R.rub-sumNov)<0.005&&R.n===7&&/загрузка цен 1С/.test(R.src)&&/Закупки, не вошедшие в цену/.test(await T('#view')),'«Результат»: все закупки '+(R&&R.rub)+' ₽ (7 строк), не вошедшие в цену — отдельной плиткой, источник — загрузка цен');
 ok(/Закупки за период/.test(await T('#view'))&&/источник: загрузка цен 1С/.test(await T('#view')),'плитка «Закупки за период» с источником');
 // анализ (fcCalc) берёт строки загрузки цен как поступления
 let C=await p.evaluate(sl=>{const r=kbzhuFc.calc(sl,'2026-11-01','2026-11-30');return{src:r.recSource,milk:r.ings.i_milk&&r.ings.i_milk.rec.kg,onion:!!r.ings.i_onion,unm:Object.values(r.unmatched).map(u=>u.nm+': '+u.why)};},setup);

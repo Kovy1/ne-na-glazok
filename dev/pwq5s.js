@@ -193,7 +193,7 @@ const SHOTS = process.env.Q5S_SHOTS || '';
   const n0 = rowsOf().length;
   await login(C, tech); await sync(C); await sleep(300); await sync(C);
   ok(rowsOf().length === n0, 'после входа ничего не перенесено само (записей в общей базе: ' + n0 + ')');
-  ok((await st(C, zuc2)).s === 'q', 'пока не перенесено, прежнее решение в общей базе не действует (строка в карантине)');
+  ok(((await st(C, zuc2)) || { s: 'act' }).s !== 'ok', 'пока не перенесено, прежнее решение в общей базе не действует');
   await view(C, 'q5');
   ok(await C.locator('#q5MigB').count() === 1, 'предложение перенести: ' + (await T(C, '#q5MigB')).slice(0, 150));
   await C.click('[data-act="q5MigOpen"]'); await C.waitForSelector('#q5Mig');
