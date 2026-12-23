@@ -375,7 +375,9 @@ function c1Plan(dry){
   /* по записи истории на каждый объект */
   var groups=c1Groups(t);
   groups.forEach(function(gr){
-    var its=[],pk2=[],base={},oldPv={},old=S.cfg[phId(g,P.from,P.to,gr.name)];
+    var its=[],pk2=[],base={},oldPv={},nbPv={},old=S.cfg[phId(g,P.from,P.to,gr.name)];
+    /* 111.13: отчёт за этот период уже загружен другим объектом — «цена до загрузки» берётся до него, а не из него */
+    phList(S.cfg,g).filter(function(b){return phKey(b)===pkey&&b!==old;}).sort(function(a,b){return(a.at||0)-(b.at||0);}).forEach(function(b){b.it.forEach(function(x){if(nbPv[x.ing]===undefined)nbPv[x.ing]=x.pv>0?x.pv:0;});});
     if(old)old.it.forEach(function(x){if(x.pv>0)oldPv[x.ing]=x.pv;});
     P.items.forEach(function(it,i){
       if(!picks[i])return;
@@ -384,7 +386,7 @@ function c1Plan(dry){
       its.push({name:it.name,unit:it.unit,uraw:it.uraw,qty:it.qty,lines:ls});pk2.push(picks[i]);
       if(base[picks[i].ing]===undefined){
         var ig=S.ings[picks[i].ing],pk=ig?pricePerKg(ig,g):null;
-        if(oldPv[picks[i].ing]>0)base[picks[i].ing]=oldPv[picks[i].ing];else if(pk!==null&&pk>0)base[picks[i].ing]=pk;
+        if(oldPv[picks[i].ing]>0)base[picks[i].ing]=oldPv[picks[i].ing];else if(nbPv[picks[i].ing]!==undefined){if(nbPv[picks[i].ing]>0)base[picks[i].ing]=nbPv[picks[i].ing];}else if(pk!==null&&pk>0)base[picks[i].ing]=pk;
       }
     });
     if(!its.length)return;
@@ -396,7 +398,7 @@ function c1Plan(dry){
   pl.legacyDrop=(t.dropLegacy!==false&&S.cfg[pkey]&&!pl.built.some(function(b){return!b.obj;})&&!(syPhOn()&&!syAdmin()))?pkey:'';
   var bids={};
   pl.built.forEach(function(b){bids[bId(b)]=1;if(!dry){S.cfg[bId(b)]=b;queueSave('settings',bId(b));}});
-  /* цена региона за период — средневзвешенная по всем объектам, загруженным за него; более поздние загрузки не затираются */
+  /* цена региона за период — по всем объектам, загруженным за него (phPickObj); более поздние загрузки не затираются */
   var all=phList(S.cfg,g).filter(function(b){return bId(b)!==pl.legacyDrop&&!(dry&&bids[bId(b)]);});
   if(dry)all=all.concat(pl.built);
   var merged=phMerge(all.filter(function(b){return phKey(b)===pkey;}))[0],later={},pcs={},pg={};
@@ -534,15 +536,21 @@ function pxStaleList(){
   var g=curRegion(),bs=pBatches(),ix=phIndex(bs),out=[];
   Object.keys(ix).forEach(function(id){
     var i=S.ings[id];if(!i)return;
-    var q=regRec(i,g)||{},pk=pricePerKg(i,g),l=ix[id].last;
+    var q=regRec(i,g)||{},pk=pricePerKgRaw(i,g),l=ix[id].last;
     if(q.pin||!(l.pr>0))return;
-    if(pk===null||Math.abs(pk-l.pr)>Math.max(0.02,l.pr*0.002))out.push({id:id,name:i.name,was:pk,now:l.pr,b:l.b,nm:l.x.nm});
+    if(pk===null||Math.abs(pk-l.pr)>Math.max(0.02,l.pr*0.002))out.push({id:id,name:i.name,was:pk,now:l.pr,b:l.b,nm:l.x.nm,mv:pk!==null&&l.x.prAvg>0&&Math.abs(pk-l.x.prAvg)<=Math.max(0.02,l.x.prAvg*0.002)?1:0});
   });
   return out.sort(function(a,b){return a.name.localeCompare(b.name,'ru');});
 }
+/* 111.13: записи со средней по объектам в расчёт уже не идут — вместо них берётся последняя закупка */
+function pxStaleWhy(l){
+  var m=l.filter(function(x){return x.mv;}).length;
+  if(!m)return'себестоимость считается по ним.';
+  return(m===l.length?'в базе записана средняя цена по объектам':'у '+m+' из них в базе записана средняя цена по объектам')+', а себестоимость уже считается по последней закупке. Кнопка запишет эту цену и в базу.'+(m<l.length?' По остальным себестоимость считается по цене из базы.':'');
+}
 function pxStaleHtml(){
   var l=pxStaleList();if(!l.length)return'';
-  if(!S.pxStale)return'<div class="incbar" role="status"><b>Цены '+l.length+' '+plural(l.length,['позиции','позиций','позиций'])+' не совпадают с последней загрузкой 1С</b> — себестоимость считается по ним. <button type="button" class="btn mini" data-act="pxStale" data-edit>Показать и привести к последней загрузке</button></div>';
+  if(!S.pxStale)return'<div class="incbar" role="status"><b>Цены '+l.length+' '+plural(l.length,['позиции','позиций','позиций'])+' не совпадают с последней загрузкой 1С</b> — '+pxStaleWhy(l)+' <button type="button" class="btn mini" data-act="pxStale" data-edit>Показать и привести к последней загрузке</button></div>';
   return'<section class="card" id="pxStale"><h3 class="h3">Цены по последней загрузке</h3><p class="hint">Правило: текущая цена — из загрузки 1С с самой поздней датой начала периода. Закреплённые вручную цены не меняются. Список ниже — что изменится; без вашей команды ничего не меняется.</p>'
     +'<div class="c1chg"><div class="c1cr c1ch"><span>Сырьё</span><span class="r">Сейчас</span><span class="r">Станет</span><span>Период</span></div>'
     +l.map(function(x){return'<div class="c1cr"><span>'+esc(x.name)+'</span><span class="r">'+(x.was===null?'—':money(x.was))+'</span><span class="r">'+money(x.now)+'</span><span>'+esc(phLabel(x.b))+'</span></div>';}).join('')+'</div>'

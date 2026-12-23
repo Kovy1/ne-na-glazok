@@ -84,6 +84,8 @@ function fcCalc0(obj,from,to,cfgIn,regionIn){
       else{e.rec.kgNoSum+=kg;e.rec.nNoSum++;sp.kgNoSum=(sp.kgNoSum||0)+kg;}                                 /* неизвестная стоимость не равна нулю */
       (e.rec.rows=e.rec.rows||[]).push({d:o.d,sup:o.sup||'',kg:kg,s:o.s,pk:(o.s!=null&&kg>0)?o.s/kg:null,pkB:(sB!=null&&kg>0)?sB/kg:null,pn:fcPn(cfg,o,kg),id:o.id,src:fcSrc('receipts',o)});
     });
+    /* 111.13: закупки вне цены (карантин, отклонённая цена) — деньги потрачены: входят в сумму закупок, но не в цену за кг */
+    RO.spend.forEach(function(o){if(o.s==null||/перемещ/i.test(o.doc||'')||!fcRowLink(o))return;res.recOut=(res.recOut||0)+fcVatLine(cfg,o,res.vat);res.recOutN=(res.recOutN||0)+1;});
   }else{
     /* запасной источник: история закупок 1С по объекту (сопоставление уже сделано при загрузке цен) */
     var sl=fcObjSlug(obj),hist=phList(S.cfg,region).filter(function(b){return phSlug(phObjOf(b))===sl&&b.from<=to&&b.to>=from;});
@@ -359,6 +361,7 @@ function fcMetrics(res){
   if(actRub!==null&&!res.cov.act.full)res.limits.push('Фактический расход получен по '+res.cov.act.n+' из '+res.cov.act.of+' позиций сырья ('+fcMoney(actRub)+'). Не определён только по позициям без ревизии на границе периода или без движения товаров: '+res.cov.act.miss.slice(0,5).join(', ')+(res.cov.act.miss.length>5?' и ещё '+(res.cov.act.miss.length-5):'')+'. Поэтому фудкост объекта по факту не выводится, а расход по полученным позициям — выводится.');
   if(bookRub!==null&&!res.cov.book.full)res.limits.push('Учётный расход получен по '+res.cov.book.n+' из '+res.cov.book.of+' позиций сырья ('+fcMoney(bookRub)+'). Не определён только по позициям без строк в движении товаров: '+res.cov.book.miss.slice(0,5).join(', ')+(res.cov.book.miss.length>5?' и ещё '+(res.cov.book.miss.length-5):'')+'.');
   var recRub=sum(function(e){return e.rec.sum>0?(e.rec.sumB!=null?e.rec.sumB:e.rec.sum):null;}),recPart=ids.filter(function(k){return res.ings[k].rec.partial;}).map(function(k){return res.ings[k].name;});
+  if(res.recOut){recRub=(recRub||0)+res.recOut;res.limits.push('Закупки с ценой в карантине или отклонённой ценой: '+res.recOutN+' на '+fcMoney(res.recOut)+'. Они входят в сумму закупок, но не в цену сырья.');}
   var revNet=res.rev.n?fcRevNet(res):null;
   res.revNet=revNet;
   add('th','Теоретический расход сырья (продажи × ТТК)',thRub,'₽','Σ по сырью: проданные порции × расход сырья на порцию по ТТК × цена ('+(res.priceMode==='receipts'?'закупка периода':'база')+')',srcOf(function(e){return e.th.src;}),res.thIncomplete.length?'Неполный: ТТК не рассчитана у '+res.thIncomplete.length+' блюд':'');

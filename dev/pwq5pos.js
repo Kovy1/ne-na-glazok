@@ -58,7 +58,7 @@ const { startGas } = require('./sync/gasserver'); const sleep = ms => new Promis
   // раскрытие строк
   await p.click(card + ' [data-act="q5PosOpen"]'); await p.waitForTimeout(60);
   const rr = await p.evaluate(c => [...document.querySelectorAll(c + ' .q5posrows tr[data-q5r]')].map(tr => [...tr.children].map(td => td.textContent.replace(/\s+/g, ' ').trim())), card);
-  ok(rr.length === 6 && rr[0][0] === '03.11.2026' && rr[0][1] === 'ИП Овощи' && rr[0][5] === 'цена до роста' && rr[0][7] === 'не входит' && rr.slice(1).every(r => /к цене в базе до загрузки/.test(r[5]) && r[7] === 'входит'), 'раскрытие: 6 закупок с поставщиком; 03.11 — «цена до роста», не входит; у остальных — причина проверки, входят');
+  ok(rr.length === 6 && rr[0][0] === '03.11.2026' && rr[0][1] === 'ИП Овощи' && rr[0][5] === 'цена до роста' && rr[0][7] === 'не входит' && rr.slice(1).every(r => /к (прошлой закупке объекта|последней закупке объекта без вопросов) 03\.11\.2026/.test(r[5]) && r[7] === 'входит'), 'раскрытие: 6 закупок с поставщиком; 03.11 — «цена до роста», не входит; у остальных — причина проверки, входят');
   // 5. решение: без причины не проходит, с причиной — 5 подтверждены, 03.11 отклонена, одна запись nm
   const logN0 = await p.evaluate(() => kbzhuQ5.db ? kbzhuQ5.db().log.length : -1);
   await p.click(card + ' [data-act="q5PosGo"]'); await p.waitForTimeout(60);

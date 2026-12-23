@@ -22,7 +22,7 @@ const errs = [];
   /* история, загруженная в другом браузере: id сырья того браузера (tbl-…), sid нет; одна строка уже с sid */
   const rec = (from, to, it) => ({ region: 'main', from, to, at: Date.parse(from), file: 'z.xlsx', wh: '', rule: 'avg', obj: '', sup: ['П'], it });
   assert.ok(post({ op: 'phput', code: A, id: 'ph_main_20260901_20260930', rec: rec('2026-09-01', '2026-09-30', [
-    { ing: 'tbl-129', nm: 'Сахар-песок', pr: 85, ln: [['2026-09-05', 0, 85, 50]] }]) }).ok);
+    { ing: 'tbl-129', nm: 'Сахар-песок', pr: 150, ln: [['2026-09-05', 0, 150, 50]] }]) }).ok);
   assert.ok(post({ op: 'phput', code: A, id: 'ph_main_20261001_20261026', rec: rec('2026-10-01', '2026-10-26', [
     { ing: 'tbl-129', nm: 'Сахар-песок', pr: 190, ln: [['2026-10-05', 0, 190, 50]] },
     { ing: 'tbl-7', nm: 'Масло сливочное', pr: 900, ln: [['2026-10-05', 0, 900, 10]] },

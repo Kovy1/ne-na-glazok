@@ -518,7 +518,17 @@ function phObjects(list){
   list.forEach(function(b){var n=phObjOf(b),k=phSlug(n)||'none';if(!seen[k]){seen[k]=1;out.push(n);}});
   return out.sort(function(a,c){return a===''?1:(c===''?-1:(a.toLowerCase()<c.toLowerCase()?-1:(a.toLowerCase()>c.toLowerCase()?1:0)));});
 }
-/* записи по периодам в одну: цена сырья — средневзвешенная по объектам (вес — объём закупки объекта), закупки и поставщики складываются.
+/* 111.13: цена сырья за период, если его купили несколько объектов. parts — по объектам: {pr, kg, rule, ln:[{d,pk,kg}]}.
+   Правило «последняя закупка» — последняя закупка среди всех объектов (её можно найти в отчёте 1С); иначе средняя по объёму */
+function phPickObj(parts){
+  var P=parts.filter(function(x){return x.pr!==null&&x.pr!==undefined;}),s=0,w=0,m=0;
+  if(!P.length)return null;
+  if(P.length===1)return P[0].pr;
+  if(P.every(function(x){return x.rule==='last'&&x.ln.length;})){var a=[];P.forEach(function(x){a=a.concat(x.ln);});var l=c1Pick(a,'last');if(l!==null)return l;}
+  P.forEach(function(x){s+=x.pr*x.kg;w+=x.kg;m+=x.pr;});
+  return w>0?s/w:m/P.length;
+}
+/* записи по периодам в одну: цена сырья — по phPickObj (последняя закупка среди объектов или средняя по объёму), закупки и поставщики складываются.
    Период с одной записью возвращается как есть. list — записи региона по порядку периодов (phList) */
 function phMerge(list){
   var groups={},order=[];
@@ -534,15 +544,16 @@ function phMerge(list){
       b.it.forEach(function(x){
         var e=byIng[x.ing];
         if(!e){e=byIng[x.ing]={nm:x.nm,parts:[],ln:[],pv:0,pvAt:Infinity};ord.push(x.ing);}
-        e.parts.push([x.pr,phKg(x)]);
+        e.parts.push({pr:x.pr,kg:phKg(x),rule:b.rule,ln:x.ln.map(function(l){return{d:l[0],pk:l[2],kg:l[3]};})});
         x.ln.forEach(function(l){e.ln.push([l[0],l[1]>=0?sm[l[1]]:-1,l[2],l[3]]);});
         if(x.pv>0&&(b.at||0)<e.pvAt){e.pv=x.pv;e.pvAt=b.at||0;}
       });
     });
     var it=ord.map(function(id){
       var e=byIng[id],s=0,w=0,m=0;
-      e.parts.forEach(function(p){s+=p[0]*p[1];w+=p[1];m+=p[0];});
-      var r={ing:id,nm:e.nm,pr:round4(w>0?s/w:m/e.parts.length),ln:e.ln};
+      e.parts.forEach(function(p){s+=p.pr*p.kg;w+=p.kg;m+=p.pr;});
+      var r={ing:id,nm:e.nm,pr:round4(phPickObj(e.parts)),ln:e.ln},avg=round4(w>0?s/w:m/e.parts.length);
+      if(avg!==r.pr)r.prAvg=avg;      /* цена по правилу до 111.13: по ней узнаётся цена базы, записанная прежней версией */
       if(e.pv>0)r.pv=round4(e.pv);
       return r;
     });

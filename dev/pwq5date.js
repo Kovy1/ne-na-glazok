@@ -28,23 +28,23 @@ const { chromium } = require(process.env.PW_MODULE || 'playwright'); const path 
   let R = await rows();
   const nov = R.filter(x => x.d >= '2026-11-01'), oct = R.filter(x => x.d >= '2026-10-01' && x.d < '2026-11-01');
   // 1. ноябрь: 03.11 — причин нет; 300 и 270 — только jump
-  ok(!nov.some(x => x.d === '2026-11-03'), 'ноябрь: у 03.11 причин нет — более ранних закупок в ноябре нет, скачка к 85 нет (строки нет среди строк с причинами)');
-  ok(nov.filter(x => x.pk === 300).length === 2 && nov.filter(x => x.pk === 300).every(x => x.r === 'jump' && /×3,5 к цене в базе до загрузки \(85,00 ₽\/кг\)/.test(x.t)), 'ноябрь: 300 — только jump ×3,5');
-  ok(nov.filter(x => x.pk === 270).length === 3 && nov.filter(x => x.pk === 270).every(x => x.r === 'jump' && /×3,2 к цене в базе до загрузки/.test(x.t)), 'ноябрь: 270 — только jump ×3,2');
-  // 2. в карантине 5 строк из 6
-  ok(nov.filter(x => x.s === 'q').length === 5, 'ноябрь: в карантине 5 строк из 6 — ' + nov.map(x => x.d.slice(8) + ':' + x.s).join(' '));
+  ok(nov.some(x => x.d === '2026-11-03' && x.r === 'jump' && /в 1,6 раза ниже к последней закупке объекта без вопросов 19\.10\.2026 \(140,00 ₽\/кг\)/.test(x.t)), 'ноябрь: 03.11 по 85 сравнивается с 19.10 (140,00): закупки 27 и 29.10 по 85 ещё на проверке — ' + (nov.find(x => x.d === '2026-11-03') || {}).t);
+  ok(nov.filter(x => x.pk === 300).length === 2 && nov.filter(x => x.pk === 300).every(x => x.r === 'jump' && /×2,1 к последней закупке объекта без вопросов 19\.10\.2026 \(140,00 ₽\/кг\)/.test(x.t)), 'ноябрь: 300 — только jump ×2,1 к 19.10');
+  ok(nov.filter(x => x.pk === 270).length === 3 && nov.filter(x => x.pk === 270).every(x => x.r === 'jump' && /×1,9 к последней закупке объекта/.test(x.t)), 'ноябрь: 270 — только jump ×1,9');
+  // 2. в карантине все 6 строк
+  ok(nov.filter(x => x.s === 'q').length === 6, 'ноябрь: в карантине все 6 строк — ' + nov.map(x => x.d.slice(8) + ':' + x.s).join(' '));
   // 3. октябрь: две закупки по 85 — jump, «в 1,6 раза ниже к цене в базе до загрузки (140,00 ₽/кг)»
-  ok(oct.length === 2 && oct.every(x => x.pk === 85 && x.s === 'q' && x.r === 'jump' && /цена 85,00 ₽\/кг — в 1,6 раза ниже к цене в базе до загрузки \(140,00 ₽\/кг\)/.test(x.t)), 'октябрь: 2 закупки по 85 в карантине, jump, «в 1,6 раза ниже к цене в базе до загрузки (140,00 ₽/кг)» — ' + oct.map(x => x.t).join(' | '));
+  ok(oct.length === 2 && oct.every(x => x.pk === 85 && x.s === 'q' && x.r === 'jump' && /цена 85,00 ₽\/кг — в 1,6 раза ниже к (прошлой|последней) закупке объекта (без вопросов )?19\.10\.2026 \(140,00 ₽\/кг\)/.test(x.t)), 'октябрь: 2 закупки по 85 в карантине, jump, сравнение с закупкой 19.10 — ' + oct.map(x => x.t).join(' | '));
   // 4. stale — только 03.11, независимо от причины
   const st = await p.evaluate(() => { const o = []; const F = kbzhuQ5.info('i_pep'); (F ? F.rows : []).forEach(v => o.push(v.d + ':' + (v.stale ? 1 : 0) + ':' + v.qr.length)); return o; });
-  ok(JSON.stringify(st.filter(x => /:1:/.test(x))) === JSON.stringify(['2026-11-03:1:0']), '«цена до роста» — только у 03.11, у которой причин нет — ' + st.join(' '));
-  ok(await p.evaluate(() => { const o = kbzhuQ5.info('i_pep'); return o && o.eff === 85 && /по строкам вне карантина \(1 из 6\)/.test(o.how); }), 'в расчёте сейчас 85,00 — по строке 03.11 вне карантина (q5Info без изменений)');
+  ok(JSON.stringify(st.filter(x => /:1:/.test(x))) === JSON.stringify(['2026-11-03:1:1']), '«цена до роста» — только у 03.11 — ' + st.join(' '));
+  ok(await p.evaluate(() => { const o = kbzhuQ5.info('i_pep'); return o && o.eff === 85 && /^прежняя активная версия/.test(o.how); }), 'в расчёте сейчас 85,00 — цена до загрузки');
   // 5. карточка позиции — те же 4 варианта
   await p.evaluate(() => { const S = kbzhuC1.S; S.tab = 'base'; S.bsub = 'price'; S.pview = 'q5'; kbzhuC1.render(); }); await p.waitForSelector('#q5View');
   const card = '#q5View .q5pos[data-ing="i_pep"]';
   const opts = await p.evaluate(c => [...document.querySelectorAll(c + ' .q5opt')].map(l => ((/^([\d\s ]+,\d\d) ₽\/кг/.exec(l.textContent.trim()) || [])[1] || '').replace(/\s| /g, '')), card);
-  ok(JSON.stringify(opts) === JSON.stringify(['284,34', '281,87', '250,02', '85,00', '85,00']), 'карточка: 284,34 · 281,87 · 250,02 · 85,00 · 85,00 — ' + opts.join(' · '));
-  ok(/Требуют решения: 1 позиция/.test(await T('#q5PosSum')) && /5 закупок/.test(await T('#q5PosSum')), 'сводка: 1 позиция · 5 закупок (октябрьская загрузка не последняя — её строки в построчной таблице)');
+  ok(JSON.stringify(opts) === JSON.stringify(['284,34', '281,87', '250,02', '85,00']), 'карточка: 284,34 · 281,87 · 250,02 · 85,00 — ' + opts.join(' · '));
+  ok(/Требуют решения: 1 позиция/.test(await T('#q5PosSum')) && /6 закупок/.test(await T('#q5PosSum')), 'сводка: 1 позиция · 6 закупок (октябрьская загрузка не последняя — её строки в построчной таблице)');
   // 6. порог drop: на экране, из конфига; старый конфиг без поля — 1,4
   ok(await p.evaluate(() => kbzhuQ5.cfg().drop) === 1.4 && !!(await p.$('#q5View input[data-act="q5Cfg"][data-k="drop"]')), 'порог падения: по умолчанию 1,4, поле «Падение к прежней цене, раз» на экране');
   await p.evaluate(() => { document.querySelector('#q5View .q5cfg').open = true; });
@@ -58,7 +58,11 @@ const { chromium } = require(process.env.PW_MODULE || 'playwright'); const path 
   await p.evaluate(() => { document.querySelector('#q5View .q5cfg').open = true; });
   await p.fill('#q5View input[data-k="drop"]', '1'); await p.dispatchEvent('#q5View input[data-k="drop"]', 'change'); await p.waitForTimeout(80);
   R = await rows();
-  ok(await p.evaluate(() => kbzhuQ5.cfg().drop) === 1 && !R.some(x => x.d.startsWith('2026-10')) && R.filter(x => x.d >= '2026-11-01' && x.s === 'q').length === 5, 'drop=1 (выключен): октябрьские строки не в карантин; ноябрь — те же 5');
+  ok(await p.evaluate(() => kbzhuQ5.cfg().drop) === 1 && !R.some(x => x.d.startsWith('2026-10')) && R.filter(x => x.d >= '2026-11-01' && x.s === 'q').length === 5, 'drop=1 (выключен): падение не проверяется, октябрь и 03.11 не в карантине; ноябрьский рост — 5 строк');
+  // 111.13: подтверждение октябрьских закупок по 85 снимает вопрос с 03.11, рост до 300 и 270 остаётся
+  await p.evaluate(() => { delete kbzhuQ5.db().cfg.drop; kbzhuQ5.rows().filter(x => x.v.d >= '2026-10-27' && x.v.d < '2026-11-01').forEach(x => kbzhuQ5.decide(x, 'ok', 'сезон')); });
+  R = await rows();
+  ok(!R.some(x => x.d === '2026-11-03') && R.filter(x => x.d > '2026-11-03' && x.s === 'q' && /к прошлой закупке объекта 03\.11\.2026|без вопросов 03\.11\.2026/.test(x.t)).length === 5, 'октябрь подтверждён: 03.11 вопросов не вызывает, рост сравнивается с 03.11 — ' + R.filter(x => x.d >= '2026-11-01').map(x => x.d.slice(8) + ':' + x.s).join(' '));
   // «Поступления» — пояснение в шапке
   ok(/«Поступления» проверяют только явные ошибки строки/.test(await T('#q5View .q5repnote')), 'в шапке раздела — пояснение про «Поступления»');
   ok(errs.length === 0, 'ошибок на странице нет' + (errs.length ? ': ' + errs.join('; ') : ''));
