@@ -72,6 +72,11 @@ const { chromium } = require(process.env.PW_MODULE || 'playwright'); const path 
   const q = () => p.evaluate(() => kbzhuQ5.rows().filter(x => x.s.s === 'q').length), n1 = await q(), p1 = await p.evaluate(() => kbzhuC1.ppk('i_new'));
   await p.evaluate(() => { const o = kbzhuFcPh.all(kbzhuFc.slug('Объект А')).rows.filter(v => v.d === '2026-10-20')[0]; kbzhuQ5.decide({ v: o, ph: 1, obj: o.obj, objName: 'Объект А', qr: [], pk: o.pk, s: { s: 'act' } }, 'rej', 'проверка'); });
   ok(n1 === 0 && near(p1, 470) && (await q()) === 2, 'есть закупка 20.10 без вопросов — 14.10 решения не требует, цена 470,00; её отклонили — вопросы появились: ' + n1 + ' → ' + (await q()));
+  // цена до загрузки не записана: пока рост на проверке, в расчёт идёт закупка прежней загрузки, а не «нет цены»
+  const f = await p.evaluate(() => { localStorage.removeItem('kbzhu:q5'); const S = kbzhuFc.S; S.ings.i_f = { name: 'ТЕСТ Сахар', p: 0, f: 0, c: 100, kind: 'table', source: '', price: 190 };
+    [['2026-09-01', '2026-09-30', 85], ['2026-10-01', '2026-10-26', 190]].forEach(([a, b, x]) => { S.cfg['ph_main_' + a.replace(/-/g, '') + '_' + b.replace(/-/g, '') + '_' + kbzhuFc.slug('Объект Г')] = { region: 'main', from: a, to: b, at: Date.parse(b), file: 'г.xls', wh: '', obj: 'Объект Г', rule: 'last', sup: ['П'], it: [{ ing: 'i_f', nm: 'Сахар', pr: x, ln: [[a, 0, x, 50]] }] }; });
+    kbzhuC1.render(); const o = kbzhuQ5.info('i_f'); return { p: kbzhuC1.ppk('i_f'), how: o && o.how }; });
+  ok(near(f.p || 0, 85) && /закупка 01\.09\.2026 из прежней загрузки/.test(f.how), 'рост 85 → 190 на проверке: в расчёте прежняя закупка 85,00 — ' + f.how);
   ok(errs.length === 0, 'ошибок на странице нет' + (errs.length ? ': ' + errs.join('; ') : ''));
   console.log(fail ? 'PWQ5OBJ FAIL ' + fail : 'PWQ5OBJ OK'); await br.close(); process.exit(fail ? 1 : 0);
 })();

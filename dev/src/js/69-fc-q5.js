@@ -257,7 +257,12 @@ function q5Info(id){
   if(!bad.length&&!fix.length&&!mv)return null;
   var act=st.filter(function(x){return!q5Out(x.s.s);}),eff,how;
   if(act.length){eff=q5Pick(act.map(function(x){return q5Line(x.v,x.s.s==='fix'&&x.s.e.p>0?x.s.e.p:x.v.pk);}));how=bad.length?'по строкам вне карантина ('+act.length+' из '+ver.length+')':(fix.length?'с исправленной ценой':'последняя закупка среди объектов');}
-  else{var p0=q5Lines().pv[phKey(m.b)+'|'+id],pv=p0>0?p0:null;eff=pv;how=pv!==null?'прежняя активная версия (цена до загрузки '+phLabel(m.b)+')':'прежней версии нет — цены в расчёте нет';}
+  else{var p0=q5Lines().pv[phKey(m.b)+'|'+id],pv=p0>0?p0:null,ph='цена до загрузки '+phLabel(m.b);
+    if(pv===null){      /* 111.13: цена до загрузки не записана — последняя закупка без вопросов из прежних загрузок */
+      var pr=rows.filter(function(v){var x=q5St(v);return v.bfrom<m.b.from&&v.pk>0&&!q5Out(x.s)&&!x.old;}),lp=pr.length?c1Pick(pr.map(function(v){return q5Line(v,v.pk);}),'last'):null;
+      if(lp>0){pv=lp;ph='закупка '+fcIsoRu(pr.reduce(function(a,v){return v.d>a?v.d:a;},''))+' из прежней загрузки';}
+    }
+    eff=pv;how=pv!==null?'прежняя активная версия ('+ph+')':'прежней версии нет — цены в расчёте нет';}
   var o={mv:mv?1:0,raw:mv?Math.round(m.it.pr*100)/100:raw,base:raw,eff:eff===null?null:Math.round(eff*100)/100,how:how,nq:bad.filter(function(x){return x.s.s==='q';}).length,nrej:bad.filter(function(x){return x.s.s==='rej';}).length,ncan:bad.filter(function(x){return x.s.s==='cancel';}).length,nfix:fix.length,b:m.b,rows:ver};
   c.eff[id]=o;return o;
 }
