@@ -29,12 +29,21 @@ const { chromium } = require(process.env.PW_MODULE || 'playwright'); const path 
   ok(/отложена на проверку/.test(w) && /если принять все закупки/.test(w) && /на \d+% ниже/.test(w) && !/раза\)/.test(w), 'разница словами: ' + w);
   const O = await p.evaluate(c => [...document.querySelectorAll(c + ' .q5opt')].map(l => ({ k: l.querySelector('input').value, t: l.textContent.replace(/\s+/g, ' ').trim() })), card);
   const first = O[0], price = num(first.t.split('₽')[0]);
-  ok(O.length === 2 && near(price, Math.round(raw * 100) / 100), 'цена варианта = средняя по объектам, не 270,00 — ' + price);
+  ok(O.length === 3 && near(price, Math.round(raw * 100) / 100), 'цена варианта = средняя по объектам, не 270,00 — ' + price);
   ok(/Объект А — 480,00/.test(first.t) && /Объект Б — 270,00/.test(first.t) && /Объект В — 270,00/.test(first.t), 'основание называет цену каждого объекта');
   await p.click(card + ' [data-act="q5PosOpen"]'); await p.waitForTimeout(80);
   const G = await p.evaluate(c => [...document.querySelectorAll(c + ' .q5posrows tbody tr')].map(t => (t.dataset.q5r ? '' : '#') + t.textContent.replace(/\s+/g, ' ').trim()), card);
   ok(G.filter(x => x[0] === '#').length === 3 && G.filter(x => x[0] !== '#').length === 6, 'поставки: 3 объекта, 6 закупок');
   ok(G.some(x => /14\.10\.2026.*ООО Мясо.*60.* кг.*270,00 ₽\/кг.*16 200,00 ₽.*раза ниже/.test(x.replace(/\u00a0/g, ' '))), 'у закупки видны поставщик, количество, цена, сумма и причина проверки — ' + G.find(x => /14\.10/.test(x)));
+  // ошибочные закупки убираются одним решением и не возвращаются после повторной загрузки того же отчёта
+  await p.evaluate(() => { window.__q5 = localStorage.getItem('kbzhu:q5'); });
+  ok(/Убрать отложенные закупки/.test(O[1].t) && (O[1].t.match(/14\.10, ООО Мясо/g) || []).length === 2, 'вариант «Убрать отложенные закупки» называет обе закупки');
+  await p.check(card + ' input[value="drop"]'); await p.waitForTimeout(60); await p.fill(card + ' textarea', 'другой товар'); await p.click(card + ' [data-act="q5PosGo"]'); await p.waitForTimeout(120);
+  const rej = () => p.evaluate(() => kbzhuQ5.rows().filter(x => x.s.s === 'rej').map(x => x.v.d + ' ' + x.v.pk));
+  ok(!(await p.$(card)) && (await rej()).length === 2 && near(await ppk(), Math.round(now * 100) / 100), 'обе закупки отклонены, цена в расчёте без них — ' + await ppk());
+  await p.evaluate(() => { const c = kbzhuFc.S.cfg; Object.keys(c).filter(k => /^ph_/.test(k)).forEach(k => { const b = JSON.parse(JSON.stringify(c[k])); b.at += 864e5; b.file = 'повтор.xls'; c[k] = b; }); kbzhuC1.render(); }); await p.waitForTimeout(100);
+  ok(!(await p.$(card)) && (await rej()).length === 2 && near(await ppk(), Math.round(now * 100) / 100), 'повторная загрузка того же отчёта закупки не вернула — ' + await ppk());
+  await p.evaluate(() => { if (window.__q5) localStorage.setItem('kbzhu:q5', window.__q5); else localStorage.removeItem('kbzhu:q5'); kbzhuC1.render(); }); await p.waitForSelector(card);
   await p.check(card + ' input[value="' + first.k + '"]'); await p.waitForTimeout(80);
   ok(near(num((/станет ([\d\s ]+,\d\d)/.exec(await T(card + ' .q5conseq')) || [])[1]), price), 'предпросмотр обещает ту же цену');
   await p.fill(card + ' textarea', 'проверка'); await p.click(card + ' [data-act="q5PosGo"]'); await p.waitForTimeout(120);

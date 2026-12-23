@@ -43,7 +43,7 @@ const { chromium } = require(process.env.PW_MODULE || 'playwright'); const path 
   await p.evaluate(() => { const S = kbzhuC1.S; S.tab = 'base'; S.bsub = 'price'; S.pview = 'q5'; kbzhuC1.render(); }); await p.waitForSelector('#q5View');
   const card = '#q5View .q5pos[data-ing="i_pep"]';
   const opts = await p.evaluate(c => [...document.querySelectorAll(c + ' .q5opt')].map(l => ((/^([\d\s ]+,\d\d) ₽\/кг/.exec(l.textContent.trim()) || [])[1] || '').replace(/\s| /g, '')), card);
-  ok(JSON.stringify(opts) === JSON.stringify(['284,34', '281,87', '250,02', '85,00']), 'карточка: 284,34 · 281,87 · 250,02 · 85,00 — ' + opts.join(' · '));
+  ok(JSON.stringify(opts) === JSON.stringify(['284,34', '281,87', '250,02', '85,00', '85,00']), 'карточка: 284,34 · 281,87 · 250,02 · 85,00 · 85,00 — ' + opts.join(' · '));
   ok(/Требуют решения: 1 позиция/.test(await T('#q5PosSum')) && /5 закупок/.test(await T('#q5PosSum')), 'сводка: 1 позиция · 5 закупок (октябрьская загрузка не последняя — её строки в построчной таблице)');
   // 6. порог drop: на экране, из конфига; старый конфиг без поля — 1,4
   ok(await p.evaluate(() => kbzhuQ5.cfg().drop) === 1.4 && !!(await p.$('#q5View input[data-act="q5Cfg"][data-k="drop"]')), 'порог падения: по умолчанию 1,4, поле «Падение к прежней цене, раз» на экране');
