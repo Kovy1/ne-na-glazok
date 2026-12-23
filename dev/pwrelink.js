@@ -78,6 +78,23 @@ const seed = { ings: { a1: T_('Мука', 50), a2: T_('Соль', 20) },
   await hack(P, (v, y) => { const k = Object.keys(v.recipes).find(q => v.recipes[q].name.indexOf('Каша') === 0); v.recipes[k].rows[0].net = 33; y.cfg.pubAuto = true; y.pt = { ['rec|' + k]: 1 }; });
   ok(await until(() => gs.gas.rows('Общая база').some(r => /Каша/.test(r.join('|')) && /"net":33/.test(r.join('|'))), 20000, 'автопубликация'), 'отложенная автопубликация продолжилась после открытия');
 
+  // 4б. мелкие отличия видны в сравнении (111.10), а «Вернуть общее» их убирает
+  await until(async () => /· [01]$/.test(await txt(P, '#syMine h2')) && !/Каша/.test(await list(P)), 15000, 'Каша ушла');
+  await hack(P, (v, y) => { const k = Object.keys(v.recipes).find(q => v.recipes[q].name.indexOf('Каша') === 0), r = v.recipes[k]; r.rows[0].tname = 'Мука просеянная'; r.rows[0].hl = true; r.ref.label = 'Новая подпись'; y.cfg.pubAuto = false; y.pt = {};
+    const o = Object.keys(v.recipes).find(q => v.recipes[q].name.indexOf('Плов') === 0); v.recipes[o].ttk = { texture: '' }; });
+  const row = s => P.evaluate(q => { const e = [...document.querySelectorAll('#syMine .syrow')].find(r => r.querySelector('b').textContent.indexOf(q) === 0); return e ? e.textContent.replace(/\s+/g, ' ') : ''; }, s);
+  const k1 = await row('Каша'), k2 = await row('Плов'); console.log('Каша:', k1); console.log('Плов:', k2);
+  ok(/подпись строки «Мука»: «x» → «Мука просеянная»/.test(k1), 'видна подпись строки');
+  ok(/выделение жирным, строка «Мука»: нет → есть/.test(k1), 'видно выделение жирным');
+  ok(/эталон КБЖУ, подпись: нет → «Новая подпись»/.test(k1), 'видна подпись эталона');
+  ok(/служебное отличие.*пустые поля/.test(k2) && !/без видимых изменений/.test(k1 + k2), 'пустое служебное поле названо, а не «без видимых изменений»');
+  for (const s of ['Каша', 'Плов']) {      // второе нажатие — подтверждение; список может перерисоваться между нажатиями, тогда нажимаем ещё раз
+    const b = '#syMine .syrow:has-text("' + s + '") [data-act="syTake"]';
+    await until(async () => { if (!(await row(s))) return true; await P.click(b, { timeout: 3000 }).catch(() => {}); return false; }, 10000, 'возврат: ' + s);
+  }
+  console.log('после возврата:', await list(P), '|', await txt(P, '#sym-send'));
+  ok(!/Каша|Плов/.test(await list(P)), '«Вернуть общее» убирает карту из списка');
+
   // 5. второе устройство получает то же самое
   const Q = await mk({ ings: {}, recipes: {}, cfg: {} });
   await until(async () => Object.keys((await ls(Q)).v.recipes).length >= names, 15000, 'второе устройство');

@@ -543,6 +543,28 @@ function syRowCmp(oldRows,newRows){
   oldRows.forEach(function(x,i){if(!B[ka[i]])del.push(x);});
   return{st:st,del:del,chg:chg,order:canon(ka)!==canon(kb)};
 }
+/* v111.10: мелкие отличия строк, на расчёт не влияют: подпись строки в карте, выделение жирным, название сырья или полуфабриката, записанное в карте. Список [подпись, было, стало] */
+function syRowMinor(oldRows,newRows){
+  var ka=syRowKeys(oldRows),kb=syRowKeys(newRows),A={},out=[];
+  function q(v){return v?'«'+v+'»':'нет';}
+  ka.forEach(function(k,i){A[k]=oldRows[i];});
+  newRows.forEach(function(x,i){
+    var o=A[kb[i]],n=syRowName(x);
+    if(!o)return;
+    if((o.tname||'')!==(x.tname||''))out.push(['подпись строки «'+n+'»:',q(o.tname),q(x.tname)]);
+    if(!o.hl!==!x.hl)out.push(['выделение жирным, строка «'+n+'»:',o.hl?'есть':'нет',x.hl?'есть':'нет']);
+    if((o['in']||'')!==(x['in']||''))out.push(['название сырья в строке:',q(o['in']),q(x['in'])]);
+    if((o.pfn||'')!==(x.pfn||''))out.push(['название полуфабриката в строке:',q(o.pfn),q(x.pfn)]);
+  });
+  return out;
+}
+/* отличие есть, а подробное сравнение его не описало: называем хотя бы часть карты, где оно */
+var SY_PARTS={rows:'состав',ttk:'реквизиты и тексты ТТК (пустые поля)',ds:'декларация (дата или номер)',ref:'эталон КБЖУ'};
+function syPartNotes(a,b){
+  var ks={};
+  Object.keys(a).concat(Object.keys(b)).forEach(function(k){ks[k]=1;});
+  return Object.keys(ks).sort().filter(function(k){return canon(a[k]===undefined?null:a[k])!==canon(b[k]===undefined?null:b[k]);}).map(function(k){return'служебное отличие, на вид и расчёт карты не влияет: '+(SY_PARTS[k]||k);});
+}
 function syRefStr(f){
   if(!f||[f.p,f.f,f.c,f.kcal].every(function(v){return v===null||v===undefined;}))return'нет';
   return'Б '+syNum(f.p)+' · Ж '+syNum(f.f)+' · У '+syNum(f.c)+' · '+syNum(f.kcal)+' ккал';
@@ -612,6 +634,7 @@ function syDiffItems(kind,oldJ,newJ,regName){
   r2.rows.forEach(function(x,j){if(cmp.st[j]==='add')ad('состав: добавлено',syRowName(x)+' — '+syRowQty(x));});
   cmp.del.forEach(function(x){dl('состав: убрано',syRowName(x)+' — '+syRowQty(x));});
   if(!cmp.chg.length&&!cmp.del.length&&cmp.st.indexOf('add')<0&&cmp.order)nt('порядок строк состава изменён');
+  syRowMinor(r1.rows,r2.rows).forEach(function(x){ch(x[0],x[1],x[2]);});
   var tk={};
   Object.keys(r1.ttk||{}).concat(Object.keys(r2.ttk||{})).forEach(function(q){tk[q]=1;});
   Object.keys(tk).sort().forEach(function(q){
@@ -621,8 +644,15 @@ function syDiffItems(kind,oldJ,newJ,regName){
     if(a.length>70||b.length>70||/\n/.test(a+b))it.push({t:'text',l:ttkLabel(q),a:a,b:b});
     else ch(ttkLabel(q),a||'пусто',b||'пусто');
   });
-  if(canon(r1.ref)!==canon(r2.ref))ch('эталон КБЖУ',syRefStr(r1.ref),syRefStr(r2.ref));
+  if(canon(r1.ref)!==canon(r2.ref)){
+    var e1=r1.ref||{},e2=r2.ref||{};
+    if(syRefStr(e1)!==syRefStr(e2))ch('эталон КБЖУ',syRefStr(e1),syRefStr(e2));
+    if((e1.label||'')!==(e2.label||''))ch('эталон КБЖУ, подпись:',e1.label?'«'+e1.label+'»':'нет',e2.label?'«'+e2.label+'»':'нет');
+    if(e1.basis!==e2.basis)ch('эталон КБЖУ указан:',e1.basis==='portion'?'на порцию':'на 100 г',e2.basis==='portion'?'на порцию':'на 100 г');
+    if(e1.tol!==e2.tol)ch('эталон КБЖУ, допуск:',syNum(e1.tol)+' %',syNum(e2.tol)+' %');
+  }
   if(canon(r1.aliases||[])!==canon(r2.aliases||[]))ch('синонимы названия:',(r1.aliases||[]).join(', ')||'нет',(r2.aliases||[]).join(', ')||'нет');
+  if(!it.length)syPartNotes(r1,r2).forEach(nt);
   return it;
 }
 function syDfLines(a,b){
