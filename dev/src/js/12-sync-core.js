@@ -170,6 +170,29 @@ function syPfResolve(ctx){
    если позиции различаются лишь синонимами, они считаются совпавшими, а список синонимов у вас дополняется общим */
 function syNoAl(j){var o=syIngClean(j);delete o.aliases;return o;}
 function syAlOnly(a,b){return canon(syNoAl(a))===canon(syNoAl(b));}
+/* одна и та же позиция по названию; у карт — ещё и по региону и объекту */
+function syNameKey(kind,o,name){return kind+'|'+normKey(name===undefined?o.name:name)+(kind==='rec'?'|'+(o.reg||'')+'|'+(o.pt||''):'');}
+/* ваша карта отличается от общей только ценами продажи, которых в общей базе нет */
+function sySellOnly(mine,theirs){
+  var a=JSON.parse(JSON.stringify(mine)),b=JSON.parse(JSON.stringify(theirs)),s=a.sell||{},t=b.sell||{};
+  if(!Object.keys(s).length||Object.keys(t).some(function(g){return s[g]!==t[g];}))return false;
+  delete a.sell;delete b.sell;
+  return canon(a)===canon(b);
+}
+/* лишний экземпляр убирается, ссылки на него переходят на оставшийся; личное (папка, архив, протокол) не теряется */
+function syDropTwin(ctx,kind,from,to){
+  var src=kind==='ing'?ctx.ings:ctx.recipes,a=src[from],b=src[to];
+  if(!a||!b||from===to)return false;
+  Object.keys(ctx.recipes).forEach(function(rid){
+    ctx.recipes[rid].rows.forEach(function(x){if(kind==='ing'){if(x.ing===from)x.ing=to;}else if(x.pf===from)x.pf=to;});
+  });
+  if(kind==='ing'){
+    var al=syAlUnion(b.aliases,a.aliases||[]);if(al.length)b.aliases=al;
+    if(typeof mgPhRemap==='function')mgPhRemap(from,to,{});
+  }else ['qty','op','cat','arch','spec'].forEach(function(k){if(a[k]!==undefined&&b[k]===undefined)b[k]=a[k];});
+  delete src[from];delete syMap(ctx,kind)[from];
+  return true;
+}
 function syAlUnion(mine,theirs){
   var out=(mine||[]).slice(),i;
   (theirs||[]).forEach(function(a){if(out.indexOf(a)<0)out.push(a);});
@@ -228,7 +251,12 @@ function syPick(e,choose,adoptRemote){
 function syPlanPull(ctx,items){
   var vmap=JSON.parse(JSON.stringify(ctx.map||{})),vctx={ings:ctx.ings,recipes:ctx.recipes,map:vmap},plan=[];
   /* ТТК, которые вы удалили у себя, при получении общего не возвращаются (вернуть их можно кнопкой в «Получить общее») */
-  items=items.filter(function(x){return(x.json&&x.json._del)||!(ctx.gone&&ctx.gone[x.kind+'|'+x.sid]);});
+  /* v111.9: но если у вас снова есть непривязанная позиция с тем же названием (карту удалили и завели заново), запрет к ней не относится: иначе она навсегда осталась бы «новой» */
+  var free=Object.create(null);
+  [['ing',ctx.ings],['rec',ctx.recipes]].forEach(function(p){
+    Object.keys(p[1]).forEach(function(id){var e=(vmap[p[0]]||{})[id];if(!e||!e.rev)free[syNameKey(p[0],p[1][id])]=1;});
+  });
+  items=items.filter(function(x){return(x.json&&x.json._del)||!(ctx.gone&&ctx.gone[x.kind+'|'+x.sid])||(x.json&&free[syNameKey(x.kind,x.json,x.name)]);});
   ['ing','rec'].forEach(function(kind){
     var src=kind==='ing'?ctx.ings:ctx.recipes,m=vmap[kind]||(vmap[kind]={}),sidIdx=Object.create(null),byName=Object.create(null),claimed=Object.create(null);
     Object.keys(src).forEach(function(id){
@@ -268,6 +296,14 @@ function syPlanPull(ctx,items){
           else{ent.state='merge';ent.mjson=mg.json;}
           ent.cls='edit';
         };
+        /* v111.9: второй экземпляр той же позиции без связи с общей базой */
+        if(!adopt)(byName[normKey(R.name)]||[]).forEach(function(c){
+          if(claimed[c]||c===id||syNameKey(kind,src[c])!==syNameKey(kind,j,R.name))return;
+          var tc=syCur(vctx,kind,c);
+          if(tc.h!==rh&&!(kind==='ing'&&syAlOnly(tc.shared,j)))return;      /* отличается — остаётся у вас, решаете вы */
+          claimed[c]=1;(ent.twins=ent.twins||[]).push(c);
+          if(kind==='ing')m[c]={sid:R.sid,rev:0,h:''};      /* состав карт сравнивается уже по оставшейся позиции */
+        });
         if(cur.h===rh)ent.state='same';
         else if(kind==='ing'&&syAlOnly(cur.shared,j)){ent.state='same';ent.merge=true;}
         else if(e&&((e.rev>0&&e.h===cur.h)||(e.sent&&e.sent===cur.h)))ent.state='update';
@@ -278,6 +314,7 @@ function syPlanPull(ctx,items){
           if(cur.h===syH(sb)){ent.state='update';ent.cls='first';}
           else tri(sb);
         }
+        else if(!hist&&kind==='rec'&&sySellOnly(cur.shared,j)){ent.state='merge';ent.cls='edit';ent.mjson=JSON.parse(JSON.stringify(j));ent.mjson.sell=cur.shared.sell;}      /* v111.9: отличается только ваша цена продажи, которой в общей базе нет: она остаётся вашей правкой */
         else if(!hist){ent.state='migrate';ent.cls='migrate';}      /* старые данные неизвестного происхождения: общая версия становится текущей, ваш вариант сохраняется как восстановленный черновик */
         else{ent.state='conflict';ent.cls='edit';}
       }
@@ -383,6 +420,15 @@ function syApplyPlan(ctx,plan,choose,adoptRemote){
     if(e.state==='conflict'&&syPick(e,choose,adoptRemote)!=='remote'){delete m[id];res.kept++;return;}
     if(e.kind==='ing'&&Object.keys(ctx.recipes).some(function(rid){return ctx.recipes[rid].rows.some(function(x){return x.ing===id;});})){delete m[id];res.kept++;return;}
     delete src[id];delete m[id];res.removed++;
+  });
+  order.forEach(function(e){
+    var id=e.localId,m=syMap(ctx,e.kind);
+    (e.twins||[]).forEach(function(t){
+      var clean=m[id]&&m[id].h===syCur(ctx,e.kind,id).h;
+      if(!syDropTwin(ctx,e.kind,t,id))return;
+      if(clean)m[id].h=syCur(ctx,e.kind,id).h;
+      res.twins=(res.twins||0)+1;
+    });
   });
   syPfResolve(ctx);
   if(res.bases&&typeof syBasesSave==='function')syBasesSave(res.bases);       /* снимки общих версий для будущего объединения */

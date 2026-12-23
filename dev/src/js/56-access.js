@@ -182,7 +182,7 @@ function acClear(){
   var keep=S.cfg.regions;
   S.ings={};S.recipes={};S.cfg={};if(keep)S.cfg.regions=keep;
   S.active=null;S.newDraft=null;
-  S.sy.map={ing:{},rec:{}};S.sy.gone={};S.sy.del={};S.sy.phSeen={};S.sy.dq={};S.sy.pt={};S.sy.rv=null;S.sy.fr=null;S.sy.hold=null;S.sy.bs=0;S.sy.bases={};S.sy.plan=null;S.sy.pub={};S.sy.pend=null;S.sy.log=null;S.sy.files=null;
+  S.sy.map={ing:{},rec:{}};S.sy.gone={};S.sy.del={};S.sy.phSeen={};S.sy.dq={};S.sy.pt={};S.sy.rv=null;S.sy.fr=null;S.sy.hold=null;S.sy.bs=0;S.sy.fx=0;S.sy.bases={};S.sy.plan=null;S.sy.pub={};S.sy.pend=null;S.sy.log=null;S.sy.files=null;
   var c=S.sy.cfg;c.rev=0;c.mapUrl='';c.bkRev=0;c.bkWho='';c.bkAt=0;c.bkDirty=false;
   delete c.layLs;delete c.laySh;      /* папки меню прежнего пользователя убраны: сверка с общими начинается заново, а не как будто папки удалил технолог */
   BK_LS.concat([AC_HDRS]).forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});
@@ -201,7 +201,7 @@ function acLoad(d){
   Object.keys(cf).forEach(function(k){if(isPhId(k)){S.cfg[k]=normPh(cf[k]);phDirty[k]=1;}});
   var y=d.sy||{};
   S.sy.map={ing:(y.map&&y.map.ing)||{},rec:(y.map&&y.map.rec)||{}};S.sy.gone=y.gone||{};S.sy.del=y.del||{};S.sy.phSeen=y.ph||{};S.sy.dq=y.dq||{};S.sy.pt=y.pt||{};
-  S.sy.rv=y.rv||null;S.sy.fr=y.fr||null;S.sy.hold=y.hd||null;S.sy.bs=0;S.sy.bases={};S.sy.cfg.rev=Number(y.rev)||0;S.sy.cfg.mapUrl=String(y.mapUrl||'');
+  S.sy.rv=y.rv||null;S.sy.fr=y.fr||null;S.sy.hold=y.hd||null;S.sy.bs=0;S.sy.fx=0;S.sy.bases={};S.sy.cfg.rev=Number(y.rev)||0;S.sy.cfg.mapUrl=String(y.mapUrl||'');
   if(d.hdrs)lsSet(AC_HDRS,d.hdrs);
   Object.keys(d.ls||{}).forEach(function(k){lsSet(k,d.ls[k]);});
   if(d.region)S.region=d.region;

@@ -143,7 +143,7 @@ function startLocal(){
   S.mode='local';loadLocal();S.loaded.ingredients=S.loaded.recipes=true;
   phReady=phIdbInit();
   if(S.seedMark){lsSet('kbzhu:seedfill',S.seedMark);if(S.seedFill)queueSave('ingredients','seed');}
-  syLoad();
+  syLoad();syPubResume();
   cloudFromUrl();renderAll();cloudAutoLoad();
   if(S.tab==='sync')syOnOpen();else if(S.tab==='calc'||S.tab==='cloud')syFilesLoad(false);
   else if(S.tab==='dir')drLoad(true);

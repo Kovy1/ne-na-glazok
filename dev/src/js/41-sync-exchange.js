@@ -196,7 +196,7 @@ function syMyCodeSave(first){
 }
 function syDisconnect(){
   S.sy.cfg={url:'',name:S.sy.cfg.name,code:'',auto:false,rev:0,role:'',mapUrl:'',ptr:S.sy.cfg.ptr,pfAuto:S.sy.cfg.pfAuto!==false,bkAuto:S.sy.cfg.bkAuto!==false,bkRev:S.sy.cfg.bkRev||0,bkWho:S.sy.cfg.bkWho||'',bkDirty:!!S.sy.cfg.bkDirty,bkDev:S.sy.cfg.bkDev||'',bkAt:S.sy.cfg.bkAt||0,pubAuto:S.sy.cfg.pubAuto===true,pubDocs:S.sy.cfg.pubDocs!==false};S.sy.bk=null;S.sy.pg=null;S.sy.pf=pfFresh();S.sy.addr=undefined;
-  S.sy.fd={};S.sy.heal=0;S.sy.bs=0;S.sy.map={ing:{},rec:{}};S.sy.gone={};S.sy.del={};S.sy.phSeen={};S.sy.phv=undefined;S.sy.info=null;S.sy.plan=null;S.sy.pend=null;S.sy.log=null;S.sy.pub={};S.sy.msg={};S.sy.hold=null;S.sy.holdAsk=false;S.sy.first=false;S.sy.us={list:null,busy:false,open:false,f:{name:'',role:'editor',own:true},made:null,err:''};S.sy.files=null;S.sy.lay=null;S.sy.layKnown=false;S.sy.layForce=false;S.sy.layGm=null;S.sy.gmQ=null;
+  S.sy.fd={};S.sy.heal=0;S.sy.bs=0;S.sy.fx=0;S.sy.map={ing:{},rec:{}};S.sy.gone={};S.sy.del={};S.sy.phSeen={};S.sy.phv=undefined;S.sy.info=null;S.sy.plan=null;S.sy.pend=null;S.sy.log=null;S.sy.pub={};S.sy.msg={};S.sy.hold=null;S.sy.holdAsk=false;S.sy.first=false;S.sy.us={list:null,busy:false,open:false,f:{name:'',role:'editor',own:true},made:null,err:''};S.sy.files=null;S.sy.lay=null;S.sy.layKnown=false;S.sy.layForce=false;S.sy.layGm=null;S.sy.gmQ=null;
   syPersist();renderAll();flash('Отключено. Ваши данные остались в этом браузере');
 }
 
@@ -266,14 +266,27 @@ function syOpenRetry(){
     S.sy.openSkip=0;syPull(true);
   },8000);
 }
-function syPull(auto,quick){
+/* v111.9: полная сверка. Обычное получение берёт только версии новее последней полученной. Если связь карты с общей базой потерялась
+   или карту опубликовали, а в общей базе уже лежала такая же (версия не выросла), она больше не приходила и вечно висела «новой».
+   Поэтому вся база берётся: один раз на устройство, по кнопке «Получить обновления» и когда опубликованное осталось без связи. */
+function syUnlinked(items){
+  var ctx=syCtx();
+  return items.some(function(it){var e;if(it.del||!it.localId||!(it.kind==='ing'?S.ings:S.recipes)[it.localId])return false;e=syMap(ctx,it.kind)[it.localId];return!e||!(e.rev>0);});
+}
+/* копия делается и для лишних экземпляров, которые уберёт сверка */
+function syTwinRows(plan){
+  var out=[];
+  plan.forEach(function(p){(p.twins||[]).forEach(function(t){out.push({kind:p.kind,localId:t,sid:p.sid,name:p.name});});});
+  return out;
+}
+function syPull(auto,quick,full){
   if(!syLinked()||S.sy.busy.pull)return Promise.resolve();
   syBusy('pull',true);S.sy.merged=0;if(!auto){syMsg('pull','busy','Получаю обновления…');scheduleRender();}
   var healAll=!S.sy.heal&&!NOPRICE;     /* один раз на устройство: полная сверка цен (см. syHealPrices) */
-  var fullAll=healAll||!S.sy.bs;     /* один раз на устройство: полная сверка заодно сохраняет снимки общих версий для объединения правок */
+  var fullAll=healAll||!S.sy.bs||!S.sy.fx||!auto||full===true;     /* один раз на устройство: полная сверка заодно сохраняет снимки общих версий для объединения правок */
   return syGet({a:'pull',since:fullAll?0:S.sy.cfg.rev}).then(function(d){
     return acPull(d).then(function(ch){
-    if(ch){syBusy('pull',false);return syPull(auto,quick);}      /* регионы изменились: общую базу берём заново */
+    if(ch){syBusy('pull',false);return syPull(auto,quick,full);}      /* регионы изменились: общую базу берём заново */
     d.items.forEach(function(it){if(it.json&&it.json._del)delete S.sy.pub[it.kind+'|'+it.sid];else S.sy.pub[it.kind+'|'+it.sid]=it;});
     var healed=healAll?syHealPrices(syCtx(),d.items):0;
     if(healAll){S.sy.heal=1;syPersist();if(healed){syChanged();flash('Вернул цены из общей базы: '+healed+' поз. Ничего не отправлено.');}}
@@ -288,7 +301,7 @@ function syPull(auto,quick){
     if(later)syOpenRetry();
     plan.forEach(function(p){n[p.state==='merge'?'update':(p.state==='migrate'?'update':p.state)]++;});
     /* то, что заменится общей версией и чего нет нигде, кроме вашего устройства: сначала копия на устройство, и только после записи — замена */
-    var repl=plan.filter(function(p0){return p0.localId&&(p0.state==='migrate'||(take&&p0.state==='conflict'));});
+    var repl=plan.filter(function(p0){return p0.localId&&(p0.state==='migrate'||(take&&p0.state==='conflict'));}).concat(syTwinRows(plan));
     return syPreBackup(repl).then(function(ok){
     syBusy('pull',false);
     if(!ok){
@@ -300,7 +313,7 @@ function syPull(auto,quick){
     if(!auto&&(n['new']||n.update||n.conflict||n['delete'])&&n.same){
       /* совпавшие позиции только связываются с общей базой, данные не меняются: делаем это сразу, чтобы они не висели в «Моих изменениях» */
       var r0=syApplyPlan(syCtx(),plan.filter(function(p){return p.state==='same';}),{});syPersist();
-      S.sy.merged=r0.merged;if(r0.merged)syChanged();
+      S.sy.merged=r0.merged;if(r0.merged||r0.twins)syChanged();
     }
     var defer=!take&&n.conflict>0&&(auto||quick);       /* настоящие конфликты не решаются молча: безопасное применяется сразу, спорное — в панель сравнения */
     if(take||(auto&&!defer)||(quick&&!n.conflict)||!(n['new']||n.update||n.conflict||n['delete'])){
@@ -310,14 +323,15 @@ function syPull(auto,quick){
       var res=syApplyPlan(syCtx(),plan,ch,!syAdmin());
       if(hd)syHoldAdd(hd);
             if(!later)S.sy.cfg.rev=d.rev;
-      if(fullAll&&!later)S.sy.bs=1;
+      if(fullAll&&!later)S.sy.bs=S.sy.fx=1;
       syPersist();
-      if(res.added||res.updated||res.merged||res.removed)syChanged();
+      if(res.added||res.updated||res.merged||res.removed||res.twins)syChanged();
       var parts=[];
       if(res.added)parts.push('новых '+res.added);
       if(res.updated)parts.push('обновлено '+res.updated);
       if(res.removed)parts.push('удалено '+res.removed);
       if(res.merged)parts.push('синонимов дополнено у '+res.merged);
+      if(res.twins)parts.push('убрано лишних копий '+res.twins);
       var tail=res.kept?(take?', осталось сырьё, которое нужно вашим ТТК: '+res.kept:', у вас оставлено своё в конфликтах: '+res.kept):'';
       var text=parts.length?'Получено из общей базы: '+parts.join(', ')+tail+'.':(res.kept?(take?'Общая база применена'+tail+'.':'Есть расхождения с общей базой: '+res.kept+', ваше оставлено. Откройте вкладку «Личный кабинет».'):'Всё актуально: в общей базе нет ничего нового.');
       syMsg('pull',(res.kept&&!take)?'warn':'ok',text+' · '+nowHm());
@@ -330,7 +344,7 @@ function syPull(auto,quick){
       if(defer){
         var safe=plan.filter(function(p0){return p0.state!=='conflict';}),rs=null;
         var hd2=safe.length&&syHoldCan()?syHoldMake(safe,false):null;
-        if(safe.length){rs=syApplyPlan(syCtx(),safe,{});if(hd2)syHoldAdd(hd2);if(fullAll)S.sy.bs=1;syPersist();if(safe.some(function(p0){return p0.state!=='same';}))syChanged();}   /* совпавшие тоже связываются с общей версией, иначе они остаются «изменёнными» */
+        if(safe.length){rs=syApplyPlan(syCtx(),safe,{});if(hd2)syHoldAdd(hd2);if(fullAll)S.sy.bs=S.sy.fx=1;syPersist();if(safe.some(function(p0){return p0.state!=='same';}))syChanged();}   /* совпавшие тоже связываются с общей версией, иначе они остаются «изменёнными» */
         plan=plan.filter(function(p0){return p0.state==='conflict';});
         n={'new':0,update:0,conflict:plan.length,same:0,'delete':0};
         if(rs&&(rs.added||rs.updated||rs.removed))flash('Получено из общей базы: '+((rs.added||0)+(rs.updated||0)+(rs.removed||0))+'. Есть расхождения: выберите, что оставить');
@@ -437,7 +451,7 @@ function syApply(){
   /* пока список был на экране, вы могли что-то поправить: состояния пересчитываем заново */
   var plan=syPlanPull(syCtx(),p.items),take=!syAdmin();
   /* общее, которое заменит ваши варианты, сначала сохраняется на устройстве; не записалось — ничего не меняется */
-  var repl=plan.filter(function(e){return e.localId&&(e.state==='migrate'||(e.state==='conflict'&&syPick(e,S.sy.choose,take)==='remote'));});
+  var repl=plan.filter(function(e){return e.localId&&(e.state==='migrate'||(e.state==='conflict'&&syPick(e,S.sy.choose,take)==='remote'));}).concat(syTwinRows(plan));
   S.sy.busy.apply=true;
   syPreBackup(repl).then(function(ok){
     S.sy.busy.apply=false;
@@ -445,13 +459,14 @@ function syApply(){
     var hd=syHoldCan()?syHoldMake(plan.filter(function(e){return e.state==='migrate';}),false):null;
     var res=syApplyPlan(syCtx(),plan,S.sy.choose,take);
     if(hd)syHoldAdd(hd);
-        S.sy.cfg.rev=p.rev;S.sy.plan=null;syPersist();syChanged();
+        S.sy.cfg.rev=p.rev;S.sy.fx=1;S.sy.plan=null;syPersist();syChanged();
     var parts=[];
     if(res.added)parts.push('новых '+res.added);
     if(res.updated)parts.push('обновлено '+res.updated);
     if(res.removed)parts.push('удалено '+res.removed);
     var mg=res.merged+(S.sy.merged||0);S.sy.merged=0;
     if(mg)parts.push('синонимов дополнено у '+mg);
+    if(res.twins)parts.push('убрано лишних копий '+res.twins);
     if(res.kept)parts.push('оставлено ваше '+res.kept);
     syMsg('pull','ok','Применено: '+(parts.join(', ')||'ничего не менялось')+' · '+nowHm());
     if(S.active&&!S.recipes[S.active]){S.active=null;}
@@ -663,7 +678,7 @@ function sySend(direct,only,mk,opt){
     sm(skipped.length?'warn':'ok',(direct?'Опубликовано: ':'Отправлено на проверку технологу: ')+okN+(b.auto.length?' (с новым сырьём для ТТК: '+b.auto.length+')':'')+(skipDel?'. Удаления ('+skipDel+') не отправлены: нужен скрипт версии 11 (вкладка «Личный кабинет» → «Настройка скрипта»)':'')
       +(skipped.length?'. Не опубликовано, в общей базе уже другая версия: '+skipped.slice(0,4).map(function(x){return'«'+x.name+'»';}).join(', ')+(skipped.length>4?'…':'')+'. Нажмите «Получить общее», сверьте версии и опубликуйте нужную вручную':'')+' · '+nowHm());
     scheduleRender();
-    return syPull(true).then(function(){syStripUpdate();return opt.light?null:syRefresh(true);}).then(function(){return syDocFlush();});
+    return syPull(true).then(function(){return direct&&syUnlinked(b.items)?syPull(true,false,true):null;}).then(function(){syStripUpdate();return opt.light?null:syRefresh(true);}).then(function(){return syDocFlush();});
   }).catch(function(e){
     syBusy('send',false);
     sm('err',(done?'Записано '+done+' из '+items.length+'. ':'')+syErrText(e));scheduleRender();syStripUpdate();
@@ -733,6 +748,12 @@ function syPubTouch(kind,id){
   if(syPubT&&syPubFirst&&now-syPubFirst>300000)return;       // правят без остановки: публикация откладывается не дольше пяти минут
   if(!syPubT)syPubFirst=now;
   clearTimeout(syPubT);
+  syPubT=setTimeout(function(){syPubT=null;syPubFirst=0;syPubAutoRun();},syPubWait());
+}
+/* правили и закрыли страницу раньше, чем прошла минута: при следующем открытии эти правки публикуются */
+function syPubResume(){
+  if(!syPubAutoOn()||syPubT||!Object.keys(S.sy.pt||{}).length)return;
+  syPubFirst=Date.now();
   syPubT=setTimeout(function(){syPubT=null;syPubFirst=0;syPubAutoRun();},syPubWait());
 }
 /* карта готова к публикации: есть название и сырьё, нет строк с граммами без сырья */

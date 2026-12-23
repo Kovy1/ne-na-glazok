@@ -20,7 +20,7 @@ function syLoad(){
   S.sy.phSeen=(d.ph&&typeof d.ph==='object'&&!Array.isArray(d.ph))?d.ph:{};
   S.sy.dq=(d.dq&&typeof d.dq==='object'&&!Array.isArray(d.dq))?d.dq:{};
   S.sy.pt=(d.pt&&typeof d.pt==='object'&&!Array.isArray(d.pt))?d.pt:{};
-  S.sy.heal=d.hl?1:0;S.sy.bs=d.bs?1:0;
+  S.sy.heal=d.hl?1:0;S.sy.bs=d.bs?1:0;S.sy.fx=d.fx?1:0;
   S.sy.hold=(d.hd&&typeof d.hd==='object'&&d.hd.items&&typeof d.hd.items==='object'&&Object.keys(d.hd.items).length)?d.hd:null;
   bkSig=JSON.stringify([S.sy.map,S.sy.gone,S.sy.del,S.sy.cfg.rev]);
   if(syMigrateHash(syCtx()))syPersist();
@@ -28,7 +28,7 @@ function syLoad(){
 function syPersist(){
   var sg=JSON.stringify([S.sy.map,S.sy.gone,S.sy.del,S.sy.cfg.rev]),ch=!!bkSig&&sg!==bkSig;
   bkSig=sg;
-  lsSet(SY_KEY,JSON.stringify({cfg:S.sy.cfg,map:S.sy.map,gone:S.sy.gone,del:S.sy.del,rv:S.sy.rv,fr:S.sy.fr,ph:S.sy.phSeen,hd:S.sy.hold,dq:S.sy.dq,pt:S.sy.pt,hl:S.sy.heal,bs:S.sy.bs}));
+  lsSet(SY_KEY,JSON.stringify({cfg:S.sy.cfg,map:S.sy.map,gone:S.sy.gone,del:S.sy.del,rv:S.sy.rv,fr:S.sy.fr,ph:S.sy.phSeen,hd:S.sy.hold,dq:S.sy.dq,pt:S.sy.pt,hl:S.sy.heal,bs:S.sy.bs,fx:S.sy.fx}));
   if(ch)bkTouch();
 }
 function syCtx(){return{ings:S.ings,recipes:S.recipes,map:S.sy.map,cats:ensureMenu(),gone:S.sy.gone,del:S.sy.del,bases:S.sy.bases||{}};}

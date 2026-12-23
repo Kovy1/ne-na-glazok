@@ -102,6 +102,7 @@ function syMineHtml(){
   if(!d.length)return h+heldNote+(held?'':'<p class="hint" style="margin-top:0">Всё, что у вас есть, уже совпадает с общей базой. Изменённые цены и ТТК, а также новое сырьё появятся здесь.</p>')+syMsgHtml('send')+'</section>';
   var longList=d.length>30;
   h+=heldNote+'<p class="hint" style="margin-top:0">Отправьте нужную позицию кнопкой в её строке или отметьте несколько и отправьте разом. Уже отправленные ждут решения технолога.</p>'
+    +(S.sy.cfg.pubAuto===true&&syAdmin()?'<p class="hint" id="syOldHint">Сами уходят только карты, которые вы правите сейчас. То, что накопилось раньше, отправьте кнопкой.</p>':'')
     +'<div class="btns"><button class="btn mini" data-act="syAll" data-v="1">Выбрать всё</button><button class="btn mini" data-act="syAll" data-v="0">Снять всё</button></div>'
     +(longList?'<details class="pgroup" id="syMineList"'+(S.sy.mineOpen?' open':'')+'><summary>Показать список позиций ('+d.length+')</summary>':'')+'<div class="sylist">';
   d.forEach(function(x){
