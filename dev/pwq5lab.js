@@ -56,7 +56,7 @@ const { chromium } = require(process.env.PW_MODULE || 'playwright'); const path 
   await p.evaluate(() => { const v = kbzhuQ5.info('i_pep').rows.find(v => v.d === '2026-11-03'); kbzhuQ5.decide({ v: v, ph: 1, obj: kbzhuFc.slug('Столовая при Областной больнице № 1'), objName: 'Столовая при Областной больнице № 1', file: '', period: '', qr: [], s: kbzhuQ5.st(v), pk: v.pk, ing: v.ing }, 'rej', 'цена октября'); kbzhuC1.render(); });
   await p.waitForTimeout(60);
   const warn = await T('#q5View .q5warn');
-  ok(/В расчёте не последняя цена: 1 поз\./.test(warn) && /«Перец болгарский зеленый» — в расчёте 85,00 ₽\/кг, в базе 250,02 ₽\/кг \(в 2,94 раза\)/.test(warn), '03.11 отклонена: предупреждение над таблицей — 1 поз., 85,00 и 250,02, в 2,94 раза');
+  ok(/В расчёте не последняя цена: 1 поз\./.test(warn) && /«Перец болгарский зеленый» — сейчас в расчёте 85,00 ₽\/кг, если принять все закупки — 250,02 ₽\/кг \(в 2,9 раза выше\)/.test(warn), '03.11 отклонена: предупреждение над таблицей — 1 поз., 85,00 и 250,02, в 2,94 раза');
   D = await rowsDom();
   ok(D.length === 5 && D.every(r => /прежняя версия/.test(r[4])), '03.11 отклонена: у пяти строк в карантине — «прежняя версия»');
   await p.click('#q5View .q5warn [data-act="q5Pos"]'); await p.waitForTimeout(60);
