@@ -31,6 +31,10 @@ const { chromium } = require(process.env.PW_MODULE || 'playwright'); const path 
   const first = O[0], price = num(first.t.split('₽')[0]);
   ok(O.length === 2 && near(price, Math.round(raw * 100) / 100), 'цена варианта = средняя по объектам, не 270,00 — ' + price);
   ok(/Объект А — 480,00/.test(first.t) && /Объект Б — 270,00/.test(first.t) && /Объект В — 270,00/.test(first.t), 'основание называет цену каждого объекта');
+  await p.click(card + ' [data-act="q5PosOpen"]'); await p.waitForTimeout(80);
+  const G = await p.evaluate(c => [...document.querySelectorAll(c + ' .q5posrows tbody tr')].map(t => (t.dataset.q5r ? '' : '#') + t.textContent.replace(/\s+/g, ' ').trim()), card);
+  ok(G.filter(x => x[0] === '#').length === 3 && G.filter(x => x[0] !== '#').length === 6, 'поставки: 3 объекта, 6 закупок');
+  ok(G.some(x => /14\.10\.2026.*ООО Мясо.*60.* кг.*270,00 ₽\/кг.*16 200,00 ₽.*раза ниже/.test(x.replace(/\u00a0/g, ' '))), 'у закупки видны поставщик, количество, цена, сумма и причина проверки — ' + G.find(x => /14\.10/.test(x)));
   await p.check(card + ' input[value="' + first.k + '"]'); await p.waitForTimeout(80);
   ok(near(num((/станет ([\d\s ]+,\d\d)/.exec(await T(card + ' .q5conseq')) || [])[1]), price), 'предпросмотр обещает ту же цену');
   await p.fill(card + ' textarea', 'проверка'); await p.click(card + ' [data-act="q5PosGo"]'); await p.waitForTimeout(120);
