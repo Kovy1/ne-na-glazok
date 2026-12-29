@@ -66,6 +66,12 @@ $('#fcFile').addEventListener('change',function(){var f=this.files&&this.files[0
 $('#fcBkFile').addEventListener('change',function(){var f=this.files&&this.files[0];try{this.value='';}catch(e){}if(f)fcRestoreFile(f);});
 $('#c1File').addEventListener('change',function(){var f=this.files&&this.files[0];try{this.value='';}catch(e){}if(f){if(uiRO()){roFlash();return;}c1OnFile(f);}});
 $('#sxFile').addEventListener('change',function(){var f=this.files&&this.files[0];try{this.value='';}catch(e){}if(f){if(uiRO()){roFlash();return;}sxOnFile(f);}});
+$('#view').addEventListener('change',function(e){      /* 111.14: блюдо для позиции прейскуранта выбрано вручную */
+  var t=e.target;if(!t||t.getAttribute('data-act')!=='sxPick'||!S.sx)return;
+  if(uiRO()){roFlash();return;}
+  var id=sxOpts()[t.value.trim()];
+  if(id)sxSetPick(t.getAttribute('data-k'),id);else if(t.value.trim())flash('Такого блюда в меню нет: выберите название из списка.');
+});
 $('#salesFile').addEventListener('change',function(){var f=this.files&&this.files[0];try{this.value='';}catch(e){}if(f){if(uiRO()){roFlash();return;}onSalesFile(f);}});
 /* какие блоки ввода продаж раскрыты, помним только после щелчка по заголовку: по умолчанию вставка открыта, пока продаж нет */
 $('#view').addEventListener('click',function(e){
