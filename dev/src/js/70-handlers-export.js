@@ -19,6 +19,7 @@ function p1cClick(act,b){
     case'sxApply':sxApply();return true;
     case'sxCancel':S.sx=null;renderAll();return true;
     case'sxSim':if(S.sx){var kk=b.getAttribute('data-k');S.sx.simOn=S.sx.simOn||{};S.sx.simOn[kk]=!S.sx.simOn[kk];renderAll();}return true;
+    case'sxUnpick':if(S.sx)sxSetPick(b.getAttribute('data-k'),'');return true;
     case'sxOnly':if(S.sx){S.sx.only=!S.sx.only;renderAll();}return true;
     case'c1Paste':c1PasteGo();return true;
     case'c1Cancel':S.c1=null;renderAll();return true;

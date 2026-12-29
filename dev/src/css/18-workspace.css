@@ -215,6 +215,8 @@ dialog.dg .btns{margin-top:16px}
 .sxlist{max-height:340px;overflow:auto;border:1px solid var(--line,#DDE5E0);border-radius:10px;margin-top:6px}
 .sxrow{display:flex;justify-content:space-between;gap:12px;padding:7px 12px;border-bottom:1px solid var(--line,#DDE5E0);font-size:14px}
 .sxrow:last-child{border-bottom:0}
+.sxrow input[type=checkbox]{display:inline-block;width:auto;margin:0 6px 0 0;vertical-align:middle}
+.sxpick{display:block;width:100%;max-width:420px;margin-top:6px;font-size:14px}
 .sxrow .num{white-space:nowrap;font-variant-numeric:tabular-nums}
 @media (max-width:600px){.sxrow{flex-direction:column;gap:2px}}
 .ptsell{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#E6F2EC;color:#0F766E;font-size:12px;white-space:nowrap}

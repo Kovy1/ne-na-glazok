@@ -424,7 +424,7 @@ function onInput(e){
       if(tk==='tol'||tk==='main'||tk==='semiMass'){p=parseNum(t.value);t.classList.toggle('invalid',!p.ok&&!p.empty);}
       setTtk(r,tk,t.value);ttkLive(r);return;
     case'mMoveSel':S.mmove=t.value;return;
-    case'sxTarget':if(S.sx){S.sx.pt=t.value;S.sx.m=sxMatch(S.sx.items,S.sx.g,S.sx.pt);renderAll();}return;
+    case'sxTarget':if(S.sx){S.sx.pt=t.value;S.sx.m=sxMatch(S.sx.items,S.sx.g,S.sx.pt,S.sx.pick);renderAll();}return;
     case'mQ':S.mq=t.value;$('#mList').innerHTML=mListHtml();mListTop();if(uiRO())$$('#mList [data-edit]').forEach(function(x){x.disabled=true;});return;
     case'mPrice':
       el=t.closest('.mrow');var mid=el.getAttribute('data-rid'),mr=S.recipes[mid];if(!mr)return;
